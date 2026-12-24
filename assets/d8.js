@@ -59,3 +59,59 @@ var D8;
     }
     D8.route = route;
 })(D8 || (D8 = {}));
+var D8;
+(function (D8) {
+    // Kahn's algorithm. Each cell contributes its own square exactly once.
+    function accumulate(cells) {
+        const donors = cells.map(() => []);
+        cells.forEach(({ receiver }, i) => {
+            if (!receiver)
+                return;
+            const j = receiver.index;
+            if (!Number.isInteger(j) || j < 0 || j >= cells.length) {
+                throw new RangeError('Receiver outside terrain');
+            }
+            donors[j].push(i);
+        });
+        const counts = cells.map(() => 1);
+        const pending = donors.map(list => list.length);
+        // FIFO in row-major order for reproducible playback. Retain the consumed
+        // prefix as the topological order rather than shifting the array.
+        const order = [];
+        pending.forEach((n, i) => { if (n === 0)
+            order.push(i); });
+        const tail = [order.length];
+        for (let head = 0; head < order.length; head++) {
+            const i = order[head];
+            const target = cells[i].receiver;
+            if (target) {
+                const j = target.index;
+                counts[j] = counts[j] + counts[i];
+                pending[j] = pending[j] - 1;
+                if (pending[j] === 0)
+                    order.push(j);
+            }
+            tail.push(order.length);
+        }
+        if (order.length !== cells.length)
+            throw new Error('Cycle in drainage graph');
+        return { donors, counts, order, tail };
+    }
+    D8.accumulate = accumulate;
+    // The graph has already passed the cycle check. Walk only the selected basin.
+    function watershed(flow, outlet) {
+        if (!Number.isInteger(outlet) || outlet < 0 || outlet >= flow.donors.length) {
+            throw new RangeError('Outlet outside terrain');
+        }
+        const members = new Set([outlet]);
+        const queue = [outlet];
+        for (let head = 0; head < queue.length; head++) {
+            for (const i of flow.donors[queue[head]]) {
+                members.add(i);
+                queue.push(i);
+            }
+        }
+        return members;
+    }
+    D8.watershed = watershed;
+})(D8 || (D8 = {}));

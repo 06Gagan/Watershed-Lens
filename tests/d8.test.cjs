@@ -5,13 +5,14 @@ const vm = require('node:vm');
 const {cases} = require('../fixtures/a02.json');
 const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
-const {route} = context.D8;
+const {route, accumulate, watershed} = context.D8;
 
 for (const {name, heights, arrows, counts} of cases) {
   test(name + ' matches every arrow, path count and receiver', () => {
     const cells = route(heights);
     const width = heights[0].length;
     const visits = Array(cells.length).fill(0);
+    const sources = cells.map(() => []);
     for (const [i, cell] of cells.entries()) {
       const arrow = arrows[Math.floor(i / width)][i % width];
       assert.equal(cell.receiver?.arrow ?? '·', arrow);
@@ -26,11 +27,54 @@ for (const {name, heights, arrows, counts} of cases) {
       for (let j = i; j !== undefined; j = cells[j].receiver?.index) {
         assert.ok(++steps <= cells.length);
         visits[j]++;
+        sources[j].push(i);
       }
     }
     assert.deepEqual(visits, counts.flat());
+    const flow = accumulate(cells);
+    assert.deepEqual([...flow.counts], visits);
+    assert.equal(new Set(flow.order).size, cells.length);
+    const processed = new Set();
+    let terminalSum = 0;
+    for (const [step, i] of flow.order.entries()) {
+      assert.ok(flow.tail[step] > step);
+      const ready = cells.flatMap((_, j) =>
+        !processed.has(j) && flow.donors[j].every(d => processed.has(d)) ? [j] : []);
+      assert.deepEqual([...flow.order.slice(step, flow.tail[step])].sort((a,b) => a-b), ready);
+      processed.add(i);
+      assert.deepEqual([...watershed(flow, i)].sort((a,b) => a-b), sources[i]);
+      if (!cells[i].receiver) terminalSum += flow.counts[i];
+    }
+    assert.equal(terminalSum, cells.length);
+    assert.equal(flow.tail.at(-1), cells.length);
   });
 }
+
+test('B2 waits for both B1 and A2 and joins the back of the queue once', () => {
+  const {order, tail, donors, counts} = accumulate(route(cases.find(f => f.name === 'twin-valleys').heights));
+  assert.deepEqual([...donors[6]], [1, 5]);
+  assert.equal(tail[0], 15);
+  assert.equal(order[15], 1);
+  assert.ok(order.indexOf(6) >= tail[order.indexOf(5) + 1]);
+  assert.equal(order[tail[order.indexOf(1) + 1] - 1], 6);
+  assert.equal(counts[6], 4);
+});
+
+test('bad edges and cycles cannot silently produce partial results', () => {
+  const to = index => ({receiver: {index}});
+  assert.throws(() => accumulate([to(1), to(0), to(0)]), /Cycle/);
+  assert.throws(() => accumulate([to(1)]), /outside/);
+  assert.throws(() => watershed(accumulate(route([[3]])), -1), /outside/);
+});
+
+test('a long channel uses iterative traversal', () => {
+  const n = 20000;
+  const flow = accumulate(Array.from({length: n}, (_, i) => ({
+    receiver: i ? {index: i - 1} : null
+  })));
+  assert.equal(flow.counts[0], n);
+  assert.equal(watershed(flow, 0).size, n);
+});
 
 test('corner proof and interior proof use valid neighbors only', () => {
   const cells = route(cases.find(f => f.name === 'twin-valleys').heights);

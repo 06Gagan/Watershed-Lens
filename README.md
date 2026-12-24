@@ -14,6 +14,14 @@ In the last challenge, compare **Narrow search** and **Widen search**. Watch the
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
+## Watch the flow queue
+
+Open **Flow queue**. Each cell starts with 1 for its own area. Cells with no incoming arrows enter the queue first. At each step the cell at the front passes its full count downstream. Its receiver joins the back of the queue once every incoming arrow has delivered a count.
+
+Compare **B2 waiting** and **B2 ready**. B1 sends 1, bringing B2 to 2. A2 then sends 2 because it includes A1. Now B2 can pass all 4 cells to C2 when its turn comes.
+
+The sequence of processed cells is a **topological order**. Every cell comes before its downstream neighbor. Independent branches can finish in different orders and still give the same totals. To highlight the watershed of a selected point, the lesson follows incoming arrows backward.
+
 ## What the sketch models
 
 A watershed is all the land that drains through a chosen point. The lesson computes D8 directions from a synthetic 5×5 height grid. Each square contributes one unit of area, including the selected square itself. The count tells you how much land drains through a point. It cannot tell you the river's flow rate.
@@ -22,7 +30,7 @@ The lesson runs locally and saves no attempt history. It does not verify real st
 
 ## Develop and verify
 
-Keep `assets/d8.js` with the HTML when copying the lesson. This compiled file makes offline launch possible. Edit [the TypeScript source](src/engine/d8.ts) and rebuild instead of editing the generated script.
+Keep `assets/d8.js` with the HTML when copying the lesson. This compiled file makes offline launch possible. Edit the TypeScript for [flow directions](src/engine/d8.ts) or [accumulation and watersheds](src/engine/accumulation.ts), then rebuild.
 
 With Node.js and npm installed, run `npm ci` once and `npm test` from the repository root. This rebuilds the browser script, audits the reference data and checks the solver on seven terrains. Commit the rebuilt script alongside any solver change.
 

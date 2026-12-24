@@ -26,12 +26,24 @@ details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:650}fo
 #inspection .winner{background:#d4eee1;font-weight:bold}
 #equation{margin:6px 0 12px;padding:10px;background:#fff2d6;border-radius:6px}
 #map.inspect{cursor:crosshair}
+header{flex-wrap:wrap;gap:6px}header button{font-size:15px;padding:8px 11px}
+#queuePanel{min-width:0;padding-top:0}
+#queuePanel button{font-size:15px;padding:8px 11px}
+#queuePanel button:disabled{opacity:.55;cursor:default}
+#queuePanel h1{font-size:clamp(28px,3.5vw,42px)}
+#position{width:100%;accent-color:#115850}
+#event{background:#fff2d6;padding:12px;border-radius:10px;margin:10px 0}
+#ready{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 14px}
+#ready span{background:#d1ebe1;border-radius:6px;padding:3px 7px;font-size:14px}
+#ready span:first-child{background:#115850;color:white}
+#queuePanel p{font-size:15px;margin:8px 0}
+#sequence{overflow-wrap:anywhere}
 </style>
-<header><b>Watershed Lens</b><button id="reset">Start over</button></header>
+<header><b>Watershed Lens</b><div><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
 <main>
 <figure><svg viewBox="0 0 440 464" role="img" aria-labelledby="mapdesc" id="map"></svg>
 <figcaption id="legend"></figcaption></figure>
-<section><small id="step"></small><div id="progress" aria-hidden="true"></div>
+<section id="lesson"><small id="step"></small><div id="progress" aria-hidden="true"></div>
 <h1 id="question" tabindex="-1"></h1><p id="prompt"></p>
 <div id="choices"></div><div id="feedback" role="status"></div><div id="actions"></div>
 <details id="inspection"><summary>Why this arrow?</summary>
@@ -44,6 +56,20 @@ details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:650}fo
 <p>The steepest positive slope wins. A diagonal crosses √2 units. Ties go to the first match clockwise from north. Values are rounded only for display.</p>
 </details>
 <details id="notes"><summary>Read the map in words</summary><p id="description"></p></details>
+</section>
+<section id="queuePanel" hidden>
+<small>Flow accumulation</small>
+<h1>When is a cell ready?</h1>
+<p>Each square starts with 1. It passes its total along only after every incoming arrow has delivered its count.</p>
+<div id="event" role="status"></div>
+<label for="position" id="counter"></label>
+<input type="range" id="position" min="0" value="0">
+<div><button id="previous">Back</button><button id="advance" class="primary">Next cell</button><button id="rewind">Rewind</button></div>
+<p>Jump to <button id="waitB2">B2 waiting</button><button id="readyB2">B2 ready</button><button id="totals">Totals</button></p>
+<b id="queueLabel"></b><div id="ready"></div>
+<p>Take the first square from the queue. Add any newly ready square at the end. This order tracks calculations, not travel time.</p>
+<details><summary>Topological order so far</summary><p id="sequence"></p>
+Every upstream square comes before its receiver. Independent squares can swap places without changing the totals.</details>
 </section></main>
 <footer>Two valleys · D8 routing · Synthetic landscape · Each square represents equal land area.</footer>
 <script src="assets/d8.js"></script>
@@ -59,12 +85,15 @@ const terrain=[
 const cells=D8.route(terrain);
 const next=i=>cells[i].receiver?.index??-1;
 const ids=cells.map((_,i)=>i);
-const paths=ids.map(i=>{const p=[];while(i!==-1){p.push(i);i=next(i)}return p});
-const basin=i=>ids.filter(j=>paths[j].includes(i));
+const flow=D8.accumulate(cells);
+const pine=D8.watershed(flow,21);
+const reed=D8.watershed(flow,23);
+const dropPath=[];
+for(let i=0;i!==-1;i=next(i))dropPath.push(i);
 const distance=i=>(i%5-1)**2+(Math.floor(i/5)-4)**2;
 function winner(radius){
  return ids.filter(i=>distance(i)<=radius**2).sort((a,b)=>
- basin(b).length-basin(a).length||distance(a)-distance(b)||a-b)[0];
+ flow.counts[b]-flow.counts[a]||distance(a)-distance(b)||a-b)[0];
 }
 const x=i=>60+80*(i%5),y=i=>60+80*Math.floor(i/5);
 const address=i=>String.fromCharCode(65+Math.floor(i/5))+(i%5+1);
@@ -87,14 +116,15 @@ const lessons=[
  ['Will a wider search help?','A gauge measures water passing a point. Our gauge is at Pine. The dashed circle limits where the tool can look. It picks the point fed by the most land. Widen the circle by one square. What happens?','Pine still wins','Reed wins','The arrows turn']
 ];
 function draw(){
- const path=paths[0],wide=stage===2&&radius===2,chosen=winner(radius);
+ if(!el('queuePanel').hidden){drawQueue();return}
+ const path=dropPath,wide=stage===2&&radius===2,chosen=winner(radius);
  let out='<title id="mapdesc">Two valleys. '+el('description').textContent+'</title><defs><clipPath id="land"><rect x="20" y="20" width="400" height="400"/></clipPath><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#9b5a17" opacity=".45" stroke-width="2"/></pattern></defs>';
  for(const i of ids){
-  const west=basin(21).includes(i),highlight=stage===1&&shown||stage===2;
+  const west=pine.has(i),highlight=stage===1&&shown||stage===2;
   let fill=highlight?(west?'#97d8bd':wide?'#ffdb98':'#edf0d8'):['#e8eac9','#cae4df','#f3e5be','#cae4df','#e8eac9'][i%5];
   out+='<rect x="'+(x(i)-39)+'" y="'+(y(i)-39)+'" width="78" height="78" rx="8" fill="'+fill+'"/>';
  }
- if(wide)out+='<rect x="181" y="21" width="238" height="398" fill="url(#hatch)"/>';
+ if(wide)for(const i of reed)out+='<rect x="'+(x(i)-39)+'" y="'+(y(i)-39)+'" width="78" height="78" rx="8" fill="url(#hatch)"/>';
  for(const cx of [140,300])out+='<path d="M'+cx+' 28V380" stroke="#5bb5cc" stroke-width="25" stroke-linecap="round" opacity=".7"/>';
  if(shown)out+='<polyline points="'+path.map(i=>x(i)+','+y(i)).join(' ')+'" stroke="#fff" stroke-width="14" fill="none" stroke-linejoin="round"/>';
  if(stage===2)out+='<circle clip-path="url(#land)" cx="140" cy="380" r="'+radius*80+'" stroke="#823e18" stroke-width="4" stroke-dasharray="9 6" fill="none"/>';
@@ -105,7 +135,7 @@ function draw(){
  for(const i of [21,23]){
   if(stage===2&&i===chosen)out+='<circle cx="'+x(i)+'" cy="380" r="33" fill="none" stroke="#923d13" stroke-width="5"/>';
   out+='<g transform="translate('+x(i)+' 380)"><rect x="-28" y="-12" width="56" height="24" rx="4" fill="#fff4d8" stroke="#523c28" stroke-width="4"/><path stroke="#523c28" stroke-width="2" d="M-14 -11V11M0 -11V11M14 -11V11"/></g>';
-  out+='<text x="'+x(i)+'" y="447" font-size="19" text-anchor="middle" font-weight="bold" fill="#103c3a">'+(i===21?'Pine':'Reed')+(stage===2&&shown?' · '+basin(i).length:'')+'</text>';
+  out+='<text x="'+x(i)+'" y="447" font-size="19" text-anchor="middle" font-weight="bold" fill="#103c3a">'+(i===21?'Pine':'Reed')+(stage===2&&shown?' · '+flow.counts[i]:'')+'</text>';
  }
  out+='<path d="M36 26Q13 56 36 58Q59 56 36 26" fill="#0750ae" stroke="white" stroke-width="3"/>';
  if(stage===2)out+='<path d="M98 399V346H131L118 358L131 370H98" fill="#164e47" stroke="white" stroke-width="2"/>';
@@ -127,7 +157,7 @@ function respond(answer){
  const correct=answer===[0,1,1][stage];
  const why=['The first arrow leads right. The drop then travels straight down to Pine. Try tracing the middle square of the top row instead.',
  'Rain on the left hillside also reaches Pine. The two left columns form its watershed, all the land draining through the bridge.',
- 'Reed enters the search and wins 15 to 10. All 10 original squares leave and 15 different ones join. The white path still reaches Pine. Only the proposal moved.'][stage];
+ `Reed enters the search and wins ${reed.size} to ${pine.size}. All ${pine.size} original squares leave and ${reed.size} different ones join. The white path still reaches Pine. Only the proposal moved.`][stage];
  el('feedback').textContent=(answer<0?'Follow the evidence. ':correct?'You got it. ':'Check the arrows. ')+why;
  el('actions').replaceChildren();
  if(stage===2){
@@ -138,7 +168,7 @@ function respond(answer){
  else button('actions','Finish',finish,true);
 }
 function compare(r){
- radius=r;draw();el('feedback').textContent=r===1?'Pine wins with 10. Reed is outside the search. The flag stays at Pine.':'Reed wins with 15. No land is shared. The drop still passes Pine. Which bridge represents the flag?';
+ radius=r;draw();el('feedback').textContent=r===1?`Pine wins with ${pine.size}. Reed is outside the search. The flag stays at Pine.`:`Reed wins with ${reed.size}. No land is shared. The drop still passes Pine. Which bridge represents the flag?`;
 }
 function start(n){
  stage=n;shown=false;radius=1;const [title,prompt,...options]=lessons[n];
@@ -160,13 +190,74 @@ function finish(){
 el('inspection').ontoggle=draw;
 el('cell').onchange=draw;
 el('map').onclick=e=>{
- if(!el('inspection').open)return;
+ if(!el('queuePanel').hidden||!el('inspection').open)return;
  const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(el('map').getScreenCTM().inverse());
  const col=Math.floor((point.x-20)/80),row=Math.floor((point.y-20)/80);
  if(col<0||col>=5||row<0||row>=5)return;
  el('cell').value=String(row*5+col);
  draw();
 };
-el('reset').onclick=()=>{el('inspection').open=false;el('cell').value='7';start(0)};
+// Replay a prefix of the actual queue on this 25-cell teaching map.
+function drawQueue(){
+ const k=Number(el('position').value);
+ const done=flow.order.slice(0,k);
+ const ready=flow.order.slice(k,flow.tail[k]);
+ const processed=new Set(done);
+ const waiting=i=>flow.donors[i].filter(j=>!processed.has(j));
+ const partial=ids.map(i=>1+flow.donors[i].reduce((sum,j)=>
+  sum+(processed.has(j)?flow.counts[j]:0),0));
+ const last=done.at(-1),target=k?next(last):-1;
+ let message='Start with '+ready.length+' cells that have no incoming arrows. A1 goes first.';
+ if(target>=0){
+  const sent=flow.counts[last],total=partial[target],left=waiting(target);
+  message=address(last)+' sends '+sent+' to '+address(target)+'. '+address(target)+' now has '+
+   (total-sent)+' + '+sent+' = '+total+'. '+
+   (left.length?'Still waiting for '+left.map(address).join(', ')+'.':'All inputs received. '+address(target)+' joins the queue.');
+ }else if(k){
+  message=address(last)+' has no downstream receiver. Its final count is '+partial[last]+'.';
+ }
+ if(k===ids.length)message+=' Pine '+partial[21]+' + Reed '+partial[23]+' = '+ids.length+' starting squares.';
+ el('event').textContent=message;
+ el('counter').textContent=k+' of '+ids.length+' processed';
+ el('previous').disabled=k===0;
+ el('advance').disabled=k===ids.length;
+ el('queueLabel').textContent=ready.length?'Ready queue · '+ready.length+' cells, first on the left':'Queue empty';
+ el('ready').innerHTML=ready.map(i=>'<span>'+address(i)+'</span>').join('');
+ el('sequence').textContent=done.map(address).join(' → ')||'No cells processed yet.';
+ el('map').classList.remove('inspect');
+ const tiles=ids.map(i=>{
+  const state=processed.has(i)?'Done':waiting(i).length?'Wait '+waiting(i).length:'Ready';
+  const fill=state==='Done'?'#ecf0e9':state==='Ready'?'#a9e3cd':'#ffe2a9';
+  const border=i===target?'#8a3b12':i===last?'#364b9e':'none';
+  return `<g transform="translate(${x(i)} ${y(i)})">
+   <rect x="-37" y="-37" width="74" height="74" rx="8" fill="${fill}" stroke="${border}" stroke-width="4"/>
+   <text y="-17" font-size="14">${address(i)} ${cells[i].receiver?.arrow??'•'}</text>
+   <text y="9" font-size="25" font-weight="bold">${partial[i]}</text>
+   <text y="28" font-size="13">${state}</text></g>`;
+ });
+ el('map').innerHTML='<title id="mapdesc">Current counts. '+ids.map(i=>address(i)+' '+partial[i]).join(', ')+
+  '</title><g text-anchor="middle" fill="#123e3d">'+tiles.join('')+
+  '<text x="140" y="447">Pine</text><text x="300" y="447">Reed</text></g>';
+ el('legend').textContent='Large number = area counted so far. Wait = inputs still missing. Blue marks the last cell processed. Brown marks its receiver.';
+}
+function setQueue(open){
+ el('lesson').hidden=open;
+ el('queuePanel').hidden=!open;
+ el('toggleQueue').textContent=open?'Return to lesson':'Flow queue';
+ el('toggleQueue').setAttribute('aria-expanded',String(open));
+ draw();
+}
+function jump(k){el('position').value=k;drawQueue()}
+el('position').max=ids.length;
+el('position').oninput=drawQueue;
+el('toggleQueue').onclick=()=>setQueue(el('queuePanel').hidden);
+el('advance').onclick=()=>jump(Number(el('position').value)+1);
+el('previous').onclick=()=>jump(Number(el('position').value)-1);
+el('rewind').onclick=()=>jump(0);
+const arrivals=flow.donors[6].map(i=>flow.order.indexOf(i)+1);
+el('waitB2').onclick=()=>jump(Math.min(...arrivals));
+el('readyB2').onclick=()=>jump(Math.max(...arrivals));
+el('totals').onclick=()=>jump(ids.length);
+el('reset').onclick=()=>{setQueue(false);el('position').value=0;el('inspection').open=false;el('cell').value='7';start(0)};
 start(0);
 </script></html>

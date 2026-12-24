@@ -10,5 +10,5 @@
     "alwaysStrict": true,
     "newLine": "lf"
   },
-  "files": ["src/engine/d8.ts"]
+  "files": ["src/engine/d8.ts", "src/engine/accumulation.ts"]
 }

@@ -1,0 +1,59 @@
+namespace D8 {
+  export interface Flow {
+    readonly donors: readonly (readonly number[])[];
+    readonly counts: readonly number[];
+    readonly order: readonly number[];
+    // Queue tail after k cells have been processed, including the initial state.
+    readonly tail: readonly number[];
+  }
+
+  // Kahn's algorithm. Each cell contributes its own square exactly once.
+  export function accumulate(cells: readonly Cell[]): Flow {
+    const donors = cells.map((): number[] => []);
+    cells.forEach(({receiver}, i) => {
+      if (!receiver) return;
+      const j = receiver.index;
+      if (!Number.isInteger(j) || j < 0 || j >= cells.length) {
+        throw new RangeError('Receiver outside terrain');
+      }
+      donors[j]!.push(i);
+    });
+
+    const counts = cells.map(() => 1);
+    const pending = donors.map(list => list.length);
+    // FIFO in row-major order for reproducible playback. Retain the consumed
+    // prefix as the topological order rather than shifting the array.
+    const order: number[] = [];
+    pending.forEach((n, i) => { if (n === 0) order.push(i); });
+    const tail = [order.length];
+    for (let head = 0; head < order.length; head++) {
+      const i = order[head]!;
+      const target = cells[i]!.receiver;
+      if (target) {
+        const j = target.index;
+        counts[j] = counts[j]! + counts[i]!;
+        pending[j] = pending[j]! - 1;
+        if (pending[j] === 0) order.push(j);
+      }
+      tail.push(order.length);
+    }
+    if (order.length !== cells.length) throw new Error('Cycle in drainage graph');
+    return {donors, counts, order, tail};
+  }
+
+  // The graph has already passed the cycle check. Walk only the selected basin.
+  export function watershed(flow: Flow, outlet: number): Set<number> {
+    if (!Number.isInteger(outlet) || outlet < 0 || outlet >= flow.donors.length) {
+      throw new RangeError('Outlet outside terrain');
+    }
+    const members = new Set([outlet]);
+    const queue = [outlet];
+    for (let head = 0; head < queue.length; head++) {
+      for (const i of flow.donors[queue[head]!]!) {
+        members.add(i);
+        queue.push(i);
+      }
+    }
+    return members;
+  }
+}

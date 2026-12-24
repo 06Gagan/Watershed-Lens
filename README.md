@@ -21,4 +21,5 @@ The sketch runs locally and saves no attempt history. It does not calculate dire
 ## Project notes
 
 - [A01 · Lesson design, model rules and verification](docs/A01.md)
+- [A02 · Derive the arrows from elevation and check seven reference terrains](docs/A02.md)
 - [Contribution and evidence guidelines](AGENTS.md)

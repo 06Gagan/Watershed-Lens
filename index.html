@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#143d3a;font:17px/1.5 system-ui,sans-serif}
 main,header{max-width:1100px;margin:auto;padding:22px 4vw}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c5d4c8}
 header b{font-size:21px;letter-spacing:-1px}small{letter-spacing:2px;font-weight:750;font-size:12px}
-main{display:grid;grid-template-columns:1.2fr 1fr;gap:5%;align-items:center}figure{margin:0}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:5%;align-items:start}figure{margin:0}
 svg{display:block;width:100%;border-radius:28px;background:#dae5c9}figcaption{font-size:14px;margin:12px 4px}
 section{padding:18px 0}h1{font:normal clamp(34px,4.1vw,56px)/1.03 Georgia,serif;letter-spacing:-1.5px;margin:18px 0}
 button{cursor:pointer;font:inherit;font-weight:600;border:1px solid #96aaa3;background:white;color:#143d3a;padding:11px 16px;border-radius:12px;margin:3px 3px 3px 0}
@@ -17,6 +17,15 @@ button:hover{background:#dcf1e5}button:focus-visible,summary:focus-visible{outli
 #progress{display:flex;gap:6px;margin:9px 0 24px}#progress i{height:6px;background:#d8e0d7;flex:1;border-radius:6px}
 details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:650}footer{max-width:1020px;margin:auto;padding:14px 4vw;color:#4c665d;font-size:14px}
 @media(max-width:760px){main{display:flex;flex-direction:column;padding-top:12px}figure{width:min(100%,390px)}section{width:100%;padding:0}#progress{margin-bottom:10px}h1{margin:10px 0}header{padding:10px 4vw}p{margin:10px 0}}
+#inspection{padding:14px;border:1px solid #b7c8bb;border-radius:14px;background:#fff}
+#inspection summary{color:#115850;font-size:17px}
+#inspection select{font:inherit;padding:6px;border-radius:6px;margin:8px;background:white;color:inherit}
+#inspection table{width:100%;border-collapse:collapse;text-align:right;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}
+#inspection th,#inspection td{padding:5px 2px;border-bottom:1px solid #dbe5dc}
+#inspection :is(th,td):first-child{text-align:left}
+#inspection .winner{background:#d4eee1;font-weight:bold}
+#equation{margin:6px 0 12px;padding:10px;background:#fff2d6;border-radius:6px}
+#map.inspect{cursor:crosshair}
 </style>
 <header><b>Watershed Lens</b><button id="reset">Start over</button></header>
 <main>
@@ -25,15 +34,31 @@ details{margin-top:22px;font-size:15px}summary{cursor:pointer;font-weight:650}fo
 <section><small id="step"></small><div id="progress" aria-hidden="true"></div>
 <h1 id="question" tabindex="-1"></h1><p id="prompt"></p>
 <div id="choices"></div><div id="feedback" role="status"></div><div id="actions"></div>
+<details id="inspection"><summary>Why this arrow?</summary>
+<p>Pick a square on the map or choose its address. The outline moves while the drop stays in place.</p>
+<label>Inspect cell <select id="cell"></select></label>
+<div id="equation" role="status"></div>
+<table aria-label="Slopes to neighboring cells">
+<thead><tr><th>Cell</th><th>Height</th><th>Drop</th><th>Distance</th><th>Slope</th></tr></thead>
+<tbody id="neighbors"></tbody></table>
+<p>The steepest positive slope wins. A diagonal crosses √2 units. Ties go to the first match clockwise from north. Values are rounded only for display.</p>
+</details>
 <details id="notes"><summary>Read the map in words</summary><p id="description"></p></details>
 </section></main>
-<footer>Two valleys · A01 design sketch · Synthetic landscape · Each square represents equal land area.</footer>
+<footer>Two valleys · D8 routing · Synthetic landscape · Each square represents equal land area.</footer>
+<script src="assets/d8.js"></script>
 <script>
-// Fixed arrows for the teaching sketch. There is no elevation solver in this prototype.
 const el=id=>document.getElementById(id);
-const arrows=['→','↓','→','↓','←'];
-const next=i=>i===21||i===23?-1:i+[1,5,1,5,-1][i%5];
-const ids=Array.from({length:25},(_,i)=>i);
+const terrain=[
+ [9,5,8,4,9],
+ [8,4,7,3,8],
+ [7,3,6,2,7],
+ [6,2,5,1,6],
+ [5,1,4,0,5]
+];
+const cells=D8.route(terrain);
+const next=i=>cells[i].receiver?.index??-1;
+const ids=cells.map((_,i)=>i);
 const paths=ids.map(i=>{const p=[];while(i!==-1){p.push(i);i=next(i)}return p});
 const basin=i=>ids.filter(j=>paths[j].includes(i));
 const distance=i=>(i%5-1)**2+(Math.floor(i/5)-4)**2;
@@ -42,6 +67,19 @@ function winner(radius){
  basin(b).length-basin(a).length||distance(a)-distance(b)||a-b)[0];
 }
 const x=i=>60+80*(i%5),y=i=>60+80*Math.floor(i/5);
+const address=i=>String.fromCharCode(65+Math.floor(i/5))+(i%5+1);
+for(const i of ids)el('cell').add(new Option(address(i),i));
+el('cell').value='7';
+const lengthLabel=n=>n.distance===1?'1':'√2';
+function inspect(i){
+ const {height,neighbors,receiver,stop}=cells[i];
+ el('equation').textContent=receiver
+  ? address(i)+' '+receiver.arrow+' '+address(receiver.index)+' wins. ('+height+' − '+receiver.height+') / '+lengthLabel(receiver)+' = '+receiver.slope.toFixed(3)
+  : address(i)+' stops at height '+height+' ('+stop+'). No lower neighbor.';
+ el('neighbors').innerHTML=neighbors.map(n=>
+  '<tr class="'+(n===receiver?'winner':'')+'"><th scope="row">'+n.arrow+' '+address(n.index)+'</th><td>'+n.height+'</td><td>'+n.drop+'</td><td>'+lengthLabel(n)+'</td><td>'+n.slope.toFixed(3)+'</td></tr>'
+ ).join('');
+}
 let stage=0,shown=false,radius=1;
 const lessons=[
  ['Where will the drop go?','A drop lands at the top left. Follow each arrow until you reach a bridge. Which bridge will it pass?','Pine bridge','Reed bridge'],
@@ -62,8 +100,7 @@ function draw(){
  if(stage===2)out+='<circle clip-path="url(#land)" cx="140" cy="380" r="'+radius*80+'" stroke="#823e18" stroke-width="4" stroke-dasharray="9 6" fill="none"/>';
  for(const i of ids){
   if(next(i)<0)continue;
-  const a=arrows[i%5];
-  out+='<path transform="translate('+x(i)+' '+y(i)+') rotate('+(a==='↓'?90:a==='←'?180:0)+')" d="M-15 0H15 M4 -10L15 0L4 10" stroke="'+(shown&&path.includes(i)?'#943415':'#204542')+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+  out+='<path transform="translate('+x(i)+' '+y(i)+') rotate('+cells[i].receiver.rotation+')" d="M-15 0H15 M4 -10L15 0L4 10" stroke="'+(shown&&path.includes(i)?'#943415':'#204542')+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
  }
  for(const i of [21,23]){
   if(stage===2&&i===chosen)out+='<circle cx="'+x(i)+'" cy="380" r="33" fill="none" stroke="#923d13" stroke-width="5"/>';
@@ -72,6 +109,13 @@ function draw(){
  }
  out+='<path d="M36 26Q13 56 36 58Q59 56 36 26" fill="#0750ae" stroke="white" stroke-width="3"/>';
  if(stage===2)out+='<path d="M98 399V346H131L118 358L131 370H98" fill="#164e47" stroke="white" stroke-width="2"/>';
+ const inspecting=el('inspection').open;
+ el('map').classList.toggle('inspect',inspecting);
+ if(inspecting){
+  const i=Number(el('cell').value);
+  inspect(i);
+  out+='<rect x="'+(x(i)-37)+'" y="'+(y(i)-37)+'" width="74" height="74" rx="8" stroke="#61337f" stroke-width="4" fill="none"/>';
+ }
  el('map').innerHTML=out;
  el('legend').textContent=stage===2?'Flag = actual gauge at Pine. Dashed line = search limit. Solid ring = suggestion.'+(wide?' Stripes = land feeding Reed.':''):stage===1&&shown?'The shaded left pair of columns feeds Pine. The white path shows one drop.':'Blue lines are streams. A bridge marks a place where we can measure water.';
 }
@@ -113,5 +157,16 @@ function finish(){
  for(const k of ['actions','choices','feedback'])el(k).replaceChildren();
  radius=2;draw();button('actions','Play again',()=>start(0),true);
 }
-el('reset').onclick=()=>start(0);start(0);
+el('inspection').ontoggle=draw;
+el('cell').onchange=draw;
+el('map').onclick=e=>{
+ if(!el('inspection').open)return;
+ const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(el('map').getScreenCTM().inverse());
+ const col=Math.floor((point.x-20)/80),row=Math.floor((point.y-20)/80);
+ if(col<0||col>=5||row<0||row>=5)return;
+ el('cell').value=String(row*5+col);
+ draw();
+};
+el('reset').onclick=()=>{el('inspection').open=false;el('cell').value='7';start(0)};
+start(0);
 </script></html>

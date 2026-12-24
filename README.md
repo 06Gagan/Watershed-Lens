@@ -12,11 +12,19 @@ Watershed Lens is a three-question offline lesson for people learning to read dr
 
 In the last challenge, compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Choose one square and trace its water to explain your answer.
 
+Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
+
 ## What the sketch models
 
-A watershed is all the land that drains through a chosen point. This sketch uses a synthetic 5×5 grid of equal-area squares with fixed downhill arrows. Each square contributes one unit of area, including the selected square itself. The count tells you how much land drains through a point. It cannot tell you the river's flow rate.
+A watershed is all the land that drains through a chosen point. The lesson computes D8 directions from a synthetic 5×5 height grid. Each square contributes one unit of area, including the selected square itself. The count tells you how much land drains through a point. It cannot tell you the river's flow rate.
 
-The sketch runs locally and saves no attempt history. It does not calculate directions from elevation, verify real station coordinates or predict floods.
+The lesson runs locally and saves no attempt history. It does not verify real station coordinates or predict floods.
+
+## Develop and verify
+
+Keep `assets/d8.js` with the HTML when copying the lesson. This compiled file makes offline launch possible. Edit [the TypeScript source](src/engine/d8.ts) and rebuild instead of editing the generated script.
+
+With Node.js and npm installed, run `npm ci` once and `npm test` from the repository root. This rebuilds the browser script, audits the reference data and checks the solver on seven terrains. Commit the rebuilt script alongside any solver change.
 
 ## Project notes
 

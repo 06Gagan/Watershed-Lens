@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "none",
+    "lib": ["ES2020"],
+    "outFile": "assets/d8.js",
+    "strict": true,
+    "noEmitOnError": true,
+    "noUncheckedIndexedAccess": true,
+    "alwaysStrict": true,
+    "newLine": "lf"
+  },
+  "files": ["src/engine/d8.ts"]
+}

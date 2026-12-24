@@ -1,26 +1,24 @@
 # Watershed Lens
 
-**If I widen the search around a stream gauge, will it still measure the same land?**
+**If you widen the search around a stream gauge, will the suggested point still measure the same land?**
 
-An offline lesson for beginners learning to read watersheds. Start with a drop of rain. Follow it downhill, then turn the question around and find all the land feeding one gauge. Widen the search without changing the terrain and use a single path to explain the result.
+Watershed Lens is a three-question offline lesson for people learning to read drainage maps. Follow a raindrop to a bridge, find the land that feeds that bridge, then see what happens when a mapping tool searches farther away.
 
-## Scope
+## Try the lesson
 
-A learner should be able to defend an outlet choice on an unfamiliar map. A basin is the upstream land whose paths pass through that outlet. A drop moves along the arrows. The search circle changes which outlets are eligible. It cannot redirect water.
+1. Download and extract the repository, or clone it.
+2. Open [index.html](index.html) from the local folder in a browser. No build, account or network connection is required.
+3. Predict the answer before selecting **Show me**. Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
 
-The first lesson uses synthetic, equal-area cells and a known station. Real station verification, GPS correction, flood prediction and professional mapping are outside this release.
+In the last challenge, compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Choose one square and trace its water to explain your answer.
 
-## Project record
+## What the sketch models
 
-- [A01 · Problem and interface research](docs/A01.md)
-- [Development and evidence practices](AGENTS.md)
+A watershed is all the land that drains through a chosen point. This sketch uses a synthetic 5×5 grid of equal-area squares with fixed downhill arrows. Each square contributes one unit of area, including the selected square itself. The count tells you how much land drains through a point. It cannot tell you the river's flow rate.
 
-Earlier local research, teaching examples and feasibility demos predate this repository. The public history starts with the scope decision and explicitly identifies prior work. No classroom outcomes have been measured.
+The sketch runs locally and saves no attempt history. It does not calculate directions from elevation, verify real station coordinates or predict floods.
 
-## Try the design sketch
+## Project notes
 
-Download the repository, extract it and open [index.html](index.html) in a browser. No build, sign-in or internet connection is required. Try a prediction before choosing Show me. Use Tab and Enter to navigate. The sketch keeps no attempt history.
-
-This is a three-question interface experiment using fixed arrows. The first two columns feed Pine and the other three feed Reed. A cell counts itself. A circular search around Pine includes boundary cells, ranks by upstream count, then distance and reading order. The suggested bridge changes when the radius grows from one to two squares.
-
-For a smoke check, try an incorrect prediction, retry, advance twice, compare both radii, finish and replay. Confirm that the flag and arrows stay fixed as the suggestion moves. A fresh-map assessment and a full terrain solver are future work.
+- [A01 · Lesson design, model rules and verification](docs/A01.md)
+- [Contribution and evidence guidelines](AGENTS.md)

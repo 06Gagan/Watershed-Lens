@@ -7,6 +7,24 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+test('Pine stays fixed while Reed enters the search on the radius-two boundary', () => {
+  const cells = route(cases.find(c => c.name === 'twin-valleys').heights);
+  const before = cells.map(c => c.receiver?.index);
+  const {counts} = accumulate(cells);
+  const rank = r => Array.from(context.D8.rankOutlets(counts, 5, 21, r), p => p.index);
+  assert.deepEqual(rank(0), [21]);
+  assert.deepEqual(rank(1), [21,16,20,22]);
+  assert.equal(rank(1.99).includes(23), false);
+  assert.deepEqual(rank(2), [23,21,16,11,20,22,15,17]);
+  assert.deepEqual(cells.map(c => c.receiver?.index), before);
+});
+
+test('equal area favors nearer centers, then the first cell in row order', () => {
+  const rank = context.D8.rankOutlets;
+  assert.deepEqual(Array.from(rank([5,5,5], 3, 1, 1), p => p.index), [1,0,2]);
+  assert.throws(() => rank([1], 1, 0, -1), /Invalid/);
+});
+
 for (const {name, heights, arrows, counts} of cases) {
   test(name + ' matches every arrow, path count and receiver', () => {
     const cells = route(heights);

@@ -7,6 +7,18 @@ namespace D8 {
     readonly tail: readonly number[];
   }
 
+  // Include centers on the boundary. Row-major index resolves the final tie.
+  export function rankOutlets(counts: readonly number[], width: number, anchor: number, radius: number) {
+    if (!Number.isInteger(width) || width <= 0 || counts.length % width ||
+        !Number.isInteger(anchor) || anchor < 0 || anchor >= counts.length ||
+        !Number.isFinite(radius) || radius < 0) throw new RangeError('Invalid outlet search');
+    const distance2 = (i: number) => (i % width - anchor % width) ** 2 +
+      (Math.floor(i / width) - Math.floor(anchor / width)) ** 2;
+    return counts.map((count, index) => ({index, count, distance2: distance2(index)}))
+      .filter(point => point.distance2 <= radius ** 2)
+      .sort((a,b) => b.count - a.count || a.distance2 - b.distance2 || a.index - b.index);
+  }
+
   // Kahn's algorithm. Each cell contributes its own square exactly once.
   export function accumulate(cells: readonly Cell[]): Flow {
     const donors = cells.map((): number[] => []);

@@ -61,6 +61,19 @@ var D8;
 })(D8 || (D8 = {}));
 var D8;
 (function (D8) {
+    // Include centers on the boundary. Row-major index resolves the final tie.
+    function rankOutlets(counts, width, anchor, radius) {
+        if (!Number.isInteger(width) || width <= 0 || counts.length % width ||
+            !Number.isInteger(anchor) || anchor < 0 || anchor >= counts.length ||
+            !Number.isFinite(radius) || radius < 0)
+            throw new RangeError('Invalid outlet search');
+        const distance2 = (i) => (i % width - anchor % width) ** 2 +
+            (Math.floor(i / width) - Math.floor(anchor / width)) ** 2;
+        return counts.map((count, index) => ({ index, count, distance2: distance2(index) }))
+            .filter(point => point.distance2 <= radius ** 2)
+            .sort((a, b) => b.count - a.count || a.distance2 - b.distance2 || a.index - b.index);
+    }
+    D8.rankOutlets = rankOutlets;
     // Kahn's algorithm. Each cell contributes its own square exactly once.
     function accumulate(cells) {
         const donors = cells.map(() => []);

@@ -34,6 +34,10 @@ Keep `assets/d8.js` with the HTML when copying the lesson. This compiled file ma
 
 With Node.js and npm installed, run `npm ci` once and `npm test` from the repository root. This rebuilds the browser script, audits the reference data and checks the solver on seven terrains. Commit the rebuilt script alongside any solver change.
 
+The [A05 tests](tests/a05.test.cjs) independently trace every source on those terrains and 256 seeded grids. They compare every receiver, count and upstream set, then repeat after raising all heights by 100.
+
+To see why interior checks matter, the test replaces slope with raw elevation drop in an isolated copy. In Twin Valleys, A1 skips A2 and goes straight to B2. Twelve arrows change while both terminal watersheds stay identical. On seed 1 (`[[5, -7], [0, -7]]`), the faulty copy counts 3 cells at A2 instead of 2. The test passes only when it detects the error. The browser script stays unchanged.
+
 ## Project notes
 
 - [A01 · Lesson design, model rules and verification](docs/A01.md)

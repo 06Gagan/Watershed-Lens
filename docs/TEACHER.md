@@ -1,0 +1,53 @@
+# Teacher guide · Watershed Lens
+
+**Answer key included.** Give learners the [walkthrough](../README.md) and the extracted lesson. Keep this page separate until they have made their predictions.
+
+## Run a short lab
+
+The goal is to defend a gauge choice with a route. Open `index.html` locally. Begin in **Learn** with **Arrows** selected. Ask learners to point at the next square before naming a bridge. A grid address reads row first, then column.
+
+When the search widens, ask “Which mark moved?” Follow up with “What evidence would convince you to move the gauge?” Ask for one source cell and its path. The flag marks the observed station, the circle limits candidate centers and the ring marks the proposal. Land outside the circle can feed a candidate inside it.
+
+## Twin Valleys key
+
+| Prompt | Expected decision | Evidence to ask for |
+| --- | --- | --- |
+| 1 · Follow the drop | Pine | A1 → A2 → B2 → C2 → D2 → E2. |
+| 2 · Find the contributing land | Both left columns | Hillside cells feed the stream. Five rows of two cells give 10. |
+| 3 · Compare slopes at B3 | East to B4 | East drops 4 over 1. Southeast drops 5 over √2, giving about 3.54. |
+| 4 · Predict the search | Reed at radius 2 | E4 lies exactly on the boundary. Its 15 cells outrank Pine's 10. |
+| 5 · Match the records | Keep Pine | A1 still reaches E2 and misses E4. The two watersheds share zero cells. |
+| Finish · Include E1 | E2 | E1 → E2 bypasses D2. All eight cells feeding D2 stay. E1 and E2 join. |
+
+To demonstrate the difference between replacing and extending a watershed, open **Analyze → Outlets**. The search remains centered on Pine. Change **Compare from** to choose the original point for the comparison.
+
+| Compare from | Radius | Proposal | Shared | Lost | Gained | Outside |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| E2 | 1 | E2 | 10 | 0 | 0 | 15 |
+| E2 | 2 | E4 | 0 | 10 | 15 | 0 |
+| D2 | 1 | E2 | 8 | 0 | 2 | 15 |
+| D2 | 2 | E4 | 0 | 8 | 15 | 2 |
+
+Each row accounts for all 25 squares. Lost and gained refer to which land is counted. The terrain and arrows stay fixed.
+
+## Junction · Five points
+
+Open **Junction**. Ask learners to trace each branch separately before pressing **Check answers**. The two sources share a downstream destination even though the upstream gauges sample different land.
+
+| One point each | Answer |
+| --- | --- |
+| Gauge for A2 | B3. B2 is closer but misses the drop. |
+| Route to that gauge | Enter `A2 A3 B3`. Stop at the first gauge. |
+| Gauge for B1 | B2. The route continues through C2. |
+| Gauge for both | D2. The full routes are A2 → A3 → B3 → C3 → D2 and B1 → B2 → C2 → D2. |
+| Reason | Both paths pass through it. |
+
+Use the result to discuss the specific mistake. If a learner picks the nearest site, ask where the first arrow points. If they always reject the larger area, ask which point sees both branches. The score checks the choices and typed path. Ask for an explanation in the learner's own words separately.
+
+**Session limits.** A hint makes the attempt practice. After the first check, retries remain practice, including after **Start over**. Leaving Junction clears the form and visible feedback. Reloading clears the session, including its first score. Use a fresh page for each learner. The app cannot establish prior exposure or measure learning gains.
+
+## Where the explanation stops
+
+These are equal-area synthetic cells. A count includes the cell itself. It is neither a measured flow rate nor a flood forecast. Pine is given as a known station. For an uncertain real coordinate, ask for station records, a mapped crossing or other independent location evidence before deciding which stream was intended.
+
+See the [model contract](A02.md) for tie, pit and flat rules and the [verification guide](A10.md) for reproducible checks.

@@ -2,15 +2,19 @@
 
 **If you widen the search around a stream gauge, will the suggested point still measure the same land?**
 
-Watershed Lens is a five-question offline lesson for people learning to read drainage maps. Follow a raindrop to a bridge, find the land that feeds that bridge, then see what happens when a mapping tool searches farther away.
+Watershed Lens is an offline lesson for people learning to read drainage maps. Follow a raindrop, find the land that feeds a bridge, then decide whether a mapping tool's suggestion fits the purpose of a gauge.
+
+**First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Evidence by stage](docs/A11.md).
 
 ## Try the lesson
 
-1. Download and extract the repository, or clone it.
-2. Open [index.html](index.html) from the local folder in a browser. No build, account or network connection is required.
+1. Download and extract the repository, or clone it. For the lesson alone, keep `index.html` beside the `assets` folder containing `d8.js`.
+2. Double-click [index.html](index.html) in the extracted folder. A browser should show a 5×5 map and **Where will the drop go?** If a repository page shows HTML code, open the local file instead. If the grid is blank, check that `assets/d8.js` is present. No build, account or network connection is required to play.
 3. In **Learn**, predict the answer or use **Show me** (**Skip and reveal** on the search question). Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
 
-In the fourth challenge, compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Use one drop's path to justify your choice of gauge in the final challenge.
+A **gauge** is a place where water is measured. A **watershed** is all the land draining through a chosen point. Read A1 as row A, column 1. Each arrow gives the next step downhill. **Count** tells you how many squares drain through a cell, including itself.
+
+In the fourth challenge, answer or skip the prediction, then compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Use one drop's path to justify your choice of gauge in the fifth challenge.
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
@@ -24,7 +28,7 @@ Try **Outlets** and compare **Radius 1** with **Radius 2**. The flag marks the f
 
 Change **Compare from** between E2 and D2. This selects the original watershed for comparison. The search always starts at E2. Read the symbols against the proposed watershed. Shared (=) cells feed both points, lost (−) cells feed only the original point, gained (+) cells feed only the proposed point and outside (·) cells feed neither. These labels describe changes in which land is counted. The terrain stays fixed.
 
-To check continuity, return to **Inspect**, switch to **Learn** and back twice. Verify that B3 remains selected, the path starts at A1 and the lesson resumes at the same question. Repeat at 360 pixels wide. **Start over** resets both views.
+Switch back to **Learn** to resume the same question. **Start over** returns to the first question. To follow the calculation one cell at a time, try **Flow queue**.
 
 ## Follow a path and try a new map
 
@@ -38,13 +42,13 @@ The first unaided result lasts only while the page is open. Using a hint or reve
 
 Open **Flow queue**. Each cell starts with 1 for its own area. Cells with no incoming arrows enter the queue first. At each step the cell at the front passes its full count downstream. Its receiver joins the back of the queue once every incoming arrow has delivered a count.
 
-Compare **B2 waiting** and **B2 ready**. B1 sends 1, bringing B2 to 2. A2 then sends 2 because it includes A1. Now B2 can pass all 4 cells to C2 when its turn comes.
+Compare **B2 waiting** and **B2 ready**. Which input was missing? Use **Next cell** to see when B2 passes its full count downstream.
 
 The sequence of processed cells is a **topological order**. Every cell comes before its downstream neighbor. Independent branches can finish in different orders and still give the same totals. To highlight the watershed of a selected point, the lesson follows incoming arrows backward.
 
-## What the sketch models
+## What the model assumes
 
-A watershed is all the land that drains through a chosen point. The lesson computes D8 directions from a synthetic 5×5 height grid. Each square contributes one unit of area, including the selected square itself. The count tells you how much land drains through a point. It cannot tell you the river's flow rate.
+Twin Valleys (5×5) and Junction (4×4) are synthetic height grids. Under the [D8 rules](docs/A02.md), each equal-area square sends its contribution to the steepest downhill neighbor. A diagonal travels √2 times as far as a side step. Exact ties go clockwise from north. A cell with no lower neighbor stops, including on a flat or in a pit. Counts measure contributing area. They cannot tell you a river's flow rate.
 
 The lesson runs locally and writes no attempt history to disk. It does not verify real station coordinates or predict floods.
 
@@ -58,9 +62,7 @@ Run **`npm run verify`** before sharing a change. It audits the fixtures, compar
 
 When editing TypeScript, use `npm test` to rebuild the browser script and run the model tests without Chromium. Commit the rebuilt script alongside the source change.
 
-The [A05 tests](tests/a05.test.cjs) independently trace every source on those terrains and 256 seeded grids. They compare every receiver, count and upstream set, then repeat after raising all heights by 100.
-
-To see why interior checks matter, the test replaces slope with raw elevation drop in an isolated copy. In Twin Valleys, A1 skips A2 and goes straight to B2. Twelve arrows change while both terminal watersheds stay identical. On seed 1 (`[[5, -7], [0, -7]]`), the faulty copy counts 3 cells at A2 instead of 2. The test passes only when it detects the error. The browser script stays unchanged.
+The [A05 tests](tests/a05.test.cjs) independently trace every source on seven terrains and 256 seeded grids. They compare every receiver, count and upstream set, then repeat after raising all heights by 100. The [evidence index](docs/A11.md) explains the deliberate routing error used to check the tests.
 
 ## Project notes
 

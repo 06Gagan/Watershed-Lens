@@ -1,0 +1,5 @@
+gauge,distance,count,on_reported_path,from_A3,from_D5
+C4,1,9,yes,yes,no
+D4,sqrt(2),12,yes,yes,yes
+E2,sqrt(5),10,no,no,no
+E4,sqrt(5),15,yes,yes,yes

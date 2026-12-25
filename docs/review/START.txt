@@ -1,0 +1,47 @@
+WATERSHED LENS  /  Offline review
+Extract the whole folder. Keep index.html and assets together.
+Use the exercise and tool assigned to you. If trying this alone, start with A
+in the app. Use a fresh page for each exercise. No login or upload is needed.
+
+First, open index.html and complete Learn, including the last question about E1.
+Say what a white path means and what changing the search radius can change.
+
+Your task
+A field record gives an approximate gauge location. Find the cells that could
+represent it. Use only the records below. They are fictional exercise inputs.
+The map uses row letters and column numbers. Counts include the cell itself.
+A point on the search boundary qualifies. "sqrt" means square root.
+
+If using Lens, open Analyze. Investigate the reported location using Rules.
+If using the plain table, open only the CSV for the assigned exercise.
+The table lists eligible cells. "on_reported_path" asks whether the path from
+the reported point visits the candidate. "from_D5" asks whether water from
+D5 reaches it. A Yes in a column describes the model, not a field observation.
+
+Exercise A
+Reported B2. Radius sqrt(13) cell widths. Minimum count 9.
+Record 1. A drop from D5 passes through the intended gauge.
+Record 2. A drop from E5 does not pass through the intended gauge.
+
+Exercise B
+Reported C3. Radius sqrt(5) cell widths. Minimum count 9.
+Record 1. A drop from A3 passes through the intended gauge.
+Record 2. A drop from D5 does not pass through the intended gauge.
+
+For the assigned exercise
+1. Which site is nearest? Which has the largest count? Which is first on the
+   path from the reported point?
+2. Use only record 1. Name every remaining candidate. Is that record enough?
+3. Apply record 2. Defend your choice using a path or a table entry.
+   Explain why one plausible alternative fails.
+4. If the second record were unreliable, what would you report?
+   Give one reason to check the real site before moving a gauge.
+
+For the app exercise only
+Compare the reported point with your choice. What land is gained or lost?
+Save a JSON case with the record sources and a short explanation. Export a CSV.
+Open a fresh page and replay the JSON. What did the app verify?
+Keep files local. Use exercise labels only. Do not include personal information.
+
+If you get stuck, say what you expected to happen and what you saw. The goal
+is to find where the instructions or the app need work.

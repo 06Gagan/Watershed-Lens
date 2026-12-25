@@ -35,7 +35,7 @@ function verify(tmp) {
   if (normalized(bundle) !== normalized(fresh)) {
     throw new Error('assets/d8.js is out of date. Run npm run build and review the changes.');
   }
-  run('Model and scenario tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs');
+  run('Model and scenario tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs', 'tests/cases.test.cjs');
 
   const lesson = path.join(tmp, 'lesson');
   fs.mkdirSync(path.join(lesson, 'assets'), {recursive:true});
@@ -43,6 +43,7 @@ function verify(tmp) {
   fs.copyFileSync(path.join(root, 'index.html'), entry);
   fs.copyFileSync(bundle, path.join(lesson, 'assets/d8.js'));
   run('Offline two-file lesson', 'tests/a09-browser.cjs', entry);
+  run('Investigation and candidate tables', 'tests/workflow.cjs', entry);
   console.log('\nPASS Watershed Lens verification');
 }
 

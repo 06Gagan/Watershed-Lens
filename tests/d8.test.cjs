@@ -7,6 +7,33 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+test('Junction checks both routes, the meeting point and the reason separately', () => {
+  const j = context.Junction;
+  assert.deepEqual(JSON.parse(JSON.stringify(j.heights)), cases.find(c => c.name === 'junction').heights);
+  assert.deepEqual(Array.from(j.paths, p => p.join(' ')), ['A2 A3 B3 C3 D2','B1 B2 C2 D2']);
+  assert.deepEqual([5,6,13].map(i => j.flow.counts[i]), [2,6,16]);
+  assert.ok(Object.values(j.grade('B3','B2','D2','a2 → a3 → b3','paths')).every(Boolean));
+  assert.ok(Object.values(j.grade('B2','B3','C3','A2 B3','distance')).every(v => !v));
+});
+
+test('practice never overwrites the first response, even after reset', () => {
+  const valid = ['B3','B2','D2','A2 A3 B3','paths'];
+  const session = new context.Junction.Session();
+  assert.equal(session.submit('B3','B2','D2',' ','paths'), undefined);
+  assert.equal(session.practice, false);
+  session.submit('B2', ...valid.slice(1));
+  assert.equal(session.submit(...valid), undefined);
+  session.clear();
+  assert.equal(session.practice, true);
+  assert.equal(session.submit(...valid).first, true);
+  assert.equal(session.first.first, false);
+  const assisted = new context.Junction.Session();
+  assisted.hint();
+  assisted.clear();
+  assisted.submit(...valid);
+  assert.equal(assisted.first, undefined);
+});
+
 test('same, nested and separate watersheds match forward paths for every outlet pair', () => {
   const cells = route(cases.find(c => c.name === 'twin-valleys').heights);
   const flow = accumulate(cells);

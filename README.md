@@ -24,6 +24,14 @@ Change **Compare from** between E2 and D2. This selects the original watershed f
 
 To check continuity, return to **Inspect**, switch to **Learn** and back twice. Verify that B3 remains selected, the path starts at A1 and the lesson resumes at the same question. Repeat at 360 pixels wide. **Start over** resets both views.
 
+## Follow a path and try a new map
+
+In **Analyze → Inspect**, focus **Follow A1** and use the left and right arrows. The blue circle follows the drop. The purple outline stays on the inspected cell. Compare the two slopes at A1, follow the route to its end and use **Back to A1** to return.
+
+Open **Junction** to try a separate 4×4 map. Choose a gauge for each source, type the route from A2 through your first gauge and choose a point that receives both paths. Select a reason before checking. The exercise gives one point for each of three gauge choices, the route and the reason.
+
+The first unaided result lasts only while the page is open. Using a hint or revealing answers makes subsequent attempts practice. Switching maps or starting over clears the inputs and feedback. Refreshing starts a new session, so the first-try label cannot establish that a learner has never seen this terrain.
+
 ## Watch the flow queue
 
 Open **Flow queue**. Each cell starts with 1 for its own area. Cells with no incoming arrows enter the queue first. At each step the cell at the front passes its full count downstream. Its receiver joins the back of the queue once every incoming arrow has delivered a count.
@@ -36,7 +44,7 @@ The sequence of processed cells is a **topological order**. Every cell comes bef
 
 A watershed is all the land that drains through a chosen point. The lesson computes D8 directions from a synthetic 5×5 height grid. Each square contributes one unit of area, including the selected square itself. The count tells you how much land drains through a point. It cannot tell you the river's flow rate.
 
-The lesson runs locally and saves no attempt history. It does not verify real station coordinates or predict floods.
+The lesson runs locally and writes no attempt history to disk. It does not verify real station coordinates or predict floods.
 
 ## Develop and verify
 

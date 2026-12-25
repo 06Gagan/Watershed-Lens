@@ -142,3 +142,49 @@ var D8;
     }
     D8.watershed = watershed;
 })(D8 || (D8 = {}));
+var Junction;
+(function (Junction) {
+    Junction.heights = [[18, 10, 5, 11], [18, 7, 4, 10], [13, 3, 3, 8], [8, 0, 3, 7]];
+    Junction.cells = D8.route(Junction.heights);
+    Junction.flow = D8.accumulate(Junction.cells);
+    Junction.nameOf = (i) => 'ABCD'[Math.floor(i / 4)] + (i % 4 + 1);
+    function trace(start) {
+        const path = [];
+        for (let i = start; i >= 0; i = Junction.cells[i].receiver?.index ?? -1)
+            path.push(Junction.nameOf(i));
+        return path;
+    }
+    Junction.paths = [trace(1), trace(4)];
+    Junction.branches = Junction.paths.map(path => path.find(id => id === 'B2' || id === 'B3'));
+    Junction.meeting = Junction.paths[0].find(id => Junction.paths[1].includes(id));
+    const expected = Junction.paths[0].slice(0, Junction.paths[0].indexOf(Junction.branches[0]) + 1);
+    function grade(a, b, both, route, reason) {
+        const steps = route.trim().toUpperCase().split(/[\s,→>\-]+/);
+        return {
+            first: a === Junction.branches[0], second: b === Junction.branches[1], combined: both === Junction.meeting,
+            path: steps.length === expected.length && steps.every((id, i) => id === expected[i]),
+            reason: reason === 'paths'
+        };
+    }
+    Junction.grade = grade;
+    // Leaving the map discards inputs. Exposure and first results last for this page only.
+    class Session {
+        constructor() {
+            this.exposed = false;
+            this.locked = false;
+        }
+        get practice() { return this.exposed; }
+        hint() { this.exposed = true; }
+        clear() { this.locked = false; }
+        submit(...answers) {
+            if (this.locked || answers.some(s => !s.trim()))
+                return;
+            const result = grade(...answers);
+            if (!this.exposed)
+                this.first = Object.freeze(result);
+            this.exposed = this.locked = true;
+            return result;
+        }
+    }
+    Junction.Session = Session;
+})(Junction || (Junction = {}));

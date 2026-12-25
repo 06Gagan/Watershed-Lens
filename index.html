@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Watershed Lens · Two valleys</title>
+<title>Watershed Lens · Drainage maps</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#143d3a;font:17px/1.5 system-ui,sans-serif}
 main,header{max-width:1100px;margin:auto;padding:22px 4vw}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c5d4c8}
@@ -62,9 +62,33 @@ button[aria-pressed=true]{background:#115850;color:white}
 #groups b{display:block;font-size:20px}
 .shared{background:#97d8bd}.lost{background:#ffdb98}.gained{background:#ebd9fa}.outside{background:#e5e8e2}
 #baseline{font:inherit;color:inherit;padding:5px;border-radius:8px}
+main[hidden],#traceBox[hidden]{display:none}
+#junction{font-size:16px;gap:20px 5%}
+#junction h1{font-size:38px;margin:10px 0}
+#junction section{padding:0;min-width:0}
+#junction p{margin:10px 0}
+#junction fieldset{border:0;min-width:0;padding:0;margin:0}
+#junction :is(select,input){display:block;width:100%;font:inherit;padding:7px 9px;border-radius:8px;background:white;color:inherit;border:1px solid #96aaa3;margin:4px 0 12px}
+#junction button,#traceBox button{font-size:15px;padding:8px 12px}
+#junction :disabled{opacity:.8}
+#branchMap{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:#dae5c9;padding:12px;border-radius:19px}
+#branchMap div{background:#fafbf4;aspect-ratio:1;border-radius:8px;display:grid;place-content:center;text-align:center;font-size:14px}
+#branchMap strong{font-size:clamp(20px,3vw,34px);line-height:1.1}
+#branchMap .source{background:#c3e6ef}
+#branchMap .site{box-shadow:inset 0 0 0 3px #9f570d}
+#branchMap .route{background:#a6dfc7}
+#branchMap .second{background:#ffe0a6}
+#branchMap .both{background:#e3cefc}
+#result,#helpText,#traceBox{padding:12px;border-radius:12px;background:#fff7e6;margin:10px 0}
+#traceBox input{width:100%;accent-color:#115850}
+#result ul{padding-left:20px}
+#result:focus-visible{outline:2px solid #115850}
+#junctionTitle:focus{outline:none}
+@media(max-width:480px){#modes{justify-content:center}#modes button{font-size:13px;padding:6px 4px}}
+@media(max-width:760px){#junction{gap:8px}#branchMap{padding:7px}#junction h1{font-size:30px}}
 </style>
-<header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
-<main>
+<header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
+<main id="valleys">
 <figure>
 <div id="tools"><label>Map <select id="layer"><option>Arrows</option><option>Elevation</option><option>Count</option></select></label>
 <label><input type="checkbox" id="labels"> Cell IDs</label></div>
@@ -83,6 +107,12 @@ button[aria-pressed=true]{background:#115850;color:white}
 <h1>Explore the map</h1>
 <button id="inspectView" aria-pressed="true">Inspect</button><button id="outletsView" aria-pressed="false">Outlets</button>
 <div id="pathInfo"></div>
+<div id="traceBox">
+<label for="traceStep">Follow A1 · <b id="traceLabel"></b></label>
+<input id="traceStep" type="range" min="0" value="0">
+<div id="traceWhy" role="status"></div>
+<button id="traceStart">Back to A1</button>
+</div>
 <div id="outlets" hidden>
 <p>Search around the fixed gauge at Pine (E2). Include centers on the boundary.</p>
 <button id="r1">Radius 1</button><button id="r2">Radius 2</button>
@@ -116,7 +146,37 @@ button[aria-pressed=true]{background:#115850;color:white}
 <details><summary>Topological order so far</summary><p id="sequence"></p>
 Every upstream square comes before its receiver. Independent squares can swap places without changing the totals.</details>
 </section></main>
-<footer>Two valleys · D8 routing · Synthetic landscape · Each square represents equal land area.</footer>
+<main id="junction" hidden>
+<figure>
+<div id="branchMap" aria-label="Junction flow directions"></div>
+<figcaption id="branchLegend">Blue squares mark rain at A2 and B1. Outlines mark possible gauges. Each arrow points to the next cell. A dot marks a stop.</figcaption>
+</figure>
+<section>
+<small id="attempt"></small>
+<h1 id="junctionTitle" tabindex="-1">Where do the branches meet?</h1>
+<p>Follow the arrows on this new map. Choose one gauge for each source before the streams join, then one for both.</p>
+<form id="branchForm" autocomplete="off">
+<fieldset id="answers">
+<label>Rain at A2<select required id="rainA"></select></label>
+<label>Trace from A2 to your first gauge, including both ends
+<input required id="routeAnswer" placeholder="Separate cell IDs with spaces" maxlength="80" pattern=".*\S.*"></label>
+<label>Rain at B1<select required id="rainB"></select></label>
+<label>Both sources together<select required id="rainBoth"></select></label>
+<label>Why choose that last gauge?
+<select required id="reason"><option value="">Choose a reason</option>
+<option value="distance">It is nearest to the two sources.</option>
+<option value="paths">Both paths pass through it.</option>
+<option value="edge">Every edge cell collects both streams.</option></select></label>
+<button type="submit" class="primary">Check answers</button>
+<button type="button" id="hint">Hint · practice</button>
+</fieldset>
+</form>
+<p id="helpText" hidden role="status">Trace one arrow at a time. Write both paths down and look for the first cell they share.</p>
+<div id="result" hidden tabindex="-1"></div>
+<button id="retry" hidden>Practice again</button>
+<button id="backToLesson">Return to lesson</button>
+</section></main>
+<footer><span id="mapName">Two valleys</span> · D8 routing · Synthetic landscape · Each square represents equal land area.</footer>
 <script src="assets/d8.js"></script>
 <script>
 const el=id=>document.getElementById(id);
@@ -235,6 +295,15 @@ function draw(){
  }
  if(comparing&&from!==21)out+='<rect x="106" y="266" width="68" height="68" rx="6" stroke="#143d3a" stroke-width="3" fill="none"/>';
  if(!analyzing&&stage===2)out+='<rect x="185" y="105" width="70" height="70" rx="8" stroke="#943415" stroke-width="3" fill="none"/><text x="220" y="148" font-size="22" text-anchor="middle">'+(shown?'':'?')+'</text>';
+ if(analyzing&&!outletView){
+  const step=Number(el('traceStep').value),point=dropPath[step],cell=cells[point];
+  out+='<circle cx="'+x(point)+'" cy="'+y(point)+'" r="31" stroke="#0750ae" stroke-width="4" fill="none"/>';
+  el('traceLabel').textContent=address(point)+' · height '+cell.height;
+  const slope=n=>address(n.index)+' = '+n.drop+' ÷ '+lengthLabel(n)+' ≈ '+n.slope.toFixed(2);
+  el('traceWhy').textContent=cell.receiver
+   ?'Next '+address(cell.receiver.index)+'. '+(step===0?'Slopes to '+cell.neighbors.filter(n=>n.index===1||n.index===6).map(slope).join(' and ')+'.':slope(cell.receiver)+'.')
+   :'The path ends at Pine (E2). No arrow on this route crosses to Reed (E4).';
+ }
  const inspecting=!el('inspection').hidden&&el('inspection').open;
  el('map').classList.toggle('inspect',inspecting);
  if(inspecting){
@@ -287,7 +356,7 @@ function finish(){
  el('step').textContent='REFLECTION';el('question').textContent='Can you prove it?';
  el('prompt').textContent='Point to a single square that sends rain to Pine but misses Reed. Explain why expanding a search could never redirect that drop.';
  for(const k of ['actions','choices','feedback'])el(k).replaceChildren();
- radius=2;draw();button('actions','Play again',()=>start(0),true);
+ radius=2;draw();button('actions','Try Junction',()=>switchMap(true),true);button('actions','Play again',()=>start(0),true);
 }
 el('inspection').ontoggle=draw;
 function moveFocus(i){
@@ -321,11 +390,13 @@ function setView(outlets){
  outletView=outlets;
  pressed('inspectView',!outlets);pressed('outletsView',outlets);
  el('outlets').hidden=!outlets;
+ el('traceBox').hidden=outlets;
  el('inspection').hidden=analyzing&&outlets;
  el('inspection').open=analyzing?!outlets:learnInspector;
  draw();
 }
 function mode(analyze){
+ switchMap(false);
  if(!analyzing)learnInspector=el('inspection').open;
  if(analyzing&&!analyze&&!outletView&&el('inspection').open)learnInspector=true;
  analyzing=analyze;
@@ -397,7 +468,7 @@ function setQueue(open){
 function jump(k){el('position').value=k;drawQueue()}
 el('position').max=ids.length;
 el('position').oninput=drawQueue;
-el('toggleQueue').onclick=()=>setQueue(el('queuePanel').hidden);
+el('toggleQueue').onclick=()=>{switchMap(false);setQueue(el('queuePanel').hidden)};
 el('advance').onclick=()=>jump(Number(el('position').value)+1);
 el('previous').onclick=()=>jump(Number(el('position').value)-1);
 el('rewind').onclick=()=>jump(0);
@@ -405,8 +476,90 @@ const arrivals=flow.donors[6].map(i=>flow.order.indexOf(i)+1);
 el('waitB2').onclick=()=>jump(Math.min(...arrivals));
 el('readyB2').onclick=()=>jump(Math.max(...arrivals));
 el('totals').onclick=()=>jump(ids.length);
-el('reset').onclick=()=>{el('position').value=0;el('inspection').open=false;el('cell').value='7';
+el('reset').onclick=()=>{switchMap(false);el('traceStep').value=0;el('position').value=0;el('inspection').open=false;el('cell').value='7';
  el('baseline').selectedIndex=0;el('layer').selectedIndex=0;el('labels').checked=false;moveFocus(7);
  learnInspector=false;outletView=false;mode(false);start(0)};
+el('traceStep').max=dropPath.length-1;
+el('traceStep').oninput=draw;
+el('traceStart').onclick=()=>{el('traceStep').value=0;draw();el('traceStep').focus()};
+
+const session=new Junction.Session();
+for(const id of ['rainA','rainB','rainBoth']){
+ el(id).add(new Option('Choose a gauge',''));
+ for(const name of (id==='rainBoth'?['B2','B3','D2']:['B2','B3']))el(id).add(new Option(name,name));
+}
+function drawBranches(reveal){
+ const {cells,flow,paths,nameOf}=Junction;
+ const tiles=cells.map((cell,i)=>{
+  const name=nameOf(i),tile=document.createElement('div');
+  if(i===1||i===4)tile.classList.add('source');
+  if([5,6,13].includes(i))tile.classList.add('site');
+  if(reveal){
+   const a=paths[0].includes(name),b=paths[1].includes(name);
+   if(a||b)tile.classList.add(a&&b?'both':a?'route':'second');
+  }
+  const arrow=cell.receiver?.arrow??'·';
+  tile.innerHTML='<b>'+name+'</b><strong aria-hidden="true">'+arrow+'</strong>'+(reveal?'<span>'+flow.counts[i]+(flow.counts[i]===1?' cell':' cells')+'</span>':'');
+  tile.setAttribute('role','img');
+  tile.setAttribute('aria-label',name+(cell.receiver?' flows to '+nameOf(cell.receiver.index):' stops')+
+   (reveal?', contributing cells '+flow.counts[i]:''));
+  return tile;
+ });
+ el('branchMap').replaceChildren(...tiles);
+ el('branchLegend').textContent=reveal?'Numbers count contributing cells, including each square itself. Both routes are listed in the results.':
+  'Blue squares mark rain at A2 and B1. Outlines mark possible gauges. Each arrow points to the next cell. A dot marks a stop.';
+}
+function clearJunction(){
+ session.clear();
+ el('branchForm').reset();
+ el('answers').disabled=false;
+ for(const id of ['result','helpText','retry'])el(id).hidden=true;
+ el('result').replaceChildren();
+ el('attempt').textContent=session.practice?'JUNCTION · PRACTICE':'JUNCTION · FIRST TRY';
+ drawBranches(false);
+}
+function switchMap(open){
+ if(el('junction').hidden===!open)return;
+ if(open)setQueue(false);
+ el('valleys').hidden=open;
+ el('junction').hidden=!open;
+ el('mapName').textContent=open?'Junction':'Two valleys';
+ pressed('openJunction',open);
+ pressed('learn',!open&&!analyzing);
+ pressed('analyze',!open&&analyzing);
+ clearJunction();
+ if(open)el('junctionTitle').focus({preventScroll:true});
+ if(open)window.scrollTo(0,0);
+}
+el('openJunction').onclick=()=>switchMap(true);
+el('backToLesson').onclick=()=>{mode(false);el('learn').focus()};
+el('retry').onclick=()=>{clearJunction();el('rainA').focus()};
+el('hint').onclick=()=>{
+ session.hint();el('helpText').hidden=false;el('attempt').textContent='JUNCTION · PRACTICE';
+};
+el('branchForm').onsubmit=e=>{
+ e.preventDefault();
+ const practice=session.practice;
+ const answers=['rainA','rainB','rainBoth','routeAnswer','reason'].map(id=>el(id).value);
+ const marks=session.submit(...answers);
+ if(!marks)return;
+ el('answers').disabled=true;
+ el('helpText').hidden=true;
+ drawBranches(true);
+ const {paths,branches,meeting,flow}=Junction;
+ const notes=[
+  [marks.first,'A2 passes '+branches[0]+'. The nearest gauge can miss the drop.'],
+  [marks.path,'To the first gauge · '+paths[0].slice(0,paths[0].indexOf(branches[0])+1).join(' → ')],
+  [marks.second,'Route from B1 · '+paths[1].join(' → ')],
+  [marks.combined,'The paths meet at '+meeting+'. Its watershed contains '+flow.counts[13]+' cells. A2 follows '+paths[0].join(' → ')+'.'],
+  [marks.reason,'Both paths must reach the gauge. Area alone cannot prove that.']
+ ];
+ const result=el('result');
+ const score=m=>Object.values(m).filter(Boolean).length+' / 5';
+ result.innerHTML='<b>'+(practice?'Practice':'First try')+' · '+score(marks)+'</b>'+
+  (practice&&session.first?' · First try '+score(session.first):'')+
+  '<ul>'+notes.map(([ok,note])=>'<li><b>'+(ok?'Correct':'Review')+'</b> · '+note+'</li>').join('')+'</ul>';
+ result.hidden=false;el('retry').hidden=false;result.focus();
+};
 start(0);
 </script></html>

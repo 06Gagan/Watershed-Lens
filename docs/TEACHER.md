@@ -34,6 +34,8 @@ Each row accounts for all 25 squares. Lost and gained refer to which land is cou
 
 Open **Junction**. Ask learners to trace each branch separately before pressing **Check answers**. The two sources share a downstream destination even though the upstream gauges sample different land.
 
+Score the gauge choice and the rule separately. A learner who selects B2 and correctly identifies the rule can earn 4/5 while still missing a source. Ask them to trace A2 and point to the first square it shares with the path from B1. If they choose D2 for the wrong reason, ask them to prove both paths pass through it.
+
 | One point each | Answer |
 | --- | --- |
 | Gauge for A2 | B3. B2 is closer but misses the drop. |

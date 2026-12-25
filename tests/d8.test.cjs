@@ -20,6 +20,7 @@ test('practice never overwrites the first response, even after reset', () => {
   const valid = ['B3','B2','D2','A2 A3 B3','paths'];
   const session = new context.Junction.Session();
   assert.equal(session.submit('B3','B2','D2',' ','paths'), undefined);
+  assert.equal(session.submit('B3','B2','D2','A2 Z9','paths'), undefined);
   assert.equal(session.practice, false);
   session.submit('B2', ...valid.slice(1));
   assert.equal(session.submit(...valid), undefined);
@@ -32,6 +33,17 @@ test('practice never overwrites the first response, even after reset', () => {
   assisted.clear();
   assisted.submit(...valid);
   assert.equal(assisted.first, undefined);
+});
+
+test('E1 joins below D2 and the two Junction branches meet only at D2', () => {
+  const twin = route(cases.find(c => c.name === 'twin-valleys').heights);
+  const flow = accumulate(twin);
+  assert.equal(twin[20].receiver.index, 21);
+  assert.equal(watershed(flow,16).has(20), false);
+  assert.equal(watershed(flow,21).has(20), true);
+  const j = context.Junction;
+  assert.equal(context.D8.compareWatersheds(j.flow,5,6).shared.size, 0);
+  assert.deepEqual(j.paths[0].filter(id => j.paths[1].includes(id)).join(), 'D2');
 });
 
 test('same, nested and separate watersheds match forward paths for every outlet pair', () => {

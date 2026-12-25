@@ -158,8 +158,13 @@ var Junction;
     Junction.branches = Junction.paths.map(path => path.find(id => id === 'B2' || id === 'B3'));
     Junction.meeting = Junction.paths[0].find(id => Junction.paths[1].includes(id));
     const expected = Junction.paths[0].slice(0, Junction.paths[0].indexOf(Junction.branches[0]) + 1);
+    const parse = (route) => route.trim().toUpperCase().split(/[\s,→>\-]+/);
+    function validRoute(route) {
+        return parse(route).every(id => /^[A-D][1-4]$/.test(id));
+    }
+    Junction.validRoute = validRoute;
     function grade(a, b, both, route, reason) {
-        const steps = route.trim().toUpperCase().split(/[\s,→>\-]+/);
+        const steps = parse(route);
         return {
             first: a === Junction.branches[0], second: b === Junction.branches[1], combined: both === Junction.meeting,
             path: steps.length === expected.length && steps.every((id, i) => id === expected[i]),
@@ -177,7 +182,7 @@ var Junction;
         hint() { this.exposed = true; }
         clear() { this.locked = false; }
         submit(...answers) {
-            if (this.locked || answers.some(s => !s.trim()))
+            if (this.locked || answers.some(s => !s.trim()) || !validRoute(answers[3]))
                 return;
             const result = grade(...answers);
             if (!this.exposed)

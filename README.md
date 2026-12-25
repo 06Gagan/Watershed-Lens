@@ -14,6 +14,8 @@ In the fourth challenge, compare **Narrow search** and **Widen search**. Watch t
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
+After question five, choose **Finish** for a reflection about rain at E1. Compare D2 and E2 before revealing the contributing areas. The inspector pauses during the B3 and E1 predictions and returns after you answer.
+
 ## Explore the same map in Analyze
 
 Choose **Analyze** at any time. Turn on **Cell IDs** and inspect B3. On the keyboard, Tab into the map, move with the arrow keys and press Enter or Space to inspect. Switch between **Arrows**, **Elevation** and **Count**. The blue drop stays at A1.
@@ -57,6 +59,8 @@ The [A05 tests](tests/a05.test.cjs) independently trace every source on those te
 To see why interior checks matter, the test replaces slope with raw elevation drop in an isolated copy. In Twin Valleys, A1 skips A2 and goes straight to B2. Twelve arrows change while both terminal watersheds stay identical. On seed 1 (`[[5, -7], [0, -7]]`), the faulty copy counts 3 cells at A2 instead of 2. The test passes only when it detects the error. The browser script stays unchanged.
 
 ## Project notes
+
+- [A09 · Keyboard, prediction and map review](docs/A09.md)
 
 - [A01 · Lesson design, model rules and verification](docs/A01.md)
 - [A02 · Derive the arrows from elevation and check seven reference terrains](docs/A02.md)

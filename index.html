@@ -225,10 +225,12 @@ function showChange(from,to){
  const proof=from===to?'Same point. Every contributing cell stays.':
   groups.shared.has(0)?'The drop from A1 passes both points. E1 and E2 join below D2.':
   'The drop from A1 reaches Pine (E2). It never reaches Reed (E4).';
- el('evidence').textContent=proof;
+ el('evidence').textContent=!analyzing&&stage===reflection?'E1 joins the stream below D2. The white line follows the new drop.':proof;
  return ids.map(i=>kinds.find(k=>groups[k].has(i)));
 }
 let stage=0,shown=false,radius=1;
+const reflection=5;
+const predicting=()=>!analyzing&&!shown&&(stage===2||stage===reflection);
 const lessons=[
  ['Where will the drop go?','A drop lands at the top left. Follow each arrow until you reach a bridge. Which bridge will it pass?','Pine bridge','Reed bridge'],
  ['Which land feeds Pine?','Now work backwards. Imagine rain falling on every square. Which squares send a drop through Pine?','Only the stream','Both left columns','The whole valley map'],
@@ -238,15 +240,23 @@ const lessons=[
 ];
 function draw(){
  if(!el('queuePanel').hidden){drawQueue();return}
- const searching=analyzing?outletView:stage>=3;
+ const checking=!analyzing&&stage===reflection;
+ const searching=analyzing?outletView:stage===3||stage===4;
+ el('inspection').hidden=analyzing?outletView:predicting();
+ el('targets').hidden=predicting();
+ if(predicting()){
+  el('equation').replaceChildren();el('neighbors').replaceChildren();
+ }
+ el('tools').hidden=checking;
+ el('notes').hidden=predicting();
  const trace=analyzing||(shown&&stage!==2)||stage===4;
- const comparing=searching&&trace;
+ const comparing=searching&&trace||checking&&shown;
  el('comparison').hidden=!comparing;
  const r=analyzing?radius:stage===4?2:!shown?1:radius;
- const path=dropPath,wide=searching&&r===2,rank=searches[r-1],chosen=rank[0].index;
- const from=analyzing?Number(el('baseline').value):21;
+ const path=checking?[20,next(20)]:dropPath,wide=searching&&r===2,rank=searches[r-1],chosen=checking?21:rank[0].index;
+ const from=checking?16:analyzing?Number(el('baseline').value):21;
  const kinds=comparing?showChange(from,chosen):null;
- const layer=el('layer').value;
+ const layer=checking?'Arrows':el('layer').value;
  for(const i of ids){
   const value=!analyzing&&stage===2&&!shown&&i===7?'predict the direction':layer==='Count'?'count '+flow.counts[i]:layer==='Elevation'?'height '+cells[i].height:
    next(i)<0?'stop':'flows to '+address(next(i));
@@ -257,7 +267,8 @@ function draw(){
   el('proposal').textContent='Suggested '+address(chosen)+' · '+rank[0].count+' contributing cells. Reed (E4) is two cells away, '+(wide?'exactly on the boundary.':'outside this search.');
   el('ranking').innerHTML=rank.map(p=>'<li>'+address(p.index)+' · '+p.count+' cells · distance '+(p.distance2===2?'√2':Math.sqrt(p.distance2))+'</li>').join('');
  }
- let out='<title id="mapdesc">Two valleys. '+el('description').textContent+'</title><defs><clipPath id="land"><rect x="20" y="20" width="400" height="400"/></clipPath><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#9b5a17" opacity=".45" stroke-width="2"/></pattern><pattern id="gain" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 0L9 9" stroke="#733c8a" opacity=".45" stroke-width="2"/></pattern></defs>';
+ const description=predicting()?ids.map(i=>address(i)+' '+(stage===2&&i===7?'predict direction':next(i)<0?'stop':'to '+address(next(i)))).join(', '):el('description').textContent;
+ let out='<title id="mapdesc">Two valleys. '+description+'</title><defs><clipPath id="land"><rect x="20" y="20" width="400" height="400"/></clipPath><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#9b5a17" opacity=".45" stroke-width="2"/></pattern><pattern id="gain" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 0L9 9" stroke="#733c8a" opacity=".45" stroke-width="2"/></pattern></defs>';
  for(const i of ids){
   const west=pine.has(i),highlight=(!analyzing&&stage===1&&shown)||searching;
   let fill=highlight?(west?'#97d8bd':wide?'#ffdb98':'#edf0d8'):['#e8eac9','#cae4df','#f3e5be','#cae4df','#e8eac9'][i%5];
@@ -285,9 +296,9 @@ function draw(){
   if(layer==='Arrows')out+='<g transform="translate('+x(i)+' 380)"><rect x="-28" y="-12" width="56" height="24" rx="4" fill="#fff4d8" stroke="#523c28" stroke-width="4"/><path stroke="#523c28" stroke-width="2" d="M-14 -11V11M0 -11V11M14 -11V11"/></g>';
   out+='<text x="'+x(i)+'" y="447" font-size="19" text-anchor="middle" font-weight="bold" fill="#103c3a">'+(i===21?'Pine':'Reed')+(searching&&trace?' · '+flow.counts[i]:'')+'</text>';
  }
- out+='<path d="M36 26Q13 56 36 58Q59 56 36 26" fill="#0750ae" stroke="white" stroke-width="3"/>';
+ out+='<path transform="translate(0 '+(checking?320:0)+')" d="M36 26Q13 56 36 58Q59 56 36 26" fill="#0750ae" stroke="white" stroke-width="3"/>';
  if(searching)out+='<path d="M108 402V352H129L120 359L129 366H108" fill="#164e47" stroke="white" stroke-width="2"/>';
- if(el('labels').checked)for(const i of ids)
+ if(checking||el('labels').checked)for(const i of ids)
   out+='<text x="'+(x(i)+14)+'" y="'+(y(i)-17)+'" font-size="15" font-weight="700" text-anchor="middle" fill="#173c39" stroke="white" stroke-width="3" paint-order="stroke">'+address(i)+'</text>';
  if(kinds)for(const i of ids){
   const mark={shared:'=',lost:'−',gained:'+',outside:'·'}[kinds[i]];
@@ -313,6 +324,7 @@ function draw(){
  }
  el('map').innerHTML=out;
  el('legend').textContent=searching?'Flag = actual gauge at Pine. Dashed line = search limit. Solid ring = suggestion.'+(comparing&&from!==21?' Square = D2 comparison point.':''):stage===1&&shown?'The shaded left pair of columns feeds Pine. The white path shows one drop.':'Blue lines mark streams. The drop starts at A1.';
+ if(checking)el('legend').textContent='The drop starts at E1. Compare D2 with E2, one step downstream.';
  if(!analyzing&&stage===2)el('legend').textContent='The outlined square is B3. Its right neighbor is B4. The square below B4 is C4.';
  if(analyzing&&!searching)el('legend').textContent='White line = path from A1. Select a square to inspect it.';
  if(layer==='Count')el('legend').textContent+=' Counts include the cell itself.';
@@ -341,7 +353,8 @@ function respond(answer){
 function compare(r){
  radius=r;draw();el('feedback').textContent=r===1?`Pine wins with ${pine.size}. Reed is outside the search. The flag stays at Pine.`:`Reed wins with ${reed.size}. No land is shared. The drop still passes Pine. Which bridge represents the flag?`;
 }
-function start(n){
+function start(n,focus=true){
+ el('actions').hidden=false;
  stage=n;shown=false;radius=n===4?2:1;const [title,prompt,...options]=lessons[n];
  el('step').textContent='CHALLENGE '+(n+1)+' / '+lessons.length;
  el('progress').innerHTML=lessons.map((_,i)=>'<i style="background:'+(i<=n?'#18766c':'#d8e0d7')+'"></i>').join('');
@@ -350,13 +363,26 @@ function start(n){
  options.forEach((s,i)=>button('choices',s,()=>respond(i)));
  button('choices',n===3?'Skip and reveal':'Show me',()=>respond(-1));
  el('description').textContent='Five rows repeat the same pattern. Leftmost land drains right into Pine stream. Middle land drains right into Reed stream. Rightmost land drains left into Reed. Both streams flow down to separate bridges.'+(n>=3?' The bridges are two squares apart. The search is centered on Pine. Its radius grows from one square to two. The boundary counts.':'');
- el('notes').open=false;draw();if(document.activeElement!==document.body)el('question').focus({preventScroll:true});
+ el('notes').open=false;draw();if(focus)el('question').focus();
 }
 function finish(){
- el('step').textContent='REFLECTION';el('question').textContent='Can you prove it?';
- el('prompt').textContent='Point to a single square that sends rain to Pine but misses Reed. Explain why expanding a search could never redirect that drop.';
+ stage=reflection;shown=false;radius=1;
+ el('step').textContent='REFLECTION';el('question').textContent='Which gauge includes E1?';
+ el('prompt').textContent='Rain now falls at E1. Which gauge records that drop along with all the land feeding D2?';
+ el('description').textContent='The blue drop starts at E1. Follow its arrow and compare the two points on Pine stream.';
+ el('notes').open=false;el('inspection').open=false;learnInspector=false;
  for(const k of ['actions','choices','feedback'])el(k).replaceChildren();
- radius=2;draw();button('actions','Try Junction',()=>switchMap(true),true);button('actions','Play again',()=>start(0),true);
+ for(const i of [16,21])button('choices',address(i),()=>{
+  shown=true;draw();
+  const correct=D8.watershed(flow,i).has(20);
+  el('feedback').textContent=(correct?'You got it. ':'Check the path. ')+
+   'E1 drains straight to E2, below D2. E2 keeps all eight cells feeding D2 and adds E1 and E2. Here the larger area fits the question.';
+  el('actions').hidden=false;
+ });
+ draw();el('question').focus();
+ el('actions').hidden=true;
+ button('actions','Try again',finish);
+ button('actions','Try Junction',()=>switchMap(true),true);button('actions','Play again',()=>start(0),true);
 }
 el('inspection').ontoggle=draw;
 function moveFocus(i){
@@ -437,6 +463,9 @@ function drawQueue(){
  if(k===ids.length)message+=' Pine '+partial[21]+' + Reed '+partial[23]+' = '+ids.length+' starting squares.';
  el('event').textContent=message;
  el('counter').textContent=k+' of '+ids.length+' processed';
+ const atStart=k===0&&document.activeElement===el('previous');
+ const atEnd=k===ids.length&&document.activeElement===el('advance');
+ if(atStart||atEnd)el('position').focus();
  el('previous').disabled=k===0;
  el('advance').disabled=k===ids.length;
  el('queueLabel').textContent=ready.length?'Ready queue · '+ready.length+' cells, first on the left':'Queue empty';
@@ -511,7 +540,7 @@ function drawBranches(reveal){
 }
 function clearJunction(){
  session.clear();
- el('branchForm').reset();
+ el('branchForm').reset();el('routeAnswer').setCustomValidity('');
  el('answers').disabled=false;
  for(const id of ['result','helpText','retry'])el(id).hidden=true;
  el('result').replaceChildren();
@@ -537,10 +566,15 @@ el('retry').onclick=()=>{clearJunction();el('rainA').focus()};
 el('hint').onclick=()=>{
  session.hint();el('helpText').hidden=false;el('attempt').textContent='JUNCTION · PRACTICE';
 };
+el('routeAnswer').oninput=()=>el('routeAnswer').setCustomValidity('');
 el('branchForm').onsubmit=e=>{
  e.preventDefault();
  const practice=session.practice;
  const answers=['rainA','rainB','rainBoth','routeAnswer','reason'].map(id=>el(id).value);
+ if(!Junction.validRoute(answers[3])){
+  el('routeAnswer').setCustomValidity('Use cells A1 through D4, separated by spaces.');
+  el('routeAnswer').reportValidity();return;
+ }
  const marks=session.submit(...answers);
  if(!marks)return;
  el('answers').disabled=true;
@@ -561,5 +595,5 @@ el('branchForm').onsubmit=e=>{
   '<ul>'+notes.map(([ok,note])=>'<li><b>'+(ok?'Correct':'Review')+'</b> · '+note+'</li>').join('')+'</ul>';
  result.hidden=false;el('retry').hidden=false;result.focus();
 };
-start(0);
+start(0,false);
 </script></html>

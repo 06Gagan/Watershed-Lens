@@ -1,4 +1,18 @@
 namespace D8 {
+  // A cell belongs to exactly one group, including cells outside both basins.
+  export function compareWatersheds(flow: Flow, baseline: number, proposal: number) {
+    const before = watershed(flow, baseline);
+    const after = watershed(flow, proposal);
+    const groups = {shared: new Set<number>(), lost: new Set<number>(),
+      gained: new Set<number>(), outside: new Set<number>()};
+    flow.counts.forEach((_, i) => {
+      const group = before.has(i) ? (after.has(i) ? 'shared' : 'lost')
+        : (after.has(i) ? 'gained' : 'outside');
+      groups[group].add(i);
+    });
+    return groups;
+  }
+
   export interface Flow {
     readonly donors: readonly (readonly number[])[];
     readonly counts: readonly number[];

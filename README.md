@@ -2,15 +2,15 @@
 
 **If you widen the search around a stream gauge, will the suggested point still measure the same land?**
 
-Watershed Lens is a three-question offline lesson for people learning to read drainage maps. Follow a raindrop to a bridge, find the land that feeds that bridge, then see what happens when a mapping tool searches farther away.
+Watershed Lens is a five-question offline lesson for people learning to read drainage maps. Follow a raindrop to a bridge, find the land that feeds that bridge, then see what happens when a mapping tool searches farther away.
 
 ## Try the lesson
 
 1. Download and extract the repository, or clone it.
 2. Open [index.html](index.html) from the local folder in a browser. No build, account or network connection is required.
-3. In **Learn**, predict the answer or use **Show me** (**Skip and reveal** on the last question). Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
+3. In **Learn**, predict the answer or use **Show me** (**Skip and reveal** on the search question). Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
 
-In the last challenge, compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Choose one square and trace its water to explain your answer.
+In the fourth challenge, compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Use one drop's path to justify your choice of gauge in the final challenge.
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
@@ -19,6 +19,8 @@ Open **Why this arrow?** to inspect the selected square. Start at B3 for all eig
 Choose **Analyze** at any time. Turn on **Cell IDs** and inspect B3. On the keyboard, Tab into the map, move with the arrow keys and press Enter or Space to inspect. Switch between **Arrows**, **Elevation** and **Count**. The blue drop stays at A1.
 
 Try **Outlets** and compare **Radius 1** with **Radius 2**. The flag marks the fixed gauge. The ring marks the highest ranked candidate. A center on the dashed circle qualifies. Larger contributing areas rank first, followed by shorter distance, then row and column order.
+
+Change **Compare from** between E2 and D2. This selects the original watershed for comparison. The search always starts at E2. Read the symbols against the proposed watershed. Shared (=) cells feed both points, lost (−) cells feed only the original point, gained (+) cells feed only the proposed point and outside (·) cells feed neither. These labels describe changes in which land is counted. The terrain stays fixed.
 
 To check continuity, return to **Inspect**, switch to **Learn** and back twice. Verify that B3 remains selected, the path starts at A1 and the lesson resumes at the same question. Repeat at 360 pixels wide. **Start over** resets both views.
 

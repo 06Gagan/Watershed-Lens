@@ -7,6 +7,31 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+test('same, nested and separate watersheds match forward paths for every outlet pair', () => {
+  const cells = route(cases.find(c => c.name === 'twin-valleys').heights);
+  const flow = accumulate(cells);
+  const paths = cells.map((_, i) => {
+    const path = [];
+    for (let j = i; j !== undefined; j = cells[j].receiver?.index) path.push(j);
+    return path;
+  });
+  for (const a of cells.keys()) for (const b of cells.keys()) {
+    const groups = context.D8.compareWatersheds(flow, a, b);
+    for (const [i, path] of paths.entries()) {
+      const hits = Object.keys(groups).filter(key => groups[key].has(i));
+      const expected = ['outside','gained','lost','shared'][2 * path.includes(a) + Number(path.includes(b))];
+      assert.deepEqual(hits, [expected], a + ' to ' + b + ' source ' + i);
+    }
+  }
+  const compare = (a,b) => context.D8.compareWatersheds(flow, a, b);
+  assert.equal(compare(21,21).shared.size, 10);
+  assert.deepEqual([...compare(16,21).gained], [20,21]);
+  assert.equal(compare(16,21).shared.size, 8);
+  assert.equal(compare(21,23).shared.size, 0);
+  assert.equal(compare(21,23).lost.size, 10);
+  assert.equal(compare(21,23).gained.size, 15);
+});
+
 test('Pine stays fixed while Reed enters the search on the radius-two boundary', () => {
   const cells = route(cases.find(c => c.name === 'twin-valleys').heights);
   const before = cells.map(c => c.receiver?.index);

@@ -61,6 +61,20 @@ var D8;
 })(D8 || (D8 = {}));
 var D8;
 (function (D8) {
+    // A cell belongs to exactly one group, including cells outside both basins.
+    function compareWatersheds(flow, baseline, proposal) {
+        const before = watershed(flow, baseline);
+        const after = watershed(flow, proposal);
+        const groups = { shared: new Set(), lost: new Set(),
+            gained: new Set(), outside: new Set() };
+        flow.counts.forEach((_, i) => {
+            const group = before.has(i) ? (after.has(i) ? 'shared' : 'lost')
+                : (after.has(i) ? 'gained' : 'outside');
+            groups[group].add(i);
+        });
+        return groups;
+    }
+    D8.compareWatersheds = compareWatersheds;
     // Include centers on the boundary. Row-major index resolves the final tie.
     function rankOutlets(counts, width, anchor, radius) {
         if (!Number.isInteger(width) || width <= 0 || counts.length % width ||

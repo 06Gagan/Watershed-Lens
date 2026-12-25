@@ -38,6 +38,7 @@ function build(tmp) {
   }
   console.log('Testing extracted ZIP');
   node('tests/a09-browser.cjs',path.join(extracted,'index.html'));
+  node('tests/replay-browser.cjs',path.join(extracted,'index.html'));
   checkSource();
   const dir = path.join(root,'releases',name+'-'+commit.slice(0,12));
   const digest = sha256(zip);
@@ -52,7 +53,8 @@ function build(tmp) {
   save(dest+'.sha256',Buffer.from(digest+'  '+path.basename(dest)+'\n'));
   save(path.join(dir,'manifest.json'),Buffer.from(JSON.stringify({
     version,commit,archive:path.basename(dest),sha256:digest,files,
-    checks:['npm run verify','extracted files match Git','offline Chromium on extracted ZIP']
+    checks:['npm run verify','extracted files match Git','offline Chromium on extracted ZIP',
+      'offline Chromium to Firefox replay on extracted ZIP']
   },null,2)+'\n'));
   console.log('PASS',dest,'\nSource',commit,'\nSHA-256',digest);
 }

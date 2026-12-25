@@ -70,4 +70,5 @@ The [A05 tests](tests/a05.test.cjs) independently trace every source on seven te
 - [A02 · Derive the arrows from elevation and check seven reference terrains](docs/A02.md)
 - [A09 · Keyboard, prediction and map review](docs/A09.md)
 - [A10 · Repeatable offline verification](docs/A10.md)
+- [A12 · Package and check the offline ZIP](docs/A12.md)
 - [Contribution and evidence guidelines](AGENTS.md)

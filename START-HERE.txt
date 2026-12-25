@@ -1,0 +1,15 @@
+Watershed Lens
+Offline lesson
+
+Extract the entire ZIP. Open index.html in your browser and keep the assets
+folder beside it. The lesson needs no account, installation or internet.
+
+Start in Learn. Follow the blue drop and predict where it goes. After the
+fourth question, compare the two search circles. Which mark moved?
+
+Use Analyze to inspect a square or compare outlets. Flow queue shows how
+contributing cells are counted. Junction gives you a different map to try.
+If the map is blank, check that assets/d8.js was extracted with index.html.
+
+Both maps are synthetic. Counts describe land area, not measured river flow.
+This lesson cannot validate a real gauge location or predict flooding.

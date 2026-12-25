@@ -1,10 +1,12 @@
 {
   "name": "watershed-lens",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node tests/a02-reference.cjs && node --test tests/d8.test.cjs tests/a05.test.cjs",
     "verify": "node tests/verify.cjs",
+    "release:local": "node scripts/release.cjs",
     "verify:negative": "node tests/verify.cjs --wrong-pine"
   },
   "devDependencies": {

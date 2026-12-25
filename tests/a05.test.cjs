@@ -41,17 +41,33 @@ function reference(grid) {
 function check(model, grid, expected, label) {
   const cells = model.route(grid);
   const flow = model.accumulate(cells);
+  assert.equal(new Set(flow.entry).size,cells.length,label+' unique DFS positions');
   let terminalSum = 0;
   for (const [i, target] of expected.next.entries()) {
     const point = label + ' cell ' + i;
     assert.equal(cells[i].receiver?.index ?? -1, target, point + ' receiver');
+    const path = [];
+    for (let j=i; j!==-1; j=expected.next[j]) path.push(j);
+    assert.deepEqual([...model.trace(cells,i)],path,point+' forward trace');
     assert.equal(flow.counts[i], expected.members[i].length, point + ' count');
+    for (const source of expected.next.keys()) {
+      assert.equal(model.reaches(flow,source,i),expected.members[i].includes(source),
+        point+' indexed membership from '+source);
+    }
     assert.deepEqual([...model.watershed(flow, i)].sort((a,b) => a-b),
       expected.members[i], point + ' members');
     if (target === -1) terminalSum += flow.counts[i];
   }
   assert.equal(terminalSum, cells.length, label);
 }
+
+test('trace includes a stationary source and rejects invalid or cyclic routes', () => {
+  const single = engine.route([[1]]);
+  assert.deepEqual([...engine.trace(single,0)],[0]);
+  for (const i of [-1,0.5,1,NaN]) assert.throws(()=>engine.trace(single,i),/outside terrain/);
+  assert.throws(()=>engine.trace([{receiver:{index:1}}],0),/outside terrain/);
+  assert.throws(()=>engine.trace([{receiver:{index:1}},{receiver:{index:0}}],0),/cycle/);
+});
 
 function terrain(seed) {
   let state = Math.imul(seed, 0x9e3779b1);

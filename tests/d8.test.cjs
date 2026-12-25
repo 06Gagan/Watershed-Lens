@@ -7,6 +7,38 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+test('clockwise scan agrees with all eight arrow directions and D8 codes',()=>{
+  const targets=[1,2,5,8,7,6,3,0], codes=[64,128,1,2,4,8,16,32];
+  for(const [k,target] of targets.entries()){
+    const grid=[[5,5,5],[5,4,5],[5,5,5]];
+    grid[Math.floor(target/3)][target%3]=0;
+    const cell=route(grid)[4], steps=context.D8.explain(cell);
+    assert.equal(steps.length,8);
+    assert.equal(steps.at(-1).best,cell.receiver);
+    assert.equal(cell.receiver.index,target);
+    assert.equal(cell.receiver.arrow,'↑↗→↘↓↙←↖'[k]);
+    assert.equal(cell.receiver.code,codes[k]);
+    assert.equal(steps[k].decision,'replace');
+  }
+});
+
+test('decision replay explains diagonal rejection, ties and stops',()=>{
+  const {explain}=context.D8;
+  const cells=route(cases.find(c=>c.name==='twin-valleys').heights);
+  const steps=explain(cells[7]);
+  assert.equal(steps[2].best.index,8);
+  assert.equal(steps[3].neighbor.slope,5/Math.SQRT2);
+  assert.equal(steps[3].decision,'keep');
+  assert.equal(steps[3].best.index,8);
+  assert.ok(explain(cells[21]).every(step=>step.decision==='skip'&&step.best===null));
+  const tie=explain(route([[2,1,2],[2,2,1],[2,2,2]])[4]);
+  assert.equal(tie[2].decision,'tie');
+  assert.equal(tie[2].best.index,1);
+  for(const {heights} of cases)for(const cell of route(heights)){
+    assert.equal(explain(cell).at(-1)?.best??null,cell.receiver);
+  }
+});
+
 test('Junction checks both routes, the meeting point and the reason separately', () => {
   const j = context.Junction;
   assert.deepEqual(JSON.parse(JSON.stringify(j.heights)), cases.find(c => c.name === 'junction').heights);
@@ -83,6 +115,129 @@ test('Pine stays fixed while Reed enters the search on the radius-two boundary',
   assert.deepEqual(cells.map(c => c.receiver?.index), before);
 });
 
+test('three rules share an inclusive disk and can disagree or abstain', () => {
+  const d = context.D8;
+  const cells=route(cases.find(c=>c.name==='twin-valleys').heights);
+  const flow=accumulate(cells);
+  const sweep=d.outletSweep(cells,flow,5,6,9);
+  const picks=r2=>{
+    const s=d.outletsAt(sweep,r2);
+    return [s.nearest,s.largest,s.downstream,s.size];
+  };
+  assert.deepEqual(picks(4),[null,null,null,0]);
+  assert.deepEqual(picks(5),[13,13,null,1]);
+  assert.deepEqual(picks(8),[13,18,null,2]);
+  assert.deepEqual(picks(9),[13,18,21,3]);
+  assert.deepEqual(picks(13),[13,23,21,4]);
+  assert.equal(d.outletsAt(d.outletSweep(cells,flow,5,6,1),0).downstream,6);
+  assert.equal(d.outletsAt(d.outletSweep(cells,flow,5,6,16),32).size,0);
+  for (const bad of [0,-1,1.5,NaN]) assert.throws(()=>d.outletSweep(cells,flow,5,6,bad),/Invalid/);
+  assert.throws(()=>d.outletsAt(sweep,-1),/Invalid/);
+});
+
+test('sweep agrees with fresh disk searches for every Twin Valleys pin, threshold and radius event', () => {
+  const d=context.D8;
+  const cells=route(cases.find(c=>c.name==='twin-valleys').heights);
+  const flow=accumulate(cells);
+  const ids=[...cells.keys()];
+  for(const pin of ids){
+    const distance=i=>Math.hypot(i%5-pin%5, Math.floor(i/5)-Math.floor(pin/5));
+    const path=[];
+    for(let i=pin;i!==undefined;i=cells[i].receiver?.index)path.push(i);
+    for(let min=1;min<=16;min++){
+      const sweep=d.outletSweep(cells,flow,5,pin,min);
+      assert.equal(new Set(sweep.steps.map(s=>s.distance2)).size,sweep.steps.length);
+      for(let r2=0;r2<=32;r2++){
+        const pool=ids.filter(i=>flow.counts[i]>=min && distance(i)<=Math.sqrt(r2)+1e-12);
+        const near=pool.slice().sort((a,b)=>distance(a)-distance(b)||flow.counts[b]-flow.counts[a]||a-b);
+        const large=pool.slice().sort((a,b)=>flow.counts[b]-flow.counts[a]||distance(a)-distance(b)||a-b);
+        const result=d.outletsAt(sweep,r2);
+        assert.deepEqual([result.nearest,result.largest,result.downstream,result.size],
+          [near[0]??null,large[0]??null,path.find(i=>pool.includes(i))??null,pool.length]);
+      }
+    }
+  }
+});
+
+test('landmark filters explain every rejection and leave raw outlet picks intact', () => {
+  const d=context.D8;
+  const cells=route(cases.find(c=>c.name==='twin-valleys').heights);
+  const flow=accumulate(cells);
+  const sweep=d.outletSweep(cells,flow,5,6,9);
+  const picks=d.outletsAt(sweep,9);
+  const eligible=sweep.pool.slice(0,picks.size).map(p=>p.index);
+  const evaluate=(a,b)=>d.checkEvidence(flow,eligible,[{source:0,rule:a},{source:19,rule:b}]);
+  const fits=(a,b)=>Array.from(evaluate(a,b).filter(r=>!r.failures.length),r=>r.gauge);
+  assert.deepEqual(fits('unknown','unknown'),[13,18,21]);
+  assert.deepEqual(fits('required','unknown'),[21]);
+  assert.deepEqual(fits('excluded','unknown'),[13,18]);
+  assert.deepEqual(fits('excluded','excluded'),[13]);
+  assert.deepEqual(fits('excluded','required'),[18]);
+  assert.deepEqual(fits('required','required'),[]);
+  assert.deepEqual(Array.from(evaluate('required','required'),r=>[...r.failures]),[[0,19],[0],[19]]);
+  assert.deepEqual([picks.nearest,picks.largest,picks.downstream],[13,18,21]);
+  // E4 enters and wins on count. The unpicked D4 is still a valid gauge.
+  const wider=d.outletsAt(sweep,13);
+  assert.deepEqual([wider.nearest,wider.largest,wider.downstream],[13,23,21]);
+  const rows=d.checkEvidence(flow,sweep.pool.slice(0,wider.size).map(p=>p.index),
+    [{source:19,rule:'required'},{source:24,rule:'excluded'}]);
+  assert.deepEqual(Array.from(rows.filter(r=>!r.failures.length),r=>r.gauge),[18]);
+  assert.equal(d.checkEvidence(flow,[],[]).length,0);
+  assert.throws(()=>d.checkEvidence(flow,[13],[{source:0,rule:'guess'}]),/Invalid/);
+});
+
+test('all gauge and landmark pairs agree with forward paths, including the source itself',()=>{
+  const d=context.D8;
+  const cells=route(cases.find(c=>c.name==='twin-valleys').heights);
+  const flow=accumulate(cells), ids=[...cells.keys()];
+  for(const rule of ['required','excluded','unknown']){
+    const rows=d.checkEvidence(flow,ids,ids.map(source=>({source,rule})));
+    for(const row of rows)for(const i of ids){
+      const hit=d.trace(cells,i).includes(row.gauge);
+      assert.equal(row.hits[i],hit);
+      assert.equal(row.failures.includes(i),rule==='required'?!hit:rule==='excluded'&&hit);
+    }
+  }
+});
+
+test('question choice maximizes the smaller partition, respects skips and recomputes after answers',()=>{
+  const d=context.D8;
+  const flow=accumulate(route(cases.find(c=>c.name==='twin-valleys').heights));
+  const ask=(gauges,a='unknown',b='unknown',skip=[])=>d.adviseEvidence(flow,gauges,
+    [{source:19,rule:b},{source:0,rule:a}],skip);
+  const three=[13,18,21];
+  const q=ask(three);
+  assert.equal(q.kind,'question');
+  assert.equal(q.source,0);
+  assert.deepEqual([...q.yes],[21]);
+  assert.deepEqual([...q.no],[13,18]);
+  const balanced=ask([...three,23]);
+  assert.equal(balanced.source,19);
+  assert.deepEqual([...balanced.yes],[18,23]);
+  assert.deepEqual([...balanced.no],[13,21]);
+  assert.equal(ask(three,'excluded').source,19);
+  assert.equal(ask(three,'unknown','unknown',[0]).source,19);
+  assert.equal(ask(three,'unknown','unknown',[0,19]).kind,'skipped');
+  assert.equal(ask([13,8]).kind,'indistinguishable');
+  assert.equal(ask([]).kind,'empty');
+  assert.equal(ask(three,'required').gauge,21);
+  assert.equal(ask([13]).kind,'single');
+});
+
+test('conflict is infeasible and dropping any one reported condition restores a match within that subset',()=>{
+  const d=context.D8;
+  const flow=accumulate(route(cases.find(c=>c.name==='twin-valleys').heights));
+  const gauges=[13,18,21];
+  const facts=[0,19,1].map(source=>({source,rule:'required'}));
+  const result=d.adviseEvidence(flow,gauges,facts);
+  assert.equal(result.kind,'conflict');
+  assert.equal(result.conflict.length,2);
+  const possible=subset=>d.checkEvidence(flow,gauges,subset).some(row=>!row.failures.length);
+  assert.equal(possible(result.conflict),false);
+  for(const f of result.conflict)assert.ok(possible(result.conflict.filter(g=>g!==f)));
+  assert.equal(d.adviseEvidence(flow,[13,18],facts.slice(0,1)).conflict.length,1);
+});
+
 test('equal area favors nearer centers, then the first cell in row order', () => {
   const rank = context.D8.rankOutlets;
   assert.deepEqual(Array.from(rank([5,5,5], 3, 1, 1), p => p.index), [1,0,2]);
@@ -149,6 +304,18 @@ test('bad edges and cycles cannot silently produce partial results', () => {
   assert.throws(() => watershed(accumulate(route([[3]])), -1), /outside/);
 });
 
+test('Twin Valleys has contiguous upstream intervals in reverse DFS order', () => {
+  const flow = accumulate(route(cases.find(c=>c.name==='twin-valleys').heights));
+  const {reaches} = context.D8;
+  assert.deepEqual([21,16,11,6,1,0,5,10,15,20].map(i=>flow.entry[i]),[0,1,2,3,4,5,6,7,8,9]);
+  assert.equal(reaches(flow,20,16),false);
+  assert.equal(reaches(flow,20,21),true);
+  for (const bad of [-1,25,NaN,1.5]) {
+    assert.throws(()=>reaches(flow,bad,0),/outside terrain/);
+    assert.throws(()=>reaches(flow,0,bad),/outside terrain/);
+  }
+});
+
 test('a long channel uses iterative traversal', () => {
   const n = 20000;
   const flow = accumulate(Array.from({length: n}, (_, i) => ({
@@ -156,6 +323,7 @@ test('a long channel uses iterative traversal', () => {
   })));
   assert.equal(flow.counts[0], n);
   assert.equal(watershed(flow, 0).size, n);
+  assert.equal(context.D8.reaches(flow,n-1,0),true);
 });
 
 test('corner proof and interior proof use valid neighbors only', () => {

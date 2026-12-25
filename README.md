@@ -52,7 +52,11 @@ The lesson runs locally and writes no attempt history to disk. It does not verif
 
 Keep `assets/d8.js` with the HTML when copying the lesson. This compiled file makes offline launch possible. Edit the TypeScript for [flow directions](src/engine/d8.ts) or [accumulation and watersheds](src/engine/accumulation.ts), then rebuild.
 
-With Node.js and npm installed, run `npm ci` once and `npm test` from the repository root. This rebuilds the browser script, audits the reference data and checks the solver on seven terrains. Commit the rebuilt script alongside any solver change.
+For development, install Node.js and npm, then run `npm ci` and `npx playwright install chromium` once from the repository root. Setup may download dependencies. The lesson itself needs only a browser.
+
+Run **`npm run verify`** before sharing a change. It audits the fixtures, compares a fresh TypeScript build with the saved browser script, runs the model tests and opens an isolated two-file lesson in offline Chromium. A failed check returns a nonzero exit code. See [verification results and negative control](docs/A10.md).
+
+When editing TypeScript, use `npm test` to rebuild the browser script and run the model tests without Chromium. Commit the rebuilt script alongside the source change.
 
 The [A05 tests](tests/a05.test.cjs) independently trace every source on those terrains and 256 seeded grids. They compare every receiver, count and upstream set, then repeat after raising all heights by 100.
 
@@ -60,8 +64,8 @@ To see why interior checks matter, the test replaces slope with raw elevation dr
 
 ## Project notes
 
-- [A09 · Keyboard, prediction and map review](docs/A09.md)
-
 - [A01 · Lesson design, model rules and verification](docs/A01.md)
 - [A02 · Derive the arrows from elevation and check seven reference terrains](docs/A02.md)
+- [A09 · Keyboard, prediction and map review](docs/A09.md)
+- [A10 · Repeatable offline verification](docs/A10.md)
 - [Contribution and evidence guidelines](AGENTS.md)

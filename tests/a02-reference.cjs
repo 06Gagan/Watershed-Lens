@@ -1,7 +1,8 @@
 // A02 fixture audit. Independent of the sketch and any future production solver.
 // Verify the stated arrows by squared slope, then count visits by forward walks.
 const assert = require('node:assert/strict');
-const data = require('../fixtures/a02.json');
+const data = JSON.parse(require('node:fs').readFileSync(
+  process.argv[2] || require.resolve('../fixtures/a02.json'), 'utf8'));
 assert.equal(data.model, 'strict-d8-unit-v1');
 
 const offsets = {

@@ -3,9 +3,13 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node tests/a02-reference.cjs && node --test tests/d8.test.cjs tests/a05.test.cjs"
+    "test": "npm run build && node tests/a02-reference.cjs && node --test tests/d8.test.cjs tests/a05.test.cjs",
+    "verify": "node tests/verify.cjs",
+    "verify:negative": "node tests/verify.cjs --wrong-pine"
   },
   "devDependencies": {
+    "axe-core": "4.11.2",
+    "playwright": "1.58.2",
     "typescript": "5.9.3"
   }
 }

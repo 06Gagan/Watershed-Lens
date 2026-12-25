@@ -2,13 +2,15 @@
 
 **If you widen the search around a stream gauge, will the suggested point still measure the same land?**
 
-Watershed Lens is an offline lesson for people learning to read drainage maps. Follow a raindrop, find the land that feeds a bridge, then decide whether a mapping tool's suggestion fits the purpose of a gauge.
+Watershed Lens is an offline lesson and investigation tool for reading drainage maps. Follow a raindrop, compare watersheds and test a suggested gauge against upstream observations.
+
+[Download the v0.2.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.2.0/Watershed-Lens-v0.2.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.2.0)
 
 **First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Evidence by stage](docs/A11.md).
 
 ## Try the lesson
 
-1. Download and extract the repository, or clone it. For the lesson alone, keep `index.html` beside the `assets` folder containing `d8.js`.
+1. Extract the entire offline ZIP or clone the repository. Keep `index.html` beside the `assets` folder containing `d8.js`.
 2. Double-click [index.html](index.html) in the extracted folder. A browser should show a 5×5 map and **Where will the drop go?** If a repository page shows HTML code, open the local file instead. If the grid is blank, check that `assets/d8.js` is present. No build, account or network connection is required to play.
 3. In **Learn**, predict the answer or use **Show me** (**Skip and reveal** on the search question). Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
 
@@ -18,21 +20,132 @@ In the fourth challenge, answer or skip the prediction, then compare **Narrow se
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
+### From an arrow to the algorithm
+
+In **Learn**, select B3 and open **Why this arrow?**. **Arrow** names the chosen direction. **Slopes** lets you select a neighbor on a small height grid. The dashed outline on the map and the highlighted table row follow the same neighbor. **Algorithm** replays the routing scan clockwise from north. Choose **Next neighbor** to advance, or choose a neighbor to jump directly to its decision. **Finish scan** shows the final direction or stop.
+
+| Step from B3 | Drop | Distance | Slope | Decision |
+| --- | ---: | ---: | ---: | --- |
+| 1 · North to A3 | 7 − 8 = −1 | 1 | −1 | Skip the uphill step. |
+| 2 · Northeast to A4 | 7 − 4 = 3 | √2 | 2.121 | First downhill choice. |
+| 3 · East to B4 | 7 − 3 = 4 | 1 | 4 | Replace A4. |
+| 4 · Southeast to C4 | 7 − 2 = 5 | √2 | 3.536 | Keep B4. The longer step reduces the slope. |
+
+The remaining four neighbors do not beat B4. The engine compares positive slopes using twice their squared values, which preserves their order on the integer grid. The inspector rounds only the displayed values. Ties keep the first maximum. A stop has no downhill receiver.
+
+**Open this cell in Analyze** keeps the inspected cell and drop source. On the B3 and E1 predictions, the inspector pauses and Analyze asks before revealing the full map. Returning to Learn resumes the unanswered prediction.
+
+Switch **Map** to **D8 codes** to see the direction numbers. East is 1 and southeast is 2. The numbers encode compass directions, so a larger code does not mean a steeper slope. See the [USGS D8 code table](https://pubs.usgs.gov/tm/tm6-a31/tm6a31.pdf#page=44) and [Esri flow direction documentation](https://doc.esri.com/en/arcgis-online/latest/analyze/flow-direction-raster-function.html). The dot is this lesson’s stop symbol. The lesson uses its own boundary and tie rules.
+
 After question five, choose **Finish** for a reflection about rain at E1. Compare D2 and E2 before revealing the contributing areas. The inspector pauses during the B3 and E1 predictions and returns after you answer.
 
 ## Explore the same map in Analyze
 
-Choose **Analyze** at any time. Turn on **Cell IDs** and inspect B3. On the keyboard, Tab into the map, move with the arrow keys and press Enter or Space to inspect. Switch between **Arrows**, **Elevation** and **Count**. The blue drop stays at A1.
+Choose **Analyze** at any time. Turn on **Cell IDs** and inspect B3. On the keyboard, Tab into the map, move with the arrow keys and press Enter or Space to inspect. Switch between **Arrows**, **Elevation** and **Count**. Inspecting a cell leaves the blue drop at its current source.
+
+Choose **Start at B3** above the map to move the drop. Follow B3 → B4 → C4 → D4 → E4 to Reed. Use **Drop source** to try any of the 25 cells directly. Starting at a bridge gives a one-cell path because there is no lower neighbor. Changing the source keeps the arrows, contributing counts and search center at Pine unchanged.
 
 Try **Outlets** and compare **Radius 1** with **Radius 2**. The flag marks the fixed gauge. The ring marks the highest ranked candidate. A center on the dashed circle qualifies. Larger contributing areas rank first, followed by shorter distance, then row and column order.
 
 Change **Compare from** between E2 and D2. This selects the original watershed for comparison. The search always starts at E2. Read the symbols against the proposed watershed. Shared (=) cells feed both points, lost (−) cells feed only the original point, gained (+) cells feed only the proposed point and outside (·) cells feed neither. These labels describe changes in which land is counted. The terrain stays fixed.
 
-Switch back to **Learn** to resume the same question. **Start over** returns to the first question. To follow the calculation one cell at a time, try **Flow queue**.
+Switch back to **Learn** to resume the same question with its scripted drop. Return to **Analyze** to continue from your chosen source, path step, comparison point and radius. **Start over** returns to the first question and resets the analysis source to A1. To follow the calculation one cell at a time, try **Flow queue**.
+
+### Why three outlet rules can disagree
+
+Open **Analyze → Rules**, also available from **Outlets → Compare three outlet rules**. The reported location B2 is an estimate of where a gauge might lie. It has its own path and is independent of the drop in Inspect and the fixed Pine example in Outlets. Click the map or change **Reported** to move it.
+
+Start with radius 3 and minimum count 9. Only three cell centers fall inside or on the circle and meet that threshold. The count includes the candidate itself and all upstream contributors, even those beyond the circle. The threshold defines a teaching example of a stream. Counts do not measure discharge.
+
+| Rule | Pick | Distance from B2 | Count | Why |
+| --- | --- | ---: | ---: | --- |
+| Nearest | C4 | √5 | 9 | Shortest straight line. Ties favor larger counts, then row and column. |
+| Largest | D4 | √8 | 12 | Largest count. Ties favor shorter distances, then row and column. |
+| First along flow | E2 | 3 | 10 | First eligible cell on B2 → C2 → D2 → E2, starting with B2 itself. |
+
+Select each rule to move the ring. Use **Compare** in the explanation to see how the proposed location changes contributing land. A suggestion alone cannot establish where a real gauge belongs.
+
+Try radius 2, √5, √8 and 3 in sequence. At 2 there are no candidates. At √5 C4 enters. At √8 D4 joins, yet neither is on B2's path. The downstream rule shows **None** until E2 enters at 3. Open **When does the answer change?** to see the results at each entry distance, including larger radii. **Restore B2 example** restores the three-way disagreement.
+
+The radius menu lists the distinct center distances available on this grid. The engine sorts eligible cells by squared distance and processes equal-distance cells together. It keeps the earliest eligible path position, the closest cell and the highest count as the disk expands. Changing radius uses a binary search over those saved steps. Moving the reported point or changing the threshold rebuilds the steps. Neither operation reroutes the terrain.
+
+### Test upstream evidence
+
+In **Analyze → Rules**, restore the B2 example and choose **Clear evidence**. A site record might say that a tributary enters the stream above the gauge. Set its landmark to **Must reach**. If the tributary joins below the gauge, choose **Must miss**. Leave unverified claims on **Unknown**. A modeled path alone cannot verify the site record.
+
+The table shows the model's answer for each eligible gauge, even those no rule picked. A cross marks a contradiction. The ring still shows the selected rule's original suggestion. Use **Trace A1** or **Trace D5** to follow a landmark instead of the reported point. Press the same button again to return to the reported path.
+
+| A1 | D5 | Gauges still possible at radius 3 and minimum count 9 |
+| --- | --- | --- |
+| Unknown | Unknown | C4, D4, E2 |
+| Must reach | Unknown | E2 |
+| Must miss | Must reach | D4 |
+| Must miss | Must miss | C4 |
+| Must reach | Must reach | None. A1 drains to Pine and D5 drains to Reed. |
+
+Try radius √13 with A1 unknown and D5 required. Add E5 and set it to **Must miss**. Only D4 fits, even though the three rules pick C4, E4 and E2. D5 reaches D4 before E4, while E5 joins at E4. A unique match is conditional on the evidence, search limits and model.
+
+Changing the reported point, radius or threshold keeps the evidence in place. **Restore B2 example** restores search settings. **Clear evidence** removes added landmarks and returns A1 and D5 to Unknown, including clearing their source notes. Save a JSON case before clearing, starting over or reloading if you need to keep the investigation.
+
+### Save or replay an investigation
+
+Open **Analyze → Save or replay a case**. Add a source for each observation and a short note about what still needs checking. These are plain text fields with limits of 160 characters per reference and 1,000 for notes. Omit angle brackets and sensitive information. The files stay on your device until you share them.
+
+| Output | What it contains |
+| --- | --- |
+| **Save JSON** | A replayable investigation with the original terrain, methods, settings, observations, skipped questions, references, notes, analysis view and calculated results. |
+| **Export CSV** | One row per eligible candidate, including squared distances, counts, rule matches, evidence checks and failed landmarks. Free text is omitted. An empty search produces a header only. |
+| **Review report** or **Print report** | A human-readable explanation of the paths, alternatives, evidence, remaining candidates and limitations. Use the browser print dialog to save a PDF. |
+
+Try a round trip. In Rules use the B2 example with radius 3, minimum 9 and A1 set to Must reach. Save JSON. Start over, reopen Analyze and choose the file under **Open a JSON case**. Review the calculation check before selecting **Replace current analysis**. E2 should be the only match, although the nearest rule still suggests C4. You can cancel without replacing anything.
+
+The [case reader](src/cases.ts) accepts version 1 Twin Valleys files up to 64 KiB. It checks the 5×5 heights and routing assumptions against the built-in model. Cell references in JSON are zero-based, row by row from A1. The Rules field `limit` stores squared radius, so 9 means radius 3. The fixed Pine example uses a separate radius. The engine reruns the calculations and lists changed result fields or a changed engine version before applying the case. Agreement only shows that the stored calculations reproduce. It cannot verify the origin of observations.
+
+Replay restores the analysis state. Lesson answers, Junction scores, queue playback, scrolling and session history are outside this format.
+
+### Choose the next question
+
+In **Test upstream evidence**, answer from a site record or another independent observation. **Yes** sets **Must reach** and **No** sets **Must miss**. The buttons preview which gauges would remain. **I don’t know** skips that landmark without ruling anything out. Use **Revisit skipped questions** to make those landmarks available again. You can also edit an answer directly.
+
+For each unanswered, available landmark, split the remaining candidates into those its path reaches and those it misses. The score is the smaller group size. A higher score guarantees more eliminations whichever answer is given. Ties go to the first cell in row order. The score treats each candidate equally and makes no probability claim.
+
+Try three examples with the B2 pin and cleared evidence.
+
+| Radius | Minimum count | What to try |
+| --- | ---: | --- |
+| 3 | 9 | A1 and D5 each split three candidates 1–2. Answer No for A1 and Yes for D5 to isolate D4. |
+| √13 | 9 | D5 splits four candidates evenly. Yes keeps D4 and E4. No keeps C4 and E2. |
+| √13 | 12 | A1 misses both remaining gauges and D5 reaches both. Add E5 to distinguish D4 from E4. |
+
+If no cells qualify, check search settings. If the evidence rules out every eligible cell, the app highlights one conflicting subset. Removing any one of those requirements makes that subset feasible. Other conflicts can still exist in the full evidence. A single remaining gauge is conditional on the model and observations.
+
+### Compare any two points
+
+Open **Analyze → Compare**. The square marks **From** and the ring marks **To**. Choose any two cells, including points partway down a stream. This pair is independent of the radius search in Outlets. The terrain and arrows stay fixed.
+
+| From → To | Shared | Lost | Gained | Outside |
+| --- | ---: | ---: | ---: | ---: |
+| D2 → E2 | 8 | 0 | 2 | 15 |
+| E2 → D2 | 8 | 2 | 0 | 15 |
+| E2 → E4 | 0 | 10 | 15 | 0 |
+| E2 → E2 | 10 | 0 | 0 | 15 |
+
+Try **Trace from E1** for D2 → E2. E1 drains directly to E2, so D2 misses that drop. **Swap** reverses the comparison and keeps the drop in place. When the two points differ, the app offers the first changed source in row order. Tracing it is optional.
+
+Open **Why does this cell count?** to see the upstream index. Each cell's donors are the neighbors with arrows pointing into it. Starting at each terminal, a depth-first walk visits each donor branch completely before moving to its sibling. This gives each watershed consecutive positions in the Euler tour index. For Pine the first ten positions are shown below.
+
+```text
+Position   0   1   2   3   4   5   6   7   8   9
+Cell      E2  D2  C2  B2  A2  A1  B1  C1  D1  E1
+```
+
+D2 covers positions 1 through 8. E2 covers 0 through 9. E1 is at 9, so it belongs only to E2. The code tests `entry[gauge] <= entry[source] < entry[gauge] + count[gauge]` as two comparisons. This works because each cell has at most one receiver and contributes exactly one count including itself. Rebuild the index if routing changes. Fractional or weighted accumulation would need different handling.
+
+The index costs O(N) time and space to build. A membership query takes O(1). Coloring all N cells still takes O(N). The separate reverse queue walk remains available for listing upstream cells and checking the indexed answers.
 
 ## Follow a path and try a new map
 
-In **Analyze → Inspect**, focus **Follow A1** and use the left and right arrows. The blue circle follows the drop. The purple outline stays on the inspected cell. Compare the two slopes at A1, follow the route to its end and use **Back to A1** to return.
+In **Analyze → Inspect**, choose A1 as the source, focus **Follow A1** and use the left and right arrows. The blue circle follows the drop. The purple outline stays on the inspected cell. Compare the two slopes at A1, follow the route to its end and use **Back to A1** to return. The controls follow your selected source and are disabled for a one-cell path.
 
 Open **Junction** to try a separate 4×4 map. Choose a gauge for each source, type the route from A2 through your first gauge and choose a point that receives both paths. Select a reason before checking. The exercise gives one point for each of three gauge choices, the route and the reason.
 
@@ -61,6 +174,12 @@ For development, install Node.js and npm, then run `npm ci` and `npx playwright 
 Run **`npm run verify`** before sharing a change. It audits the fixtures, compares a fresh TypeScript build with the saved browser script, runs the model tests and opens an isolated two-file lesson in offline Chromium. A failed check returns a nonzero exit code. See [verification results and negative control](docs/A10.md).
 
 When editing TypeScript, use `npm test` to rebuild the browser script and run the model tests without Chromium. Commit the rebuilt script alongside the source change.
+
+For cross-browser replay, install the additional test browser with `npx playwright install firefox` and run `npm run verify:replay`. This exports in Chromium and reopens in Firefox with both browsers offline.
+
+### Run a local investigation review
+
+After verification, run `node scripts/review.cjs` to prepare a fresh local folder under `releases`. It tests the copied offline app against two plain candidate tables and saves the actual JSON cases, CSV exports and reports. The Participant folder contains the app, exercises and tables. Keep the Facilitator folder separate until the session ends. See the [independent review guide](docs/review/REVIEW.md) for the answer key and proposed pilot.
 
 The [A05 tests](tests/a05.test.cjs) independently trace every source on seven terrains and 256 seeded grids. They compare every receiver, count and upstream set, then repeat after raising all heights by 100. The [evidence index](docs/A11.md) explains the deliberate routing error used to check the tests.
 

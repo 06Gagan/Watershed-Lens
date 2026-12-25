@@ -1,5 +1,5 @@
-Watershed Lens
-Offline lesson
+Watershed Lens v0.2.0
+Offline lesson and investigation
 
 Extract the entire ZIP. Open index.html in your browser and keep the assets
 folder beside it. The lesson needs no account, installation or internet.
@@ -7,7 +7,12 @@ folder beside it. The lesson needs no account, installation or internet.
 Start in Learn. Follow the blue drop and predict where it goes. After the
 fourth question, compare the two search circles. Which mark moved?
 
-Use Analyze to inspect a square or compare outlets. Flow queue shows how
+Try Analyze > Rules. At B2, compare the three suggestions. Use Review
+evidence to test whether a known tributary passes the gauge. In Analyze,
+open Save or replay a case to export JSON, a CSV or a printable report.
+Case files include your notes and references. Keep private details out.
+
+Use Compare to check any two watersheds. Flow queue shows how
 contributing cells are counted. Junction gives you a different map to try.
 If the map is blank, check that assets/d8.js was extracted with index.html.
 

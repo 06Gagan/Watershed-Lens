@@ -7,6 +7,186 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+test('teaching keys and response validation stay tied to fixed seeds',()=>{
+  const {seeds,key,read}=context.Teaching;
+  assert.deepEqual(JSON.parse(JSON.stringify(seeds.map(key))),[
+    {answer:'cannot',paths:[[3,8,13]]},
+    {answer:'might',paths:[[5,6,7,13,18,23],[5,6,11,16,21]]},
+    {answer:'must',paths:[[1,5,7],[1,3,7]]}
+  ]);
+  const record={format:'watershed-teaching-1',id:'WL2',choice:'cannot',reason:'Only followed east',hint:true,practice:false};
+  assert.deepEqual({...read({...record,correct:true})},record);
+  for(const patch of [{format:'old'},{id:'WL9'},{choice:'yes'},{reason:'  '},{reason:'x'.repeat(601)},{hint:'false'},{practice:null}]){
+    assert.throws(()=>read({...record,...patch}),/Invalid/);
+  }
+});
+
+test('independent elevation trials reproduce terminal transitions and outlet changes',()=>{
+  const {sensitivity,examples}=context.TerrainLab;
+  for(const {heights,id} of examples)for(const step of [1,2]){
+    const original=JSON.stringify(heights),base=route(heights),width=heights[0].length;
+    const sweep=sensitivity(heights,id==='twin-valleys'?21:0,step);
+    assert.equal(sweep.trials.length,2*base.length);
+    const affected=Array(base.length).fill(0);
+    for(const [k,t] of sweep.trials.entries()){
+      const grid=heights.map(row=>[...row]),i=Math.floor(k/2);
+      grid[Math.floor(i/width)][i%width]+=k%2?step:-step;
+      const edited=route(grid);
+      const matrix={},changed=[];
+      for(let j=0;j<base.length;j++){
+        const a=context.D8.trace(base,j).at(-1),b=context.D8.trace(edited,j).at(-1);
+        if(a!==b){changed.push(j);affected[j]++}
+        matrix[a]??={};
+        matrix[a][b]=(matrix[a][b]??0)+1;
+      }
+      assert.deepEqual([...t.changes.destinations],changed);
+      assert.equal(t.success,changed.length>=4);
+      assert.deepEqual(Object.fromEntries([...t.transitions].map(([a,row])=>[a,Object.fromEntries(row)])),matrix);
+    }
+    assert.deepEqual([...sweep.affected],affected);
+    assert.equal(JSON.stringify(heights),original);
+    if(id==='twin-valleys'&&step===1){
+      assert.deepEqual([sweep.baseline,sweep.flips,sweep.switches,sweep.arrowOnly],[23,6,16,4]);
+      assert.equal(sweep.trials[26].transitions.get(23).get(13),9);
+      assert.equal(sweep.trials[26].proposal,21);
+    }
+  }
+  assert.throws(()=>sensitivity(context.LensCase.heights,21,0),/step/);
+});
+
+test('all steepest paths agree with reverse classification and both witnesses',()=>{
+  const twin=context.LensCase.heights.map(row=>[...row]);
+  twin[1][2]=3;
+  const terrains=[twin,[[9,3,9],[2,9,2],[9,1,9]],[[1,1],[1,1]],...cases.map(c=>c.heights)];
+  for(const grid of terrains){
+    const cells=route(grid),w=grid[0].length,h=grid.flat();
+    // Independent forward enumeration from coordinates and ordinary slopes.
+    function paths(i){
+      const slope=h.map((z,j)=>{
+        const x=i%w-j%w,y=Math.floor(i/w)-Math.floor(j/w);
+        return i!==j&&Math.max(Math.abs(x),Math.abs(y))===1?(h[i]-z)/Math.hypot(x,y):0;
+      });
+      const best=Math.max(...slope);
+      return best<=0?[[i]]:slope.flatMap((s,j)=>s===best?paths(j).map(p=>[i,...p]):[]);
+    }
+    const all=h.map((_,i)=>paths(i));
+    h.forEach((_,g)=>{
+      const result=context.D8.uncertainty(cells,g);
+      all.forEach((routes,i)=>{
+        const hits=routes.filter(path=>path.includes(g));
+        assert.equal(result.status[i],!hits.length?'cannot':hits.length===routes.length?'must':'might');
+        for(const hit of [true,false]){
+          const options=routes.filter(path=>path.includes(g)===hit);
+          const path=result.witness(i,hit);
+          if(!options.length)assert.equal(path,null);
+          else assert.ok(options.some(p=>(hit?p.slice(0,p.indexOf(g)+1):p).join()===path.join()));
+        }
+      });
+    });
+  }
+  const pine=context.D8.uncertainty(route(twin),21);
+  assert.deepEqual({...pine.counts},{must:6,might:2,cannot:17});
+  assert.deepEqual([...pine.choices[6]],[7,11]);
+  assert.deepEqual([...pine.witness(5,true)],[5,6,11,16,21]);
+  assert.deepEqual([...pine.witness(5,false)],[5,6,7,13,18,23]);
+  assert.throws(()=>pine.witness(-1,true),/outside/);
+  assert.throws(()=>context.D8.uncertainty(route(twin),25),/outside/);
+});
+
+test('one B3 edit separates local edges from distant stops and changed gauge membership',()=>{
+  const editor=new context.TerrainLab.Edit(context.LensCase.heights,7);
+  const original=JSON.stringify(editor.before);
+  editor.set(7,5);
+  assert.deepEqual([...editor.current.changes.arrows],[7]);
+  assert.deepEqual([...editor.current.changes.counts],[8]);
+  assert.equal(editor.current.changes.destinations.length,0);
+  assert.equal(editor.divergence(0),undefined);
+  editor.set(7,3);
+  const {changes,after}=editor.current;
+  assert.deepEqual([...changes.arrows],[1,2,6,7]);
+  assert.deepEqual([...changes.destinations],[0,1,5,6]);
+  assert.equal(changes.counts.length,10);
+  assert.equal(editor.divergence(0),1);
+  assert.equal(after.cells[6].tied,true);
+  assert.deepEqual([...editor.membership(21).lost],[0,1,5,6]);
+  assert.deepEqual([...editor.membership(23).gained],[0,1,5,6]);
+  assert.deepEqual([after.flow.counts[21],after.flow.counts[23]],[6,19]);
+  assert.throws(()=>editor.set(7,2.5),/integer/);
+  assert.throws(()=>editor.set(25,1),/Invalid/);
+  assert.equal(editor.current.height,3);
+  editor.undo();
+  assert.equal(editor.current.height,5);
+  editor.undo();
+  assert.equal(editor.canUndo,false);
+  assert.equal(JSON.stringify(editor.current.after),original);
+  assert.equal(JSON.stringify(editor.before),original);
+  assert.equal(context.LensCase.heights[1][2],7);
+});
+
+test('every reference cell edit matches fresh forward paths and changes only adjacent receivers',()=>{
+  const {Edit,examples}=context.TerrainLab;
+  for(const {heights} of examples){
+    const w=heights[0].length,flat=heights.flat();
+    const editor=new Edit(heights,0);
+    const old=flat.map((_,i)=>context.D8.trace(editor.before.cells,i));
+    for(const [i,z] of flat.entries())for(const delta of [-1,1]){
+      editor.set(i,z+delta);
+      const {after,changes}=editor.current;
+      for(const j of changes.arrows){
+        assert.ok(Math.abs(j%w-i%w)<=1&&Math.abs(Math.floor(j/w)-Math.floor(i/w))<=1);
+      }
+      const paths=flat.map((v,j)=>{
+        assert.equal(after.cells[j].height,j===i?z+delta:v);
+        const path=context.D8.trace(after.cells,j);
+        assert.equal(changes.destinations.includes(j),path.at(-1)!==old[j].at(-1));
+        return path;
+      });
+      for(const g of flat.keys()){
+        const {gained,lost}=editor.membership(g);
+        assert.equal(after.flow.counts[g],paths.filter(p=>p.includes(g)).length);
+        for(const s of flat.keys()){
+          assert.equal(gained.includes(s),paths[s].includes(g)&&!old[s].includes(g));
+          assert.equal(lost.includes(s),!paths[s].includes(g)&&old[s].includes(g));
+        }
+      }
+    }
+  }
+});
+
+test('Terrain lab fixtures match all reference grids and preserve D8 decisions',()=>{
+  const {examples,compare,profile}=context.TerrainLab;
+  assert.deepEqual(Array.from(examples,t=>t.id).sort(),cases.map(t=>t.name).sort());
+  for(const {id,heights} of examples){
+    assert.deepEqual(JSON.parse(JSON.stringify(heights)),cases.find(c=>c.name===id).heights);
+    const {slope,raw}=compare(heights);
+    assert.deepEqual(slope.cells,route(heights));
+    for(const run of [slope,raw])for(const i of run.cells.keys()){
+      const points=profile(run.cells,i);
+      assert.equal(points[0].distance,0);
+      assert.equal(points.at(-1).index,run.end[i]);
+      for(let k=1;k<points.length;k++){
+        const a=points[k-1],b=points[k],w=heights[0].length;
+        const d=Math.hypot(a.index%w-b.index%w,Math.floor(a.index/w)-Math.floor(b.index/w));
+        assert.ok(a.height>b.height);
+        assert.ok(Math.abs(b.distance-a.distance-d)<1e-10);
+      }
+    }
+  }
+});
+
+test('raw drop bypasses interior gauges and can change destinations on a contrary grid',()=>{
+  const lab=context.TerrainLab;
+  const {slope,raw,arrows,counts,destinations}=lab.compare(context.LensCase.heights);
+  assert.deepEqual([arrows.length,counts.length,destinations.length],[12,8,0]);
+  assert.deepEqual([1,13,21,23].map(i=>[slope.flow.counts[i],raw.flow.counts[i]]),[[2,1],[9,7],[10,10],[15,15]]);
+  assert.deepEqual(Array.from(lab.profile(slope.cells,7),p=>p.index),[7,8,13,18,23]);
+  assert.deepEqual(Array.from(lab.profile(raw.cells,7),p=>p.index),[7,13,18,23]);
+  assert.equal(lab.profile(raw.cells,7)[1].distance,Math.SQRT2);
+  const north=lab.compare(lab.examples.find(t=>t.id==='north').heights);
+  assert.deepEqual(Array.from(lab.profile(north.slope.cells,10),p=>[p.index,p.height]),[[10,6],[7,4],[4,2],[1,0]]);
+  assert.deepEqual([...lab.compare([[5,-7],[0,-7]]).destinations],[2]);
+});
+
 test('clockwise scan agrees with all eight arrow directions and D8 codes',()=>{
   const targets=[1,2,5,8,7,6,3,0], codes=[64,128,1,2,4,8,16,32];
   for(const [k,target] of targets.entries()){

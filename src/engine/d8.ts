@@ -53,7 +53,7 @@ namespace D8 {
   }
 
   // Only the inspected cell needs a replay. Both modes use the routing scan.
-  function scan(neighbors: readonly Neighbor[], steps?: ScanStep[]) {
+  function scan(neighbors: readonly Neighbor[], steps?: ScanStep[], choices?: number[]) {
     let receiver: Neighbor | null = null;
     let best = 0, tied = false;
     for (const neighbor of neighbors) {
@@ -66,16 +66,27 @@ namespace D8 {
         if (score > best) {
           best = score;
           receiver = neighbor;
+          if (choices) {
+            choices.length = 0;
+            choices.push(neighbor.index);
+          }
           tied = false;
           decision = 'replace';
         } else if (score === best) {
           tied = true;
+          choices?.push(neighbor.index);
           decision = 'tie';
         } else decision = 'keep';
       }
       steps?.push({neighbor, best:receiver, decision});
     }
     return {receiver,tied};
+  }
+
+  export function steepest(cell: Cell): number[] {
+    const choices: number[] = [];
+    scan(cell.neighbors, undefined, choices);
+    return choices;
   }
 
   export function explain(cell: Cell): readonly ScanStep[] {

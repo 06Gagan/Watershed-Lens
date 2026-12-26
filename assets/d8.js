@@ -29,7 +29,7 @@ var D8;
     // The model uses small integer heights. Keep twice the squared drop exact.
     const maxHeight = Math.floor(Math.sqrt(Number.MAX_SAFE_INTEGER / 8));
     // Only the inspected cell needs a replay. Both modes use the routing scan.
-    function scan(neighbors, steps) {
+    function scan(neighbors, steps, choices) {
         let receiver = null;
         let best = 0, tied = false;
         for (const neighbor of neighbors) {
@@ -42,11 +42,16 @@ var D8;
                 if (score > best) {
                     best = score;
                     receiver = neighbor;
+                    if (choices) {
+                        choices.length = 0;
+                        choices.push(neighbor.index);
+                    }
                     tied = false;
                     decision = 'replace';
                 }
                 else if (score === best) {
                     tied = true;
+                    choices?.push(neighbor.index);
                     decision = 'tie';
                 }
                 else
@@ -56,6 +61,12 @@ var D8;
         }
         return { receiver, tied };
     }
+    function steepest(cell) {
+        const choices = [];
+        scan(cell.neighbors, undefined, choices);
+        return choices;
+    }
+    D8.steepest = steepest;
     function explain(cell) {
         const steps = [];
         scan(cell.neighbors, steps);
@@ -98,6 +109,57 @@ var D8;
         }));
     }
     D8.route = route;
+})(D8 || (D8 = {}));
+var D8;
+(function (D8) {
+    function uncertainty(cells, gauge) {
+        function check(i) {
+            if (!Number.isInteger(i) || !cells[i])
+                throw new RangeError('Point outside terrain');
+        }
+        check(gauge);
+        const choices = cells.map(D8.steepest);
+        const parents = cells.map(() => []);
+        const ready = [];
+        const pending = choices.map((next, i) => {
+            if (!next.length)
+                ready.push(i);
+            for (const j of next)
+                parents[j].push(i);
+            return next.length;
+        });
+        // Reverse the full downhill graph. Every branch must finish before its parent.
+        const status = [];
+        const counts = { must: 0, might: 0, cannot: 0 };
+        for (const i of ready) {
+            const next = choices[i];
+            const result = i === gauge ? 'must'
+                : next.every(j => status[j] === 'cannot') ? 'cannot'
+                    : next.every(j => status[j] === 'must') ? 'must' : 'might';
+            status[i] = result;
+            counts[result]++;
+            for (const j of parents[i])
+                if (--pending[j] === 0)
+                    ready.push(j);
+        }
+        if (ready.length !== cells.length)
+            throw new Error('Cycle in steepest routes');
+        function witness(source, hit) {
+            check(source);
+            const excluded = hit ? 'cannot' : 'must';
+            if (status[source] === excluded)
+                return null;
+            const path = [source];
+            let i = source;
+            while (i !== gauge && choices[i].length) {
+                i = choices[i].find(j => status[j] !== excluded);
+                path.push(i);
+            }
+            return path;
+        }
+        return { choices, status, counts, witness };
+    }
+    D8.uncertainty = uncertainty;
 })(D8 || (D8 = {}));
 var D8;
 (function (D8) {
@@ -546,3 +608,198 @@ var LensCase;
     }
     LensCase.report = report;
 })(LensCase || (LensCase = {}));
+// Teaching sandbox. The case reader and the outlet investigator use D8.route only.
+var TerrainLab;
+(function (TerrainLab) {
+    TerrainLab.examples = [
+        { id: 'twin-valleys', name: 'Twin Valleys', heights: LensCase.heights, source: 7 },
+        { id: 'north', name: 'Three columns', heights: [[7, 0, 7], [8, 2, 8], [9, 4, 9], [10, 6, 10]], source: 10 },
+        { id: 'diagonal', name: 'Diagonal', heights: [[11, 11, 11], [11, 10, 6], [11, 11, 4]], source: 4 },
+        { id: 'junction', name: 'Junction', heights: Junction.heights, source: 1 },
+        { id: 'tie', name: 'Equal slopes', heights: [[8, 4, 8], [8, 6, 4], [8, 8, 8]], source: 4 },
+        { id: 'pit', name: 'Pit', heights: [[6, 5, 6], [5, 1, 5], [6, 5, 6]], source: 4 },
+        { id: 'flat', name: 'Flat', heights: [[4, 4], [4, 4]], source: 0 }
+    ];
+    // Deliberate misconception: ignore the distance to a diagonal neighbor.
+    function rawDrop(cells) {
+        return cells.map(cell => {
+            const lower = cell.neighbors.filter(n => n.drop > 0);
+            if (!lower.length)
+                return cell;
+            const receiver = lower.reduce((best, n) => n.drop > best.drop ? n : best);
+            return { ...cell, receiver, tied: lower.some(n => n !== receiver && n.drop === receiver.drop) };
+        });
+    }
+    function run(cells) {
+        const flow = D8.accumulate(cells);
+        const end = [];
+        for (let k = flow.order.length - 1; k >= 0; k--) {
+            const i = flow.order[k], next = cells[i].receiver;
+            end[i] = next ? end[next.index] : i;
+        }
+        return { cells, flow, end };
+    }
+    function compare(heights) {
+        const slope = run(D8.route(heights));
+        const raw = run(rawDrop(slope.cells));
+        return { slope, raw, ...differences(slope, raw) };
+    }
+    TerrainLab.compare = compare;
+    function differences(before, after) {
+        const arrows = [], destinations = [], counts = [];
+        before.cells.forEach((cell, i) => {
+            if (cell.receiver?.index !== after.cells[i].receiver?.index)
+                arrows.push(i);
+            if (before.end[i] !== after.end[i])
+                destinations.push(i);
+            if (before.flow.counts[i] !== after.flow.counts[i])
+                counts.push(i);
+        });
+        return { arrows, destinations, counts };
+    }
+    // Compare one height against the original grid. Never layer edits or mix in raw drop.
+    class Edit {
+        constructor(grid, index) {
+            this.grid = grid;
+            this.history = [];
+            this.before = run(D8.route(grid));
+            this.state = this.calculate(index, this.original(index));
+        }
+        original(index) {
+            if (!Number.isInteger(index) || !this.before.cells[index])
+                throw new RangeError('Invalid terrain cell');
+            return this.before.cells[index].height;
+        }
+        calculate(index, height) {
+            const initial = this.original(index);
+            let after = this.before;
+            if (height !== initial) {
+                const width = this.grid[0].length;
+                const copy = this.grid.map(row => [...row]);
+                copy[Math.floor(index / width)][index % width] = height;
+                after = run(D8.route(copy));
+            }
+            return { index, height, after, changes: differences(this.before, after) };
+        }
+        get current() { return this.state; }
+        get canUndo() { return this.history.length > 0; }
+        set(index, height) {
+            const old = this.state;
+            if (old.index === index && old.height === height)
+                return;
+            const next = this.calculate(index, height);
+            this.history.push({ index: old.index, height: old.height });
+            this.state = next;
+        }
+        undo() {
+            const previous = this.history.pop();
+            if (previous)
+                this.state = this.calculate(previous.index, previous.height);
+        }
+        membership(gauge) {
+            this.original(gauge);
+            const gained = [], lost = [];
+            this.before.cells.forEach((_, i) => {
+                const original = D8.reaches(this.before.flow, i, gauge);
+                const edited = D8.reaches(this.state.after.flow, i, gauge);
+                if (original !== edited)
+                    (edited ? gained : lost).push(i);
+            });
+            return { gained, lost };
+        }
+        divergence(source) {
+            return D8.trace(this.before.cells, source).find(i => this.before.cells[i].receiver?.index !== this.state.after.cells[i].receiver?.index);
+        }
+    }
+    TerrainLab.Edit = Edit;
+    // Independent single-cell perturbations on the small teaching grids.
+    function sensitivity(grid, anchor, step) {
+        if (step !== 1 && step !== 2)
+            throw new RangeError('Use a step of 1 or 2');
+        const editor = new Edit(grid, anchor), before = editor.before;
+        const propose = (model) => D8.rankOutlets(model.flow.counts, grid[0].length, anchor, 2)[0].index;
+        const baseline = propose(before);
+        const affected = before.cells.map(() => 0);
+        const trials = before.cells.flatMap((cell, index) => [-step, step].map(delta => {
+            editor.set(index, cell.height + delta);
+            const { changes, after } = editor.current;
+            for (const i of changes.destinations)
+                affected[i]++;
+            const proposal = propose(after);
+            const transitions = new Map();
+            before.end.forEach((from, i) => {
+                const to = after.end[i];
+                if (!transitions.has(from))
+                    transitions.set(from, new Map());
+                const row = transitions.get(from);
+                row.set(to, (row.get(to) ?? 0) + 1);
+            });
+            return { index, delta, after, changes, proposal, transitions,
+                success: changes.destinations.length >= 4 };
+        }));
+        return { before, anchor, baseline, affected, trials,
+            flips: trials.filter(t => t.proposal !== baseline).length,
+            switches: trials.filter(t => t.changes.destinations.length > 0).length,
+            arrowOnly: trials.filter(t => t.changes.arrows.length && !t.changes.destinations.length).length };
+    }
+    TerrainLab.sensitivity = sensitivity;
+    function profile(cells, source) {
+        let distance = 0;
+        return D8.trace(cells, source).map(index => {
+            const { height, receiver } = cells[index];
+            const point = { index, height, distance };
+            distance += receiver?.distance ?? 0;
+            return point;
+        });
+    }
+    TerrainLab.profile = profile;
+})(TerrainLab || (TerrainLab = {}));
+var Teaching;
+(function (Teaching) {
+    function valley(i, height) {
+        const rows = LensCase.heights.map(row => Array.from(row));
+        rows[Math.floor(i / 5)][i % 5] = height;
+        return rows;
+    }
+    // Fixed seeds. Version the response format when prompts or terrain change.
+    Teaching.seeds = [
+        { id: 'WL1', title: 'Twin Valleys · Reed', grid: valley(13, 1), source: 3, gauge: 23,
+            setup: 'C4 was lowered from 2 to 1. The map shows the new heights.',
+            hint: 'Compare the heights of C4 and D4. Does a level step count as downhill?',
+            why: 'C4 and D4 are level. C4 has no lower neighbor, so the route stops before Reed.' },
+        { id: 'WL2', title: 'Twin Valleys · Pine', grid: valley(7, 3), source: 5, gauge: 21,
+            setup: 'B3 was lowered from 7 to 3. No tie direction has been chosen.',
+            hint: 'At B2, compare the east and south slopes. Follow each steepest option.',
+            why: 'B2 can send the drop east or south at slope 1. One route misses Pine. The heights alone leave the outcome unresolved.' },
+        { id: 'WL3', title: 'Transfer · Stone Creek', grid: [[9, 3, 9], [2, 9, 2], [9, 1, 9]], source: 1, gauge: 7,
+            setup: 'Use the same rule on a new terrain. No tie direction has been chosen.',
+            hint: 'Keep following each branch after the first step. Compare where they end.',
+            why: 'Both diagonal choices at A2 drop 1 over √2. They rejoin at C2, so the first direction is uncertain but the destination is certain.' }
+    ];
+    Teaching.options = ['must', 'might', 'cannot'];
+    function key(seed) {
+        const cells = D8.route(seed.grid);
+        const result = D8.uncertainty(cells, seed.gauge);
+        // Enumerate only the tiny, curated examples to show reconverging paths too.
+        function paths(i) {
+            const next = result.choices[i];
+            if (i === seed.gauge || !next.length)
+                return [[i]];
+            return next.flatMap(j => paths(j).map(path => [i, ...path]));
+        }
+        return { answer: result.status[seed.source], paths: paths(seed.source) };
+    }
+    Teaching.key = key;
+    function read(value) {
+        if (!value || typeof value !== 'object')
+            throw new Error('Invalid response');
+        const { format, id, choice, reason, hint, practice } = value;
+        const seed = Teaching.seeds.find(s => s.id === id);
+        if (format !== 'watershed-teaching-1' || !seed || typeof choice !== 'string' || !Teaching.options.includes(choice) ||
+            typeof reason !== 'string' || !reason.trim() || reason.length > 600 ||
+            typeof hint !== 'boolean' || typeof practice !== 'boolean')
+            throw new Error('Invalid teaching response');
+        return { format, id: seed.id, choice, reason: reason.trim(), hint, practice };
+    }
+    Teaching.read = read;
+})(Teaching || (Teaching = {}));

@@ -803,3 +803,316 @@ var Teaching;
     }
     Teaching.read = read;
 })(Teaching || (Teaching = {}));
+// Goteti (2023), GHI v2301, stations_ghi.txt. Preserve the source columns
+// alongside typed measurements. Never reconstruct originals from decimal values.
+var Stations;
+(function (Stations) {
+    Stations.source = {
+        citation: 'Gopi Goteti (2023) · GHI v2301 · stations_ghi.txt',
+        archive: 'https://zenodo.org/records/7563600',
+        dictionary: 'https://zenodo.org/api/records/7563600/files/Readme.txt/content',
+        license: 'https://creativecommons.org/licenses/by/4.0/'
+    };
+    Stations.columns = [
+        'ghi_stn_id', 'riv_basin', 'cwc_state', 'cwc_site_name', 'cwc_dist', 'cwc_type1', 'cwc_area',
+        'cwc_river', 'cwc_type2', 'cwc_grid_ref', 'cwc_lat_orig', 'cwc_lon_orig', 'cwc_lat', 'cwc_lon',
+        'ghi_bas_name', 'ghi_bas_id', 'hydrosh_pf', 'ghi_locchk', 'ghi_rivchk', 'ghi_lmark',
+        'ghi_lmark_lat', 'ghi_lmark_lon', 'ghi_lmark_dist', 'ghi_lat', 'ghi_lon', 'ghi_reloc',
+        'merit_lat', 'merit_lon', 'ghi_area', 'merit_area', 'discGC', 'discGM', 'ghi_netchk', 'merit_netchk',
+        'qc1', 'qc2', 'qc3', 'qc4', 'qc5', 'qc6', 'qc7', 'qc8', 'qc9', 'qc10', 'ghi_group'
+    ];
+    Stations.units = {
+        cwc_lat: '°', cwc_lon: '°', ghi_lmark_lat: '°', ghi_lmark_lon: '°', ghi_lat: '°', ghi_lon: '°',
+        merit_lat: '°', merit_lon: '°', ghi_lmark_dist: 'km', ghi_reloc: 'km',
+        cwc_area: 'km²', ghi_area: 'km²', merit_area: 'km²', discGC: 'fraction', discGM: 'fraction'
+    };
+    Stations.comparisonIds = ['wfrs_neele', 'saba_watra'];
+    function compare(row) {
+        const v = row.values;
+        // Local tangent-plane approximation for short offsets, in kilometres.
+        const degree = 6371 * Math.PI / 180;
+        function offset(lat, lon) {
+            if (lat === null || lon === null || v.cwc_lat === null || v.cwc_lon === null)
+                return null;
+            return { east: (lon - v.cwc_lon) * degree * Math.cos(v.cwc_lat * Math.PI / 180),
+                north: (lat - v.cwc_lat) * degree };
+        }
+        const difference = v.cwc_area === null || v.ghi_area === null ? null : v.ghi_area - v.cwc_area;
+        return { row, difference, percent: difference === null || !v.cwc_area ? null : 100 * difference / v.cwc_area,
+            landmark: offset(v.ghi_lmark_lat, v.ghi_lmark_lon),
+            ghi: offset(v.ghi_lat, v.ghi_lon), merit: offset(v.merit_lat, v.merit_lon) };
+    }
+    Stations.compare = compare;
+    function parse(text) {
+        const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+        const header = lines[0].split('|');
+        if (header.length !== Stations.columns.length || Stations.columns.some(name => !header.includes(name)))
+            throw new Error('Expected the 45 pipe-separated GHI v2301 column names in stations_ghi.txt.');
+        const positions = Stations.columns.map(name => header.indexOf(name));
+        const rows = [];
+        const groups = { G1: 0, G2: 0, G3: 0 };
+        const seen = new Set();
+        for (let i = 1; i < lines.length; i++) {
+            const line = i + 1;
+            if (!lines[i].trim())
+                continue;
+            if (rows.length >= 645)
+                throw new Error('GHI v2301 contains at most 645 station records.');
+            const fields = lines[i].split('|');
+            if (fields.length !== Stations.columns.length)
+                throw new Error('Line ' + line + ' needs 45 fields.');
+            const raw = {};
+            Stations.columns.forEach((key, j) => raw[key] = fields[positions[j]]);
+            const id = raw.ghi_stn_id, group = raw.ghi_group;
+            if (!/^[a-z0-9]{4}_[a-z0-9]{5}$/.test(id))
+                throw new Error('Invalid ghi_stn_id on line ' + line + '.');
+            if (seen.has(id))
+                throw new Error('Duplicate station ' + id + ' on line ' + line + '.');
+            seen.add(id);
+            if (group !== 'G1' && group !== 'G2' && group !== 'G3')
+                throw new Error('Invalid ghi_group on line ' + line + '.');
+            const values = {};
+            for (const key of Object.keys(Stations.units)) {
+                const token = raw[key].trim();
+                if (!token) {
+                    values[key] = null;
+                    continue;
+                }
+                const n = Number(token);
+                const outside = Stations.units[key] === '°' ? Math.abs(n) > (key.endsWith('_lat') ? 90 : 180) :
+                    Stations.units[key] !== 'fraction' && n < 0;
+                if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(token) || !Number.isFinite(n) || outside)
+                    throw new Error('Invalid ' + key + ' on line ' + line + '.');
+                values[key] = n;
+            }
+            groups[group]++;
+            rows.push({ id, line, raw, values, group });
+        }
+        if (!rows.length)
+            throw new Error('The table has no station rows.');
+        return { rows, groups, screening: rows.filter(row => row.group !== 'G3'), source: Stations.source };
+    }
+    Stations.parse = parse;
+})(Stations || (Stations = {}));
+var Stations;
+(function (Stations) {
+    Stations.buckets = ['distance', 'area', 'both', 'neither', 'missing'];
+    function validateLimits({ km, percent }) {
+        if (![0.5, 1, 2].includes(km) || ![5, 10, 20].includes(percent))
+            throw new Error('Unsupported screening limits.');
+    }
+    function screen(rows, limits) {
+        validateLimits(limits);
+        const counts = { distance: 0, area: 0, both: 0, neither: 0, missing: 0 };
+        const byId = new Map();
+        for (const row of rows) {
+            if (row.group === 'G3')
+                continue;
+            const { ghi_reloc: d, discGC: a } = row.values;
+            // Compare the published fraction before rounding for display.
+            const area = a !== null && Math.abs(a) > limits.percent / 100;
+            const bucket = d === null || a === null ? 'missing' : d > limits.km ?
+                (area ? 'both' : 'distance') : (area ? 'area' : 'neither');
+            counts[bucket]++;
+            byId.set(row.id, bucket);
+        }
+        return { counts, byId, flagged: counts.distance + counts.area + counts.both };
+    }
+    Stations.screen = screen;
+    const header = 'ghi_stn_id,ghi_group,ghi_reloc,discGC,limit_km,limit_percent,status,rationale,next_evidence';
+    // Quoting alone does not keep a spreadsheet from interpreting a formula.
+    function quote(value) {
+        const safe = /^[\s=+@'\-]/.test(value) ? "'" + value : value;
+        return '"' + safe.replace(/"/g, '""') + '"';
+    }
+    function note(value) {
+        const text = value.replace(/^'(?=[\s=+@'\-])/, '');
+        if (text.length > 1000 || text.includes('\0'))
+            throw new Error('Invalid note or more than 1,000 characters.');
+        return text;
+    }
+    function reviewCsv(rows, reviews) {
+        const lines = [header];
+        for (const row of rows) {
+            const r = reviews.get(row.id);
+            if (!r || row.group === 'G3')
+                continue;
+            lines.push([row.id, row.group, row.values.ghi_reloc, row.values.discGC, r.km, r.percent,
+                r.status, quote(r.rationale), quote(r.next)].join(','));
+        }
+        return lines.join('\r\n') + '\r\n';
+    }
+    Stations.reviewCsv = reviewCsv;
+    // Read our fixed CSV dialect, allowing commas, escaped quotes and multiline notes.
+    function readReviews(text, rows) {
+        const csv = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+        if (!csv.startsWith(header + '\n'))
+            throw new Error('Choose a Lens station review CSV.');
+        const eligible = new Map(rows.filter(r => r.group !== 'G3').map(r => [r.id, r]));
+        const result = new Map();
+        let i = header.length + 1;
+        const malformed = () => new Error('Invalid CSV at record ' + (result.size + 1) + '.');
+        while (i < csv.length) {
+            const fields = [];
+            for (let k = 0; k < 9; k++) {
+                let field = '';
+                if (csv[i] === '"') {
+                    i++;
+                    while (true) {
+                        const end = csv.indexOf('"', i);
+                        if (end < 0)
+                            throw malformed();
+                        field += csv.slice(i, end);
+                        i = end + 1;
+                        if (csv[i] !== '"')
+                            break;
+                        field += '"';
+                        i++;
+                    }
+                }
+                else {
+                    const start = i;
+                    while (i < csv.length && csv[i] !== ',' && csv[i] !== '\n') {
+                        if (csv[i] === '"')
+                            throw malformed();
+                        i++;
+                    }
+                    field = csv.slice(start, i);
+                }
+                fields.push(field);
+                if (k < 8 ? csv[i] !== ',' : i < csv.length && csv[i] !== '\n')
+                    throw malformed();
+                i++;
+            }
+            const [id, group, d, a, km, p, status, reason, next] = fields;
+            const row = eligible.get(id);
+            if (!row || result.has(row.id))
+                throw new Error('Unknown, excluded or duplicate station in review CSV.');
+            if (row.group !== group || String(row.values.ghi_reloc ?? '') !== d || String(row.values.discGC ?? '') !== a)
+                throw new Error('Screening inputs differ for ' + row.id + '.');
+            if (status !== 'reviewed' && status !== 'unresolved')
+                throw malformed();
+            const limits = { km: Number(km), percent: Number(p) };
+            validateLimits(limits);
+            result.set(row.id, { ...limits, status, rationale: note(reason), next: note(next) });
+        }
+        if (!result.size)
+            throw new Error('No review rows found.');
+        return result;
+    }
+    Stations.readReviews = readReviews;
+})(Stations || (Stations = {}));
+var Pilot;
+(function (Pilot) {
+    // One pair per screening stratum. These notes are exercises, not observations.
+    const pairs = [
+        ['goda_kapsi', 'narm_dahiw', 'SE', 1],
+        ['cauv_chunc', 'goda_saiga', 'SW', 1],
+        ['narm_maalp', 'penn_rayac', 'SW', 3],
+        ['goda_cherr', 'sube_jaypu', 'SW', 2]
+    ];
+    const sequence = [0, 3, 4, 7, 2, 5, 6, 1];
+    function prepare(rows, order) {
+        const plan = sequence.map((n, i) => {
+            const [one, two, quadrant, limit] = pairs[Math.floor(n / 2)];
+            const row = rows.find(r => r.id === (n % 2 ? two : one));
+            if (!row || row.group === 'G3')
+                throw new Error('Load the full GHI v2301 table to include all eight cases.');
+            const v = row.values;
+            const hidden = n === 4 || n === 5;
+            if (v.cwc_lat === null || v.cwc_lon === null || v.ghi_lmark_dist === null ||
+                v.ghi_lmark_lat === null || v.ghi_lmark_lon === null || v.ghi_reloc === null || v.discGC === null)
+                throw new Error('The pilot requires complete source measurements.');
+            // Explicit allowlist. No names, correction fields, groups or derived flags.
+            return { method: (i % 2 === 0) === (order === 'A') ? 'Table' : 'Lens', id: row.id,
+                lat: v.cwc_lat, lon: v.cwc_lon, landLat: hidden ? null : v.ghi_lmark_lat,
+                landLon: hidden ? null : v.ghi_lmark_lon, distance: v.ghi_lmark_dist, quadrant, limit };
+        });
+        return plan;
+    }
+    Pilot.prepare = prepare;
+    function answer(t) {
+        if (t.distance > t.limit)
+            return 'conflicts';
+        if (t.landLat === null || t.landLon === null)
+            return 'unresolved';
+        const north = t.landLat - t.lat, east = t.landLon - t.lon;
+        return north !== 0 && east !== 0 && (north > 0 ? 'N' : 'S') + (east > 0 ? 'E' : 'W') === t.quadrant ? 'supports' : 'conflicts';
+    }
+    Pilot.answer = answer;
+    function report(plan, responses, rows) {
+        if (plan.length !== 8 || responses.length !== 8)
+            throw new Error('Finish all eight decisions before revealing results.');
+        const flags = Stations.screen(rows, { km: 1, percent: 10 }).byId;
+        const cases = plan.map((trial, i) => {
+            const response = responses[i], expected = answer(trial);
+            const wrong = response.decision !== expected;
+            const bucket = flags.get(trial.id);
+            return { trial, response, expected, bucket, wrong,
+                falseCertainty: wrong && response.decision !== 'unresolved' && response.confidence === 'high',
+                disagreement: response.action === 'unresolved' ? null : (response.action === 'check') !== (bucket !== 'neither') };
+        });
+        const summary = ['Table', 'Lens'].map(method => {
+            const set = cases.filter(c => c.trial.method === method);
+            const times = set.filter(c => !c.wrong).map(c => c.response.seconds).sort((a, b) => a - b);
+            const mid = Math.floor(times.length / 2);
+            return { method, count: set.length, minutes: set.reduce((s, c) => s + c.response.seconds, 0) / 60,
+                medianCorrectSeconds: !times.length ? null : times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2,
+                errors: set.filter(c => c.wrong).length, falseCertainty: set.filter(c => c.falseCertainty).length,
+                unresolved: set.filter(c => c.response.action === 'unresolved').length,
+                disagreements: set.filter(c => c.disagreement === true).length };
+        });
+        return { cases, summary };
+    }
+    Pilot.report = report;
+    // Recompute from the active dataset. Never trust scores supplied in a file.
+    function compareRuns(files, rows) {
+        const orders = new Set();
+        const runs = files.map(file => {
+            if (!file || typeof file !== 'object')
+                throw new Error('Invalid run.');
+            const { format, order, practice, interruptions, cases } = file;
+            if (format !== 'station-pilot-1' || (order !== 'A' && order !== 'B') || orders.has(order) ||
+                !Array.isArray(cases) || cases.length !== 8)
+                throw new Error('Choose one order A and one order B run.');
+            if (practice !== false || interruptions !== 0)
+                throw new Error('Exclude practice and interrupted runs from timed comparisons.');
+            orders.add(order);
+            const plan = prepare(rows, order);
+            const responses = plan.map((trial, i) => {
+                const item = cases[i], r = item?.response;
+                if (!item?.trial || Object.entries(trial).some(([key, value]) => item.trial[key] !== value) ||
+                    !r || !['supports', 'conflicts', 'unresolved'].includes(r.decision) ||
+                    !['high', 'medium', 'low'].includes(r.confidence) || !['check', 'defer', 'unresolved'].includes(r.action) ||
+                    typeof r.reason !== 'string' || !r.reason.trim() || r.reason.length > 600 ||
+                    !Number.isFinite(r.seconds) || r.seconds < 0)
+                    throw new Error('Invalid response or station evidence mismatch.');
+                return r;
+            });
+            return report(plan, responses, rows);
+        });
+        if (runs.length !== 2)
+            throw new Error('Two runs required.');
+        let findings = 0, actions = 0, matched = 0, faster = 0;
+        runs[0].cases.forEach((a, i) => {
+            const b = runs[1].cases[i];
+            if (a.response.decision !== b.response.decision)
+                findings++;
+            if (a.response.action !== b.response.action)
+                actions++;
+            if (!a.wrong && !b.wrong) {
+                matched++;
+                const [lens, table] = a.trial.method === 'Lens' ? [a, b] : [b, a];
+                if (lens.response.seconds < table.response.seconds)
+                    faster++;
+            }
+        });
+        const totals = ['Table', 'Lens'].map((method, i) => {
+            const a = runs[0].summary[i], b = runs[1].summary[i];
+            return { method, minutes: a.minutes + b.minutes, errors: a.errors + b.errors,
+                falseCertainty: a.falseCertainty + b.falseCertainty, unresolved: a.unresolved + b.unresolved };
+        });
+        return { findings, actions, matched, faster, totals };
+    }
+    Pilot.compareRuns = compareRuns;
+})(Pilot || (Pilot = {}));

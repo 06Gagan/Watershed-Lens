@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node tests/a02-reference.cjs && node --test tests/d8.test.cjs tests/a05.test.cjs tests/cases.test.cjs",
+    "test": "npm run build && node tests/a02-reference.cjs && node --test tests/d8.test.cjs tests/a05.test.cjs tests/cases.test.cjs tests/stations.test.cjs",
     "verify:replay": "node tests/replay-browser.cjs",
     "verify": "node tests/verify.cjs",
     "release:local": "node scripts/release.cjs",

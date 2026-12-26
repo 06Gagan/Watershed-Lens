@@ -10,5 +10,5 @@
     "alwaysStrict": true,
     "newLine": "lf"
   },
-  "files": ["src/engine/d8.ts", "src/engine/uncertainty.ts", "src/engine/accumulation.ts", "src/junction.ts", "src/cases.ts", "src/terrain-lab.ts", "src/teaching.ts"]
+  "files": ["src/engine/d8.ts", "src/engine/uncertainty.ts", "src/engine/accumulation.ts", "src/junction.ts", "src/cases.ts", "src/terrain-lab.ts", "src/teaching.ts", "src/stations.ts", "src/screening.ts", "src/pilot.ts"]
 }

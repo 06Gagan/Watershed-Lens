@@ -2,7 +2,7 @@
 
 **If you widen the search around a stream gauge, will the suggested point still measure the same land?**
 
-Watershed Lens is an offline lesson and investigation tool for reading drainage maps. Follow a raindrop, compare watersheds and test a suggested gauge against upstream observations.
+Watershed Lens is an offline lesson and investigation tool for reading drainage maps. Follow a raindrop, compare watersheds and test a suggested gauge against upstream observations. In **Terrain lab**, change one height and see which routes switch. In **Cases**, explain your prediction and save it for review.
 
 [Download the v0.2.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.2.0/Watershed-Lens-v0.2.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.2.0)
 
@@ -151,6 +151,63 @@ Open **Junction** to try a separate 4×4 map. Choose a gauge for each source, ty
 
 The first unaided result lasts only while the page is open. Using a hint or revealing answers makes subsequent attempts practice. Switching maps or starting over clears the inputs and feedback. Refreshing starts a new session, so the first-try label cannot establish that a learner has never seen this terrain.
 
+## Experiment in Terrain lab
+
+Open **Terrain lab** and start at B3 in Twin Valleys. The solid profile follows the selected rule. The dashed line shows the other rule where paths differ. Click a point or use the **Follow the path** slider to locate it on the grid. The horizontal axis adds the distance between cell centers, including √2 for each diagonal. The vertical axis shows elevation. A drop that starts at a stop has one point.
+
+| Rule | Route from B3 | First step | Total distance |
+| --- | --- | --- | --- |
+| D8 slope | B3 → B4 → C4 → D4 → E4 | East, slope 4 | 4 |
+| Raw drop, deliberately flawed | B3 → C4 → D4 → E4 | Southeast, slope 5 ÷ √2 ≈ 3.54 | √2 + 2 |
+
+Switch rules and check **Compare contributing counts**. Twelve arrows and eight counts change. Each source still reaches the same bridge. Trace C3 or C5 to see why C4 loses two contributions. An unchanged outlet total does not prove the interior routes are correct.
+
+Choose **Three columns** to predict a destination using heights before the arrows appear. Try **Diagonal**, **Equal slopes**, **Pit** and **Flat** for other edge cases. Opening **Junction** in the lab exposes its paths and makes later Junction attempts practice for this page session.
+
+**Reset terrain** restores the current example and the slope rule. The [lab](src/terrain-lab.ts) is a teaching sandbox. Switching examples leaves the Analyze case alone. Lab selections are outside the JSON case format.
+
+### Lower one cell and follow a distant drop
+
+In **Terrain lab → Twin Valleys → Edit terrain**, the drop starts at A1, the changed cell is B3 and the gauge is E2. The two presets use the same original height of 7. Both runs use steepest-slope D8. Select a tile to change the traced source without moving the gauge or changing an elevation.
+
+| B3 height | Changed arrows | Changed counts | Changed final stops | Sources lost at E2 |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 0 | 0 | 0 | 0 |
+| 5 | 1 | 1 | 0 | 0 |
+| 3 | 4 | 10 | 4 | 4 |
+
+Select **B3 → 5** and inspect **Arrows**. B3 now skips B4 but still reaches Reed. Select **B3 → 3** and compare **Arrows** with **Final stops**. A1 still points at A2. At A2 the new diagonal to B3 drops 2 over √2, beating the straight drop of 1 toward B2. A1 now drains to E4. B2 has a tie between east and south. The clockwise scan selects east, so the displayed totals depend on that convention.
+
+Switch to **Gauge** and change E2 to E4. The four sources lost by Pine are gained by Reed. A gauge can also be an interior point, so a changed route can affect gauge membership without changing the final stop.
+
+To try a custom edit, choose a cell, enter a whole-number height from −99 to 99 and select **Apply**. Each experiment changes one cell relative to the fixed example. Choosing a new edit cell restores the previous one. **Undo** steps back through changes. **Reset terrain** clears that history and exits the editor. Switching examples also clears edits. The original map and saved cases stay unchanged.
+
+Only the edited cell and its immediate neighbors can change their next arrow under this rule. Upstream routes and downstream counts can change farther away. For these small grids the lab recomputes routing and accumulation, then compares each source's final stop and gauge membership across the two runs.
+
+### Which cells depend on a tie?
+
+In **Terrain lab → Twin Valleys → Uncertainty**, select **Try the B2 fork**. This sets B3 to 3, starts at B1 and selects Pine (E2). Switch between **Reaches E2** and **Misses E2**. B1 always flows to B2. From there the drop of 1 over one cell is identical toward B3 and C2. Going east sends both sources to Reed. Going south sends both to Pine. Pine gets either 6 or 8 cells, never 7.
+
+The map holds elevations fixed and keeps every equally steep positive downhill choice. Start at the gauge, which counts itself even if flow continues through it. Every other stop, including a flat without a downhill exit, misses. Work upstream once all possible next cells are classified. If all must reach the gauge, the current cell **must** too. If none can reach it, the cell **cannot**. Otherwise it **might**. Two branches can rejoin, so a tie alone does not imply uncertainty.
+
+The reverse queue takes O(V + E) time and space for V cells and E steepest links. Each example path follows a compatible choice at each step. The counts bound contributing area in cells under independent tie choices. They give neither probabilities nor estimates of elevation error. Analyze and saved cases retain the clockwise rule.
+
+### How sensitive is a watershed to one height?
+
+Open **Terrain lab → Elevation sensitivity**. Pick C4, choose 1 unit and **Lower**, then select A4 on the map. C4 falls from 2 to 1, level with D4. Strict downhill routing stops at C4. Read the E4 row in the table. Of the 15 sources originally reaching Reed, 9 now stop at C4 and 6 still reach Reed. Pine keeps 10. The highest accumulation within two cells of E2 switches from Reed to Pine.
+
+**This edit** shows the old and new final stops. **All trials** counts how often each starting cell changes stop when any one height varies. The table and trace still describe the selected edit. The challenge accepts any offered one-cell change that redirects at least four sources, including changes that create a new stop.
+
+Each sweep resets to the original example, applies either +1 or −1 to each cell separately (or ±2 instead), and uses clockwise D8 throughout. Twin Valleys has 50 trials at each step size. At ±1, 16 trials change final stops and another 4 change arrows without changing stops. The proposal changes in 6 trials, which can overlap those groups. Other examples center the search on the original example source's final stop. The sweep does not model simultaneous errors, resolve flats or assign probabilities. It leaves the editor and saved cases unchanged.
+
+## Assign a teaching case
+
+Open **Cases** and give the learner a fixed case ID from the same version of the app. WL1 and WL2 use different edits of Twin Valleys. Reserve WL3 (Stone Creek) for a first attempt on unfamiliar terrain. Ask the learner to predict whether a drop must, might or cannot reach the gauge and to justify the prediction with a path, slope or stopping rule.
+
+Choose **Check response** and then **Save response** before trying again. The offline JSON contains the case ID, prediction, written explanation, hint flag and practice flag. Omit names and personal details. To review it, open **Cases → Instructor tools → Replay a response** and choose the file. The app restores the exercise and recomputes the key. Compare the learner's explanation against the paths. Did they consider all equally steep branches and explain any stop? Only the prediction is scored automatically.
+
+**Reveal answer key** shows the paths without requiring a response. Viewing a key, replaying a file or checking an answer marks subsequent attempts for that case as practice on this page. Hint use is recorded separately for each attempt. Reloading clears this history. Files are editable, and “no hint” only means the in-app hint was not opened during that attempt. Use these records for discussion, not as proof of independent work.
+
 ## Watch the flow queue
 
 Open **Flow queue**. Each cell starts with 1 for its own area. Cells with no incoming arrows enter the queue first. At each step the cell at the front passes its full count downstream. Its receiver joins the back of the queue once every incoming arrow has delivered a count.
@@ -163,7 +220,7 @@ The sequence of processed cells is a **topological order**. Every cell comes bef
 
 Twin Valleys (5×5) and Junction (4×4) are synthetic height grids. Under the [D8 rules](docs/A02.md), each equal-area square sends its contribution to the steepest downhill neighbor. A diagonal travels √2 times as far as a side step. Exact ties go clockwise from north. A cell with no lower neighbor stops, including on a flat or in a pit. Counts measure contributing area. They cannot tell you a river's flow rate.
 
-The lesson runs locally and writes no attempt history to disk. It does not verify real station coordinates or predict floods.
+All terrains are synthetic. Lesson progress stays in the current page. Choosing **Save response** downloads a file that includes the learner's explanation and hint use. Keep personal information out of saved files. Watershed Lens does not verify real station coordinates or predict floods.
 
 ## Develop and verify
 

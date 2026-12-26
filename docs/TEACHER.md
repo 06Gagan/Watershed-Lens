@@ -2,6 +2,18 @@
 
 **Answer key included.** Give learners the [walkthrough](../README.md) and the extracted lesson. Keep this page separate until they have made their predictions.
 
+## Assign a terrain exercise
+
+Ask learners to open **Cases** and select the assigned ID before looking at the corresponding lab. Reserve WL3 for a map they have not seen. Ask for a route and the reason it terminates or branches. After **Check response**, have them choose **Save response** before retrying. Review the JSON in **Cases → Instructor tools → Replay a response**. Analyze case files use a different format.
+
+| ID | Key | Evidence to look for |
+| --- | --- | --- |
+| WL1 | Cannot reach E4 | A4 → B4 → C4. C4 and D4 are level at 1. Strict downhill routing stops at C4. |
+| WL2 | Might reach E2 | B1 → B2 can continue through C2 to E2 or through B3 to E4. Both first steps out of B2 have slope 1. |
+| WL3 | Must reach C2 | A2 → B1 → C2 and A2 → B3 → C2. The two equal diagonal slopes lead to the same gauge. |
+
+Score the explanation separately from the prediction. A correct choice with only one branch traced is incomplete for WL2 and WL3. The hint flag records in-app help on that attempt. Reloading clears the page history and saved files are editable.
+
 ## Run a short lab
 
 The goal is to defend a gauge choice with a route. Open `index.html` locally. Begin in **Learn** with **Arrows** selected. Ask learners to point at the next square before naming a bridge. A grid address reads row first, then column.

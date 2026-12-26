@@ -7,6 +7,158 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+const {priorityFlood}=context.TerrainGrid;
+test('Priority-Flood uses the lowest spill and leaves edges, originals and protected sinks intact',()=>{
+  const z=new Int16Array([9,9,9,9,9, 9,2,3,7,5, 9,8,4,5,9, 9,9,9,9,9]);
+  const mask=new Uint8Array(z.length).fill(1);
+  const original=z.slice(),f=priorityFlood(5,4,z,mask,10);
+  assert.deepEqual(z,original);
+  assert.deepEqual([...f.filled],[9,9,9,9,9, 9,5,5,7,5, 9,8,5,5,9, 9,9,9,9,9]);
+  assert.deepEqual([f.changed,f.area,f.volume,f.maxDepth],[3,300,600,3]);
+  assert.equal(priorityFlood(5,4,f.filled,mask,10).changed,0);
+  assert.equal(priorityFlood(5,4,z,mask,10,6).changed,0);
+});
+
+test('NoData is a barrier and isolated pixels have unknown fill depth',()=>{
+  const z=new Float32Array(25).fill(7),mask=new Uint8Array(25).fill(1);
+  z[12]=-1.25;mask[11]=0;z[11]=-9999;
+  const f=priorityFlood(5,5,z,mask,2);
+  assert.equal(f.depth[12],8.25);
+  assert.ok(Number.isNaN(f.depth[11]));
+  assert.equal(f.filled[11],-9999);
+  assert.throws(()=>priorityFlood(5,5,z,mask,2,11),/valid protected/);
+  mask.fill(0);mask[12]=1;
+  const isolated=priorityFlood(5,5,z,mask,2);
+  assert.equal(isolated.unreached,1);
+  assert.ok(Number.isNaN(isolated.depth[12]));
+  assert.equal(isolated.filled[12],-1.25);
+  assert.equal(priorityFlood(5,5,z,mask,2,12).depth[12],0);
+});
+
+test('small terrains match independent minimum spill paths by repeated relaxation',()=>{
+  for(let seed=1;seed<=40;seed++){
+    const w=6,h=5,mask=new Uint8Array(w*h).fill(1);
+    const z=Float32Array.from(mask,(_,i)=>((i*i+seed*17*i+seed)%37-19)/4);
+    const edge=i=>i<w||i>=w*(h-1)||i%w===0||i%w===w-1;
+    const spill=Array.from(z,(v,i)=>edge(i)?v:Infinity);
+    for(let pass=0;pass<z.length;pass++){
+      for(let i=0;i<z.length;i++)if(!edge(i)){
+        const low=Math.min(...[-7,-6,-5,-1,1,5,6,7].map(d=>spill[i+d]));
+        spill[i]=Math.max(z[i],low);
+      }
+    }
+    const f=priorityFlood(w,h,z,mask,2);
+    assert.deepEqual([...f.filled],spill);
+    assert.ok(f.depth.every(d=>d>=0));
+    assert.equal(priorityFlood(w,h,f.filled,mask,2).volume,0);
+  }
+});
+
+test('typed D8 matches the teaching engine on every integer reference terrain',()=>{
+  for(const {heights} of cases){
+    const expected=route(heights),flow=accumulate(expected),n=expected.length;
+    const r=context.TerrainGrid.route(heights[0].length,heights.length,new Int16Array(heights.flat()),new Uint8Array(n).fill(1));
+    assert.deepEqual([...r.next],Array.from(expected,c=>c.receiver?.index??-1));
+    assert.deepEqual([...r.counts],[...flow.counts]);
+    assert.equal(r.bytes,n*17);
+  }
+});
+
+test('raw Float32 slopes, holes and shallows preserve strict descent and terminal mass',()=>{
+  const run=context.TerrainGrid.route;
+  const data=new Float32Array([0.5,0.25,0.20,0.01,-9999,-1]);
+  const valid=new Uint8Array([1,1,1,1,0,1]);
+  const r=run(3,2,data,valid);
+  assert.deepEqual([...r.next],[3,5,5,-1,-2,-1]);
+  assert.deepEqual([...r.counts],[1,1,1,2,0,3]);
+  assert.equal(r.stops,2);
+  assert.equal(r.peak,5);
+  assert.equal(r.bytes,19*data.length);
+  assert.equal(run(2,1,new Float32Array([1.000001,1]),valid.slice(0,2)).next[0],1);
+  assert.throws(()=>run(2,3,data,valid.slice(1)),/dimensions/);
+});
+
+test('flat routing follows exit ranks, respects divides and leaves closed flats alone',()=>{
+  const run=(z,w=z.length,mask=z.map(()=>1))=>context.TerrainGrid.route(w,z.length/w,
+    new Float32Array(z),new Uint8Array(mask),true);
+  const r=run([5,5,5,5,4]);
+  assert.deepEqual([...r.steps],[3,2,1,0,-1]);
+  assert.deepEqual([...r.next],[1,2,3,4,-1]);
+  assert.deepEqual([...r.counts],[1,2,3,4,5]);
+  assert.equal(r.bytes,27*5);
+  assert.deepEqual([...run([1,5,5,5,1]).next],[-1,0,3,4,-1]);
+  const z=Array(25).fill(5).fill(4,20);
+  assert.equal(run(z,5).next[7],13); // Southeast first in clockwise order.
+  z[4]=9;
+  assert.equal(run(z,5).next[7],11); // Southwest is farther from the high bank.
+  const closed=run(Array(9).fill(5),3);
+  assert.equal(closed.closed,9);
+  assert.equal(closed.stops,9);
+  assert.deepEqual([...run([5,5,5,5,4],5,[1,1,0,1,1]).next],[-1,-1,-2,4,-1]);
+});
+
+test('flat arcs decrease rank and forward traces reproduce areas and upstream warnings',()=>{
+  let seed=42;
+  const random=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  for(let trial=0;trial<50;trial++){
+    const z=Float32Array.from({length:81},()=>random()%4);
+    const valid=Uint8Array.from(z,()=>Number(random()%13!==0));
+    const r=context.TerrainGrid.route(9,9,z,valid,true);
+    const counts=new Uint32Array(81),flags=new Uint8Array(81);
+    for(let i=0;i<81;i++)if(valid[i]){
+      const x=i%9,y=Math.floor(i/9);
+      let flag=x===0||x===8||y===0||y===8?1:0;
+      if(valid.some((v,k)=>!v&&Math.abs(k%9-x)<=1&&Math.abs(Math.floor(k/9)-y)<=1))flag|=2;
+      let hops=0;
+      for(let j=i;j>=0;j=r.next[j]){
+        assert.ok(valid[j]&&++hops<=81);
+        counts[j]++;flags[j]|=flag;
+        const k=r.next[j];
+        if(k>=0)assert.ok(z[k]<z[j]||(z[k]===z[j]&&r.steps[j]>0&&r.steps[k]===r.steps[j]-1));
+      }
+    }
+    assert.deepEqual([...r.counts],[...counts]);
+    assert.deepEqual([...r.boundary],[...flags]);
+  }
+});
+
+const rasterHeader={width:256,height:256,bands:1,orientation:1,compression:1,bits:32,format:3,photo:1,
+  rotated:false,extra:false,unit:'m',scaled:false,noData:'-9999\0',
+  keys:{GTModelTypeGeoKey:1,GTRasterTypeGeoKey:1,ProjectedCSTypeGeoKey:32610,ProjLinearUnitsGeoKey:9001},
+  tie:[0,0,0,562400,4764780,0],scale:[80,80,0]};
+test('pixel centers match GDAL and round-trip with half-open outer edges',()=>{
+  const {validate,center,locate}=context.TerrainGrid;
+  const g=validate(rasterHeader);
+  assert.deepEqual({...center(g,0,0)},{x:562440,y:4764740});
+  assert.deepEqual({...center(g,255,255)},{x:582840,y:4744340});
+  assert.deepEqual({...locate(g,g.west,g.north)},{row:0,col:0});
+  assert.throws(()=>locate(g,g.east,g.north),/outside/);
+  assert.throws(()=>locate(g,g.west,g.south),/outside/);
+  for(let i=0;i<65536;i++){
+    const {x,y}=center(g,i>>8,i%256),p=locate(g,x,y);
+    assert.equal(p.row*256+p.col,i);
+  }
+  assert.equal(validate({...rasterHeader,tie:[1,1,0,562480,4764700,0]}).north,g.north);
+});
+test('NoData is separate from zero, negative elevations and valid minima',()=>{
+  const {validate,inspect}=context.TerrainGrid;
+  const g=validate({...rasterHeader,width:3,height:1});
+  const result=inspect(g,new Float32Array([0,-9999,-20]));
+  assert.deepEqual([...result.valid],[1,0,1]);
+  assert.deepEqual([result.min,result.max,result.count],[-20,0,2]);
+  assert.throws(()=>inspect(g,new Float32Array(3).fill(-9999)),/only NoData/);
+  assert.throws(()=>inspect(g,new Float32Array([NaN,0,1])),/Non-finite/);
+  assert.equal(inspect({...g,noData:NaN},new Float32Array([NaN,0,1])).count,2);
+});
+test('unsupported raster geometries, units and encodings are rejected',()=>{
+  for(const patch of [{width:1025},{bands:2},{compression:8},{extra:true},{unit:'ft'},{unit:undefined},
+    {rotated:true},{scaled:true},{orientation:4},{scale:[80,40,0]},{scale:[80,-80,0]},{noData:'invalid'}])
+    assert.throws(()=>context.TerrainGrid.validate({...rasterHeader,...patch}));
+  for(const key of [{GTModelTypeGeoKey:2},{ProjectedCSTypeGeoKey:4326},{ProjLinearUnitsGeoKey:9002},
+    {VerticalUnitsGeoKey:9002},{GTRasterTypeGeoKey:2}])
+    assert.throws(()=>context.TerrainGrid.validate({...rasterHeader,keys:{...rasterHeader.keys,...key}}));
+});
+
 test('teaching keys and response validation stay tied to fixed seeds',()=>{
   const {seeds,key,read}=context.Teaching;
   assert.deepEqual(JSON.parse(JSON.stringify(seeds.map(key))),[

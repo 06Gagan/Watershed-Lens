@@ -8,6 +8,49 @@ Watershed Lens is an offline lesson and investigation tool for reading drainage 
 
 **First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Evidence by stage](docs/A11.md).
 
+## Inspect published river station records
+
+Open **Stations** and choose the extracted `stations_ghi.txt` from Gopi Goteti's [GHI v2301 archive](https://zenodo.org/records/7563600) (2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The table is not bundled. After obtaining the file, you can work offline. Search for Neeleswaram or Watrak Dam. Compare the CWC point with the landmark and the separate GHI and MERIT locations. The two distances both start at the reported CWC point. They measure different displacements.
+
+The reader expects UTF-8, pipes and the 45 [published field names](https://zenodo.org/api/records/7563600/files/Readme.txt/content). It accepts up to 1 MiB and 645 unique rows, including smaller extracts. It keeps original strings, displays units and maps empty numeric fields to unknown. Area discrepancies are signed fractions. A recorded zero remains zero. Inspect the source fields and line number before interpreting a surprising value. The app checks format and selected values without authenticating the file.
+
+The complete table contains 645 stations. The screening view combines 213 G1 and 259 G2 records. The remaining 173 G3 records are available under **All groups**. Lens adds a search and group view to the published values. No new coordinates, watershed boundaries or drainage areas are calculated here. See the [GHI methods paper](https://doi.org/10.5194/essd-15-4389-2023) for the authors' procedure.
+
+### Compare Neeleswaram and Watrak Dam
+
+Select **Compare Neeleswaram and Watrak Dam** after importing a table containing `wfrs_neele` and `saba_watra`. Both charts use the same scale within each view. Each circle marks that station's CWC coordinates. Switch from **Landmark and GHI** to **GHI and MERIT** to inspect the two network locations. The scale adjusts for the selected points. Dashed segments connect published coordinates. They do not show a channel, a catchment boundary or a physical move.
+
+At Neeleswaram, the town landmark is west of CWC while the GHI point is southeast. At Watrak Dam, both points lie west, but at different latitudes. Compare the plotted offsets with the published distances in [Goteti's GHI v2301 table](https://zenodo.org/records/7563600) and [figures 5–6](https://essd.copernicus.org/articles/15/4389/2023/essd-15-4389-2023.html). These fields alone cannot establish the correct gauge location.
+
+Lens estimates local offsets in kilometres using a spherical radius of 6,371 km. North is radius times the latitude difference in radians. East is radius times the longitude difference in radians times the cosine of CWC latitude. The plotted offsets use rounded decimal coordinates. The distance labels retain the published values. Area bars start at zero with a common maximum. Lens computes the signed difference as GHI area minus CWC area and divides by CWC area for the relative change. Missing inputs remain unknown, as does a percentage with zero baseline. Expand **Source fields and calculation** to check the inputs.
+
+### Screen stations for review
+
+Choose **Stations → Records → Screening subset · G1 + G2**. Lens flags a station if the published relocation (`ghi_reloc`) exceeds the distance limit **or** the absolute published area discrepancy (`discGC`) exceeds the percentage limit divided by 100. Equality does not trigger a flag. A blank input puts the row under **Incomplete** for separate inspection. G3 stays outside this exercise. Neither the landmark distance nor a percentage recomputed from rounded areas enters the test.
+
+These are experimental workload settings, independent of GHI quality groups. Compare the counts on the full [GHI v2301 table](https://zenodo.org/records/7563600) before choosing how many records to inspect.
+
+| Limits | Distance only | Area only | Both | Unflagged | Flagged |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.5 km, 10% | 48 | 87 | 11 | 326 | 146 |
+| 1 km, 5% | 14 | 175 | 7 | 276 | 196 |
+| 1 km, 10% | 18 | 95 | 3 | 356 | 116 |
+| 2 km, 10% | 5 | 97 | 1 | 369 | 103 |
+
+At 1 km and 10%, compare Watrak Dam (distance), Altuma (area), Rui (both) and Neeleswaram (neither). The counts cover the entire eligible table. Search narrows the selected list. A flag calls for inspection and does not establish an error. Check some unflagged records too.
+
+Open **Reviewer notes** to record reasoning and the next evidence needed. Typing starts an unresolved review. Mark it reviewed when finished. These statuses are independent of the automatic flags. Changing thresholds leaves existing notes intact. Editing a review saves the current limits with it.
+
+Use **Review files → Export reviews CSV** before reloading. The page holds notes in memory only. Import the exported UTF-8 CSV after loading the same station table. Lens checks IDs, groups, relocation and discrepancy, and rejects conflicting reviews without changing existing notes. The file includes free text, so omit personal details. Quoted notes may include commas and newlines. A protective apostrophe on certain leading characters is removed on reimport.
+
+To run the full table audit, set the `GHI_TABLE` environment variable to the extracted file path and run `npm run verify`. Without it, verification uses synthetic rows for the station checks.
+
+### Run a blind station review
+
+Open **Stations → Blind station review** on a fresh page before loading the regular station list. Choose the original GHI table inside the dialog. Each person checks eight practice notes against published coordinates and landmark distances. Lens adds a direction plot when both coordinates are available. The table view presents the same numbers. Corrections and screening flags appear after all eight decisions are locked.
+
+See the [facilitator protocol](docs/STATION-PILOT.md) for the two review orders, timing rules and interpretation. This exercise tests evidence reading. It cannot validate river gauge locations or establish analyst productivity on its own.
+
 ## Try the lesson
 
 1. Extract the entire offline ZIP or clone the repository. Keep `index.html` beside the `assets` folder containing `d8.js`.
@@ -220,7 +263,7 @@ The sequence of processed cells is a **topological order**. Every cell comes bef
 
 Twin Valleys (5×5) and Junction (4×4) are synthetic height grids. Under the [D8 rules](docs/A02.md), each equal-area square sends its contribution to the steepest downhill neighbor. A diagonal travels √2 times as far as a side step. Exact ties go clockwise from north. A cell with no lower neighbor stops, including on a flat or in a pit. Counts measure contributing area. They cannot tell you a river's flow rate.
 
-All terrains are synthetic. Lesson progress stays in the current page. Choosing **Save response** downloads a file that includes the learner's explanation and hint use. Keep personal information out of saved files. Watershed Lens does not verify real station coordinates or predict floods.
+The terrain exercises use synthetic grids. **Stations** reads published metadata separately. Lesson progress stays in the current page. Choosing **Save response** downloads a file that includes the learner's explanation and hint use. Keep personal information out of saved files. Watershed Lens does not verify real station coordinates or predict floods.
 
 ## Develop and verify
 

@@ -1,5 +1,5 @@
-Watershed Lens v0.2.0
-Offline lesson and investigation
+Watershed Lens v0.3.0
+Offline lesson, terrain experiments and teaching cases
 
 Extract the entire ZIP. Open index.html in your browser and keep the assets
 folder beside it. The lesson needs no account, installation or internet.
@@ -12,9 +12,17 @@ evidence to test whether a known tributary passes the gauge. In Analyze,
 open Save or replay a case to export JSON, a CSV or a printable report.
 Case files include your notes and references. Keep private details out.
 
+Open Terrain lab > Elevation sensitivity. Lower C4 by one unit in Twin
+Valleys. Trace A4 and compare where it stops before and after the edit.
+Select All trials to see how often each source changes its final stop.
+
+Open Cases to try WL1, WL2 or WL3. Use Save response after checking
+your prediction. The file includes your written explanation and hint use.
+Review it in Cases > Instructor tools, separate from Analyze case files.
+
 Use Compare to check any two watersheds. Flow queue shows how
 contributing cells are counted. Junction gives you a different map to try.
 If the map is blank, check that assets/d8.js was extracted with index.html.
 
-Both maps are synthetic. Counts describe land area, not measured river flow.
+All maps are synthetic. Counts describe land area, not measured river flow.
 This lesson cannot validate a real gauge location or predict flooding.

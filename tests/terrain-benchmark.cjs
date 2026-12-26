@@ -1,0 +1,87 @@
+// Real 256² grid plus repeated samples for load tests only. No timing gates.
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {execFileSync}=require('node:child_process');
+const {pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict');
+const {Worker}=require('node:worker_threads');
+
+function memoryRun(size,mode){
+  const context={};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'),'utf8'),context);
+  const values=new Float32Array(size*size),valid=new Uint8Array(size*size).fill(1);
+  const bytes=fs.readFileSync(0);
+  const sample=new Float32Array(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));
+  assert.equal(sample.length,65536);
+  for(let i=0;i<values.length;i++)values[i]=sample[i%256+256*(Math.floor(i/size)%256)];
+  const rss=()=>process.resourceUsage().maxRSS/1024;
+  if(mode==='objects'){
+    const heights=Array.from({length:size},(_,i)=>Array.from(values.subarray(i*size,(i+1)*size),Math.round));
+    const start=performance.now();
+    const cells=context.D8.route(heights),flow=context.D8.accumulate(cells);
+    const result={ms:performance.now()-start,peakMiB:rss()};
+    // The reference accepts integers only. Compare both engines on identical rounded values.
+    const rounded=values.map(Math.round),typedStart=performance.now();
+    const typed=context.TerrainGrid.route(size,size,rounded,valid);
+    result.typedMs=performance.now()-typedStart;
+    cells.forEach((cell,i)=>{
+      assert.equal(typed.next[i],cell.receiver?.index??-1);
+      assert.equal(typed.counts[i],flow.counts[i]);
+    });
+    console.log(JSON.stringify(result));
+    return;
+  }
+  const source='const route='+context.TerrainGrid.route.toString()+
+    ';const {parentPort}=require("node:worker_threads");parentPort.once("message",g=>{'+
+    'const r=route(g.size,g.size,g.v,g.mask);parentPort.postMessage(r,[r.next.buffer,r.counts.buffer])})';
+  const worker=new Worker(source,{eval:true});
+  const v=values.slice(),mask=valid.slice();
+  worker.once('message',r=>{
+    assert.equal(r.cells,values.length);
+    console.log(JSON.stringify({peakMiB:rss(),workerMiB:r.bytes/1048576}));
+  });
+  worker.postMessage({size,v,mask},[v.buffer,mask.buffer]);
+}
+
+async function benchmark(){
+  const {chromium}=require('playwright');
+  const browser=await chromium.launch();
+  try{
+    const page=await browser.newPage({offline:true});
+    await page.goto(pathToFileURL(require.resolve('../index.html')).href);
+    await page.click('#openElevation');
+    await page.waitForSelector('#demInfo:visible');
+    const sample=await page.evaluate(()=>Array.from(dem.values));
+    const input=Buffer.from(new Float32Array(sample).buffer);
+    const child=(size,mode)=>JSON.parse(execFileSync(process.execPath,[__filename,String(size),mode],{input}));
+    console.log('Chromium',browser.version(),'Node',process.version);
+    console.log('Rounded 256² object reference, every receiver and count checked',child(256,'objects'));
+    for(const size of [256,512,1024]){
+      const stats=await page.evaluate(async size=>{
+        const g={width:size,height:size,count:size*size,values:new Float32Array(size*size),valid:new Uint8Array(size*size).fill(1)};
+        for(let i=0;i<g.values.length;i++)g.values[i]=dem.values[i%256+256*(Math.floor(i/size)%256)];
+        const elapsed=[],compute=[];
+        for(let i=0;i<5;i++){
+          const start=performance.now(),w=launchRouting(g);
+          const result=await new Promise((resolve,reject)=>{w.onmessage=e=>resolve(e.data);w.onerror=reject});
+          elapsed.push(performance.now()-start);compute.push(result.elapsed);
+          w.terminate();
+          if(result.cells!==size*size)throw Error('Incomplete benchmark');
+        }
+        const original=dem;
+        dem=g;startRouting();
+        const old=activeRoute,late=old.onmessage;
+        const t=performance.now();cancelRouting();
+        const cancelMs=performance.now()-t;
+        dem=original;
+        late({data:{cells:0}});
+        if(activeRoute||demFlow||!el('demRunStatus').textContent.includes('canceled'))throw Error('Cancellation failed');
+        const median=a=>a.sort((x,y)=>x-y)[2];
+        return {elapsedMs:median(elapsed),computeMs:median(compute),cancelMs};
+      },size);
+      console.log(size,{...stats,...child(size,'typed')});
+    }
+  }finally{await browser.close()}
+}
+if(process.argv[2])memoryRun(Number(process.argv[2]),process.argv[3]);
+else benchmark().catch(e=>{console.error(e);process.exitCode=1});

@@ -42,7 +42,10 @@ function verify(tmp) {
   const entry = path.join(lesson, 'index.html');
   fs.copyFileSync(path.join(root, 'index.html'), entry);
   fs.copyFileSync(bundle, path.join(lesson, 'assets/d8.js'));
-  run('Offline two-file lesson', 'tests/a09-browser.cjs', entry);
+  const terrain=path.join(root,'assets/terrain.js');
+  if(normalized(terrain)!==require('../scripts/terrain.cjs')())throw new Error('Rebuild assets/terrain.js with npm run build.');
+  fs.copyFileSync(terrain,path.join(lesson,'assets/terrain.js'));
+  run('Offline lesson', 'tests/a09-browser.cjs', entry);
   run('Investigation and candidate tables', 'tests/workflow.cjs', entry);
   console.log('\nPASS Watershed Lens verification');
 }

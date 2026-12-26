@@ -10,7 +10,7 @@ const app=path.join(folder,'Participant');
 const key=path.join(folder,'Facilitator');
 fs.mkdirSync(path.join(app,'assets'),{recursive:true});
 fs.mkdirSync(key);
-for(const name of ['index.html','assets/d8.js'])
+for(const name of ['index.html','assets/d8.js','assets/terrain.js'])
   fs.copyFileSync(path.join(root,name),path.join(app,name));
 fs.copyFileSync(path.join(root,'docs/review/START.txt'),path.join(app,'START.txt'));
 for(const name of ['review-a.csv','review-b.csv'])

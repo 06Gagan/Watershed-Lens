@@ -263,6 +263,79 @@ main[hidden],#traceBox[hidden]{display:none}
 #teachForm p,#teachStatus{font-size:15px}
 #teaching h2{font:normal 28px/1.15 Georgia,serif}
 #teachStatus:empty{display:none}
+#stations{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4%}
+#stations section{min-width:0;overflow-wrap:anywhere}
+#stations :is(input,select){display:block;width:100%;padding:9px;margin:5px 0 12px;font:inherit;color:inherit;background:white;border:1px solid #77958b;border-radius:9px}
+#stations :is(p,label,table){font-size:15px}
+#stations h2{font:normal 30px/1.2 Georgia,serif;margin:8px 0}
+#stations table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+#stations :is(th,td){padding:6px;border-bottom:1px solid #cad8cf}
+#stations th{width:45%}
+#stations a{color:#115850}
+#stationSummary,#stationIntro{background:#e1eee7;padding:14px;border-radius:12px}
+#stations.comparing>section:not(#stationPair){display:none}
+#stationPair{grid-column:1/-1;padding-top:0}
+#stationPair h1{font-size:clamp(30px,4vw,44px);margin:10px 0}
+#stationPair p{margin:7px 0}
+#stationPair button,#compareStations{padding:8px 12px;font-size:15px}
+#pairCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0}
+#pairCards article{background:white;border:1px solid #c4d6cc;border-radius:16px;padding:16px;min-width:0}
+#pairCards svg{background:#f0f5f0;border-radius:10px;margin:10px 0}
+#pairCards .stationMetrics{display:flex;gap:12px;margin:12px 0}
+.stationMetrics span{flex:1;font-size:14px}
+.stationMetrics strong{display:block;font-size:21px}
+.areaLine{display:grid;grid-template-columns:55px 1fr 95px;gap:6px;align-items:center;font-size:14px}
+.areaLine span:last-child{text-align:right}
+.areaLine i{height:9px;border-radius:4px;background:#536e70}
+.areaLine:nth-child(2) i{background:#006d63}
+.areaLine:nth-child(3) i{background:#725297}
+#pairCards .areaDelta{background:#e2f1eb;padding:10px;border-radius:8px;margin-top:12px}
+#pairCards summary{font-size:15px}
+@media(max-width:760px){#pairCards{grid-template-columns:minmax(0,1fr)}#pairCards article{padding:10px}}
+#stationStatus:not(:empty){padding:10px;border-left:4px solid #a44912;background:#fff4da}
+#screenTools,#stationReview{background:#fff;border:1px solid #c4d6cc;border-radius:14px;padding:14px;margin:12px 0}
+#stationControls>label{display:block}
+#stations.screening #stationHeading{font-size:32px;margin:6px 0}
+#stations.screening #openPilot+p,#stations.screening #stationSummary{display:none}
+#stations.screening #compareStations{margin-bottom:10px}
+#stations.screening #stationFile{padding:4px;font-size:14px}
+#stations .limits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#stations .limits select{margin-bottom:0}
+#screenTools p,#stationReview p{margin:7px 0}
+#workload{display:block;font:normal 24px Georgia,serif;margin-top:12px}
+#flagCounts{display:flex;gap:5px;flex-wrap:wrap}
+#flagCounts button,#stations #exportReviews{font-size:14px;padding:7px;margin:0}
+#flagCounts b{display:block;font-size:18px}
+#flagCounts #bucket-distance{border-top:4px solid #b3581c}
+#flagCounts #bucket-area{border-top:4px solid #17655b}
+#flagCounts #bucket-both{border-top:4px solid #714d87}
+#flagCounts #bucket-neither{border-top:4px solid #dce5dc}
+#screenBar{height:10px;display:flex;border-radius:6px;overflow:hidden;margin:10px 0}
+#screenBar span{background:#b3581c}
+#screenBar span:nth-child(2){background:#17655b}
+#screenBar span:nth-child(3){background:#714d87}
+#screenBar span:nth-child(4){background:#dce5dc}
+#screenBar span:nth-child(5){background:#878787}
+#stationReview textarea{display:block;resize:vertical;width:100%;padding:8px;margin:4px 0 8px;font:inherit;border-radius:8px;border:1px solid #77958b}
+#stationReview details,#screenTools details{margin-top:10px}
+#stationReview strong{font-size:20px}
+#stations button:disabled{opacity:.6;cursor:default}
+@media(max-width:760px){#stations section{margin-bottom:14px}}
+#pilot{width:min(880px,96vw);max-height:95vh;overflow:auto;border:1px solid #91ad9f;border-radius:18px;padding:clamp(12px,3vw,28px);color:inherit;background:#fafaf5}
+#pilot::backdrop{background:#18342ffa}
+#pilot h2{font:normal 30px Georgia,serif;margin:10px 0}
+#pilot :is(p,label,table,select,textarea,button,input){font-size:15px}
+#pilot :is(select,textarea,input){display:block;width:100%;font-family:inherit;margin:4px 0 10px;padding:8px;border-radius:8px;border:1px solid #77958b;color:inherit;background:white}
+#pilot table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left}
+#pilot :is(th,td){padding:6px;border-bottom:1px solid #cbd6cd;overflow-wrap:anywhere}
+#pilot :is(p,summary){overflow-wrap:anywhere}
+#pilotTask:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#pilotTask>*{min-width:0}
+#pilotClaim{background:#e3f0e8;padding:12px;border-radius:10px}
+#pilotPlot svg{border-radius:10px;background:#e3f0e8}
+#pilotExit{float:right;font-size:14px;padding:6px 10px}
+#pilotMetrics th:first-child{width:50%}
+@media(max-width:680px){#pilotTask:not([hidden]){display:block}#pilotPlot svg{max-width:260px;margin:auto}}
 </style>
 <header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
 <dialog id="revealDialog" aria-labelledby="revealTitle">
@@ -542,6 +615,128 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 </div>
 </section>
 </main>
+<main id="stations" hidden>
+<section>
+<small>INDIA · GHI V2301</small>
+<h1 id="stationHeading" tabindex="-1">River stations</h1>
+<button id="openPilot">Blind station review</button>
+<p>Extract <b>stations_ghi.txt</b> from ghi_v2301.zip. Choose the text file below. It stays in this page until you clear it or reload.</p>
+<label>Local station table<input type="file" id="stationFile" accept=".txt,text/plain"></label>
+<p id="stationStatus" role="status"></p>
+<div id="stationControls" hidden>
+<p id="stationSummary"></p>
+<button id="compareStations" class="primary">Compare Neeleswaram and Watrak Dam</button>
+<p id="pairMissing" hidden>Comparison needs both wfrs_neele and saba_watra in the table.</p>
+<label>Records<select id="stationScope"><option value="all">All groups</option><option value="screen">Screening subset · G1 + G2</option></select></label>
+<div id="screenTools" hidden>
+<small>REVIEW THRESHOLDS</small>
+<div class="limits">
+<label>Relocation over<select id="limitKm"><option value="0.5">0.5 km</option><option value="1" selected>1 km</option><option value="2">2 km</option></select></label>
+<label>Area change over<select id="limitPct"><option value="5">5%</option><option value="10" selected>10%</option><option value="20">20%</option></select></label>
+</div>
+<strong id="workload" role="status"></strong>
+<div id="screenBar" aria-hidden="true"></div>
+<div id="flagCounts" role="group" aria-label="Filter by screening result"></div>
+<p>Counts cover all G1 and G2 rows before search. A flag suggests review. It does not prove an error.</p>
+<details><summary>How are flags assigned?</summary>
+<p>Use GHI relocation (ghi_reloc) and the magnitude of the published area difference (discGC). Either can trigger review. Equality stays below the trigger. A missing value leaves the classification incomplete.</p></details>
+<details id="reviewFiles"><summary id="reviewCount">Review files</summary>
+<p>Notes stay on this page. Export before reloading. Keep personal information out.</p>
+<button id="exportReviews">Export reviews CSV</button>
+<label>Import reviews CSV<input id="importReviews" type="file" accept=".csv,text/csv"></label>
+<p role="status" id="reviewMessage"></p></details>
+</div>
+<label>Find a station, river, state or ID<input type="search" id="stationQuery" placeholder="Try Neeleswaram"></label>
+<p id="stationMatches" role="status"></p>
+<label>Station<select id="stationPick"></select></label>
+<button id="clearStations">Clear table</button>
+</div>
+<p id="stationCredit"></p>
+<p>Lens groups the supplied rows and adds unit labels. It does not verify the file’s origin or recalculate station locations.</p>
+</section>
+<section>
+<div id="stationIntro">
+<h2>One station, several locations</h2>
+<p>The Central Water Commission (CWC) reports a station location. A nearby landmark can help identify the site. GHI and MERIT provide separate relocated points.</p>
+<p>Try finding Neeleswaram. Compare the distance to the landmark with the distance to the GHI point. Both start at the reported CWC location.</p>
+</div>
+<div id="stationRecord" hidden>
+<small id="stationId"></small>
+<h2 id="stationName"></h2>
+<p id="stationContext"></p>
+<div id="stationReview" hidden>
+<strong id="reviewFlag"></strong>
+<p id="reviewReasons"></p>
+<details id="reviewEditor"><summary>Reviewer notes</summary>
+<label>Decision<select id="reviewDecision"><option value="">Not reviewed</option><option value="unresolved">Unresolved</option><option value="reviewed">Reviewed</option></select></label>
+<label>Reasoning<textarea id="reviewReason" rows="2" maxlength="1000"></textarea></label>
+<label>Next evidence to request<textarea id="reviewNext" rows="2" maxlength="1000"></textarea></label>
+<p id="reviewSaved" role="status"></p>
+</details>
+</div>
+<table aria-label="Published station values"><tbody id="stationFacts"></tbody></table>
+<p>Coordinates are latitude then longitude. Distances start at CWC. Unknown means the field was blank. Screening uses the source groups G1 and G2 only.</p>
+<details id="sourceFields"><summary>Inspect all 45 source fields</summary>
+<table aria-label="Original source fields"><tbody id="stationRaw"></tbody></table></details>
+</div>
+</section>
+<section id="stationPair" hidden>
+<button id="backStations">← Station list</button>
+<h1 tabindex="-1" id="pairHeading">How do the station locations differ?</h1>
+<p>Each plot starts at its reported CWC point. North is up and east is right. Dashed lines show coordinate offsets, not river paths or physical gauge moves.</p>
+<div role="group" aria-label="Locations to compare">
+<button id="plotLandmark" aria-pressed="true">Landmark and GHI</button>
+<button id="plotModels" aria-pressed="false">GHI and MERIT</button>
+</div>
+<p id="plotLegend" role="status"></p>
+<div id="pairCards"></div>
+<p>Lens plots approximate local offsets from CWC decimal coordinates on a shared scale. The two published distances use the original CWC reference. Rounded coordinates can give slightly different distances.</p>
+<p id="pairSource"></p>
+</section>
+</main>
+<dialog id="pilot" aria-labelledby="pilotTitle">
+<button id="pilotExit">Exit review</button>
+<small>STATION REVIEW · GHI V2301</small>
+<h2 id="pilotTitle" tabindex="-1">Blind station review</h2>
+<div id="pilotSetup">
+<p>Check eight fictional field notes against real CWC and landmark data. Four use a plain table. Four add a Lens plot. Some evidence is intentionally withheld. Published corrections and flags stay hidden until the end.</p>
+<p>First check whether the direction and distance in the note both fit. Next choose whether to request an independent station check. These are separate judgments. Give a reason without personal details.</p>
+<p>Use a fresh page before inspecting any station. Assign A to the first reviewer and B to the next. Each decision locks when you continue. Time includes reading and typing, so finish without breaks.</p>
+<label>Review order<select id="pilotOrder"><option value="A">A · Table first</option><option value="B">B · Lens first</option></select></label>
+<label>Local GHI v2301 file<input type="file" id="pilotFile" accept=".txt,text/plain"></label>
+<p id="pilotReady" role="status"></p>
+<button class="primary" id="pilotStart" disabled>Start timed review</button>
+<details id="pairRuns"><summary>Facilitator · Compare two completed runs</summary>
+<p>Load the same station file above. Select two uninterrupted first runs from different reviewers, one per order. Files are editable, so confirm who ran each session separately.</p>
+<label>Two review JSON files<input id="pilotFiles" type="file" accept=".json" multiple disabled></label>
+<div id="runComparison" role="status"></div>
+</details>
+</div>
+<div id="pilotTask" hidden>
+<div>
+<p id="pilotClaim"></p>
+<div id="pilotPlot"></div>
+<table aria-label="Visible station evidence"><tbody id="pilotEvidence"></tbody></table>
+<p>Latitude then longitude, in degrees. Larger latitude means farther north. Larger longitude means farther east.</p>
+</div>
+<form id="pilotForm">
+<label>Does the evidence support the note?<select id="pilotDecision" required>
+<option value="">Choose a finding</option><option value="supports">Supports both claims</option><option value="conflicts">Contradicts at least one</option><option value="unresolved">Insufficient evidence</option></select></label>
+<label>Confidence in your finding<select id="pilotConfidence" required><option value="">Choose confidence</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+<label>Request an independent station check?<select id="pilotAction" required><option value="">Choose a next step</option><option value="check">Yes, request a check</option><option value="defer">No, defer for now</option><option value="unresolved">Unresolved</option></select></label>
+<label>Why? What evidence would help?<textarea id="pilotReason" rows="3" maxlength="600" required></textarea></label>
+<button id="pilotSubmit" class="primary">Lock and continue</button>
+</form>
+</div>
+<div id="pilotResults" hidden>
+<p id="pilotLabel"></p>
+<table id="pilotMetrics" aria-label="Review results"><thead><tr><th>Measure</th><th>Table</th><th>Lens</th></tr></thead><tbody id="pilotTotals"></tbody></table>
+<p>A confident error is a high-confidence claim of support or contradiction that fails the note check. Unresolved refers to the separate next step. Disagreement compares definite next steps with the 1 km or 10% screen. A flag cannot prove a location wrong.</p>
+<p>One run cannot establish improvement. Compare correct times, errors and unresolved decisions across opposite orders before drawing conclusions.</p>
+<button id="pilotSave">Save review JSON</button>
+<div id="pilotDebrief"></div>
+</div>
+</dialog>
 <main id="teaching" hidden>
 <section>
 <small>FIELD EXERCISES · SYNTHETIC TERRAIN</small>
@@ -1433,6 +1628,11 @@ function clearJunction(){
  drawBranches(false);
 }
 function switchMap(open){
+ if(!el('stations').hidden){
+  el('stations').hidden=true;el('valleys').hidden=false;
+  document.querySelector('footer').hidden=false;
+  pressed('openStations',false);pressed('learn',!analyzing);pressed('analyze',analyzing);
+ }
  if(!el('teaching').hidden){
   el('teaching').hidden=true;el('valleys').hidden=false;
   pressed('openTeaching',false);el('mapName').textContent='Two valleys';
@@ -2073,6 +2273,455 @@ el('loadTeaching').onchange=async e=>{
   el('teachSeed').value=record.id;drawExercise();
   reviewExercise(record,true);el('teachReview').focus();
  }catch{el('teachStatus').textContent='Cannot replay this file. Choose a valid teaching response JSON up to 16 KB.'}
+};
+// Station metadata stays separate from the synthetic terrain and D8 controls.
+const stationButton=document.createElement('button');
+stationButton.id='openStations';stationButton.textContent='Stations';
+el('openTeaching').after(stationButton);
+pressed('openStations',false);
+stationButton.onclick=()=>{
+ switchMap(false);setQueue(false);
+ el('valleys').hidden=true;el('stations').hidden=false;
+ document.querySelector('footer').hidden=true;
+ pressed('openStations',true);pressed('learn',false);pressed('analyze',false);
+ closeComparison();
+ el('stationHeading').focus({preventScroll:true});window.scrollTo(0,0);
+};
+el('stationCredit').textContent=Stations.source.citation;
+for(const [key,title] of [['archive','Archive'],['dictionary','Field definitions'],['license','CC BY 4.0']]){
+ const link=document.createElement('a');
+ link.textContent=title;link.href=Stations.source[key];link.target='_blank';link.rel='noopener';
+ el('stationCredit').append(' · ',link);
+}
+el('pairSource').append(...Array.from(el('stationCredit').childNodes,n=>n.cloneNode(true)));
+let stationTable=null,stationRead=0;
+function closeComparison(){
+ el('stations').classList.remove('comparing');
+ el('stationPair').hidden=true;
+ el('pairCards').replaceChildren();
+}
+function pairRows(){
+ return Stations.comparisonIds.map(id=>stationTable?.rows.find(row=>row.id===id));
+}
+function drawComparison(models){
+ const rows=pairRows();
+ if(!rows.every(Boolean))return;
+ const cards=rows.map(Stations.compare);
+ const other=models?'merit':'landmark',label=models?'MERIT':'Landmark';
+ const points=cards.flatMap(card=>[card.ghi,card[other]]).filter(Boolean);
+ const xs=[0,...points.map(p=>p.east)],ys=[0,...points.map(p=>p.north)];
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.max(...ys),bottom=Math.min(...ys);
+ const scale=Math.min(344/Math.max(.1,right-left),120/Math.max(.1,top-bottom));
+ const x=e=>220+(e-(left+right)/2)*scale,y=n=>91-(n-(top+bottom)/2)*scale;
+ const ox=x(0),oy=y(0);
+ const power=10**Math.floor(Math.log10(110/scale));
+ const km=[5,2,1].find(n=>n*power*scale<=110)*power;
+ pressed('plotLandmark',!models);pressed('plotModels',models);
+ el('plotLegend').replaceChildren();
+ for(const [symbol,title,color] of [['●','CWC reported','#243f52'],['◆','GHI relocated','#006d63'],['■',label,'#a04b15']]){
+  const entry=document.createElement('strong');
+  entry.style.color=color;entry.style.whiteSpace='nowrap';entry.textContent=symbol+' '+title;
+  el('plotLegend').append(entry,' · ');
+ }
+ el('plotLegend').append('Same scale on both plots');
+ const fmt=(v,unit='',signed=false)=>v===null?'Unknown':
+  (signed&&v>0?'+':'')+v.toLocaleString('en-US',{maximumFractionDigits:2})+unit;
+ const size=Math.max(1,...cards.flatMap(({row:{values:v}})=>[v.ghi_area,v.cwc_area,v.merit_area].filter(n=>n!==null)));
+ el('pairCards').replaceChildren(...cards.map(card=>{
+  const {row,ghi,difference,percent}=card,v=row.values,b=card[other];
+  const article=document.createElement('article');
+  const add=(tag,text,parent=article)=>{
+   const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+  };
+  add('small',row.id+' · '+row.group+' · LINE '+row.line);
+  add('h2',row.raw.cwc_site_name||row.id);
+  add('p',(row.raw.cwc_state||'Unknown')+' · '+(row.raw.cwc_river||'Unknown'));
+  const offset=p=>p?fmt(p.east,' km',true)+' east, '+fmt(p.north,' km',true)+' north':'Unknown';
+  const line=(p,color)=>p?'<line x1="'+ox+'" y1="'+oy+'" x2="'+x(p.east)+'" y2="'+y(p.north)+'" stroke="'+color+'" stroke-width="2" stroke-dasharray="5 4"/>':'';
+  const plot=add('div','');
+  const origin=v.cwc_lat!==null&&v.cwc_lon!==null;
+  if(origin){
+   plot.innerHTML='<svg role="img" viewBox="0 0 440 204" aria-label="Lens offsets from CWC. GHI '+offset(ghi)+'. '+label+' '+offset(b)+'">'+
+    '<path d="M12 '+oy+'H428 M'+ox+' 12V170" stroke="#bdcfc9"/>'+
+    line(b,'#a04b15')+line(ghi,'#006d63')+
+    '<circle cx="'+ox+'" cy="'+oy+'" r="7" stroke="white" stroke-width="2" fill="#243f52"/>'+
+    (b?'<rect x="'+(x(b.east)-6)+'" y="'+(y(b.north)-6)+'" width="12" height="12" fill="#a04b15"/>':'')+
+    (ghi?'<path transform="translate('+x(ghi.east)+' '+y(ghi.north)+')" d="M0 -8L8 0L0 8L-8 0Z" fill="#006d63"/>':'')+
+    '<path d="M20 181v6h'+km*scale+'v-6" fill="none" stroke="#244747" stroke-width="2"/>'+
+    '<g font-size="16" fill="#143d3a"><text x="'+(30+km*scale)+'" y="191">'+fmt(km,' km')+'</text><text x="392" y="192">N ↑</text></g></svg>';
+   if(!ghi||!b)add('p','A missing coordinate pair is omitted.');
+  }else add('p','Missing CWC coordinates. No offset plot available.');
+  const direction=(v,neg,pos)=>v===0?'0 km':fmt(Math.abs(v),' km ')+(v<0?neg:pos);
+  add('small','LENS · APPROXIMATE OFFSETS');
+  for(const [title,p] of [['GHI',ghi],[label,b]]){
+   add('p',title+' · '+(p?direction(p.east,'W','E')+', '+direction(p.north,'S','N'):'Unknown'));
+  }
+  add('small','PUBLISHED DISTANCES FROM CWC');
+  const metrics=add('div','');metrics.className='stationMetrics';
+  for(const [name,n] of [['To landmark',v.ghi_lmark_dist],['To GHI point',v.ghi_reloc]]){
+   add('strong',fmt(n,' km'),add('span',name,metrics));
+  }
+  add('small','PUBLISHED CATCHMENT AREAS');
+  const bars=add('div','');
+  for(const [name,n] of [['CWC',v.cwc_area],['GHI',v.ghi_area],['MERIT',v.merit_area]]){
+   const line=add('div','',bars);line.className='areaLine';
+   add('span',name,line);add('i','',line).style.width=(n===null?0:100*n/size)+'%';
+   add('span',fmt(n,' km²'),line);
+  }
+  add('p','Lens · GHI minus CWC  '+fmt(difference,' km²',true)+' ('+fmt(percent,'%',true)+')').className='areaDelta';
+  const detail=add('details','');
+  add('summary','Source fields and calculation',detail);
+  for(const key of ['cwc_site_name','cwc_state','cwc_river','cwc_lat','cwc_lon','ghi_lmark','ghi_lmark_lat','ghi_lmark_lon','ghi_lmark_dist','ghi_lat','ghi_lon','ghi_reloc','merit_lat','merit_lon','cwc_area','ghi_area','merit_area','discGC']){
+   add('p',key+' · '+(row.raw[key].trim()?row.raw[key]+' '+(Stations.units[key]||''):'Unknown'),detail);
+  }
+  add('p','Lens divides the area difference by cwc_area and multiplies by 100. The published discGC fraction is rounded separately.',detail);
+  return article;
+ }));
+}
+el('compareStations').onclick=()=>{
+ el('stations').classList.add('comparing');el('stationPair').hidden=false;
+ drawComparison(false);el('pairHeading').focus({preventScroll:true});window.scrollTo(0,0);
+};
+el('backStations').onclick=()=>{closeComparison();el('compareStations').focus()};
+el('plotLandmark').onclick=()=>drawComparison(false);
+el('plotModels').onclick=()=>drawComparison(true);
+function stationRows(id,entries){
+ el(id).replaceChildren(...entries.map(([name,value])=>{
+  const row=document.createElement('tr'),label=document.createElement('th');
+  label.scope='row';label.textContent=name;row.append(label);
+  row.insertCell().textContent=value;
+  return row;
+ }));
+}
+const reviewLabels={all:'All',flagged:'Flagged',distance:'Distance only',area:'Area only',both:'Both',
+ neither:'Unflagged',missing:'Incomplete',unresolved:'Unresolved',reviewed:'Reviewed'};
+let screening,filterKey='all',reviews=new Map(),reviewRead=0;
+const limits=()=>({km:Number(el('limitKm').value),percent:Number(el('limitPct').value)});
+const screeningMode=()=>el('stationScope').value==='screen';
+for(const [key,label] of Object.entries(reviewLabels)){
+ const button=document.createElement('button');
+ button.id='bucket-'+key;button.append(label,document.createElement('b'));
+ button.onclick=()=>{filterKey=key;listStations()};
+ el('flagCounts').append(button);
+}
+function reviewTotals(){
+ const total=screening.byId.size;
+ const counts={all:total,flagged:screening.flagged,...screening.counts,unresolved:0,reviewed:0};
+ for(const record of reviews.values())counts[record.status]++;
+ for(const [key,n] of Object.entries(counts)){
+  const button=el('bucket-'+key);
+  button.querySelector('b').textContent=n;
+  button.setAttribute('aria-label',reviewLabels[key]+' ('+n+')');
+  button.hidden=key==='missing'&&!n;
+  pressed(button.id,key===filterKey);
+ }
+ el('reviewCount').textContent='Review files · '+reviews.size+' notes';
+ el('exportReviews').disabled=!reviews.size;
+}
+function resetReviews(){
+ el('stations').classList.remove('screening');
+ reviews.clear();reviewRead++;filterKey='all';screening=null;
+ el('limitKm').value='1';el('limitPct').value='10';
+ el('reviewEditor').open=el('reviewFiles').open=false;
+ el('reviewMessage').textContent='';
+ el('screenTools').hidden=true;
+}
+function showReview(row){
+ const active=row&&screeningMode();
+ el('stationReview').hidden=!active;
+ const record=active?reviews.get(row.id):null;
+ el('reviewDecision').value=record?.status||'';
+ el('reviewReason').value=record?.rationale||'';
+ el('reviewNext').value=record?.next||'';
+ el('reviewSaved').textContent=record?'Recorded at '+record.km+' km and '+record.percent+'%. Editing uses the current thresholds.':'Typing saves an unresolved note on this page.';
+ if(!active){
+  el('reviewFlag').textContent=el('reviewReasons').textContent='';
+  return;
+ }
+ const {km,percent}=limits(),{ghi_reloc:d,discGC:a}=row.values;
+ const bucket=screening.byId.get(row.id);
+ el('reviewFlag').textContent=reviewLabels[bucket];
+ const distance=d===null?'unknown':d+' km '+(d>km?'>':'≤')+' '+km+' km';
+ const area=a===null?'unknown':(a>0?'+':'')+Number((100*a).toFixed(8))+'% (magnitude '+(Math.abs(a)>percent/100?'>':'≤')+' '+percent+'%)';
+ el('reviewReasons').textContent='Relocation · '+distance+'  |  Area · '+area;
+}
+function recordReview(){
+ const id=el('stationPick').value;
+ if(!id||!screeningMode())return;
+ const rationale=el('reviewReason').value,next=el('reviewNext').value;
+ const status=el('reviewDecision').value||((rationale||next)?'unresolved':'');
+ el('reviewDecision').value=status;
+ if(status)reviews.set(id,{status,rationale,next,...limits()});
+ else reviews.delete(id);
+ el('reviewSaved').textContent=status?'Saved on this page at '+limits().km+' km and '+limits().percent+'%.':'No review saved.';
+ el('reviewMessage').textContent='';
+ reviewTotals();
+ if(filterKey==='reviewed'||filterKey==='unresolved'){
+  if(status!==filterKey)filterKey='all';
+  listStations();
+ }
+}
+el('reviewDecision').onchange=()=>{
+ if(!el('reviewDecision').value&&reviews.has(el('stationPick').value)){
+  if(!confirm('Remove this station’s saved review and notes?')){el('reviewDecision').value=reviews.get(el('stationPick').value).status;return}
+  el('reviewReason').value=el('reviewNext').value='';
+ }
+ recordReview();
+};
+el('reviewReason').oninput=el('reviewNext').oninput=recordReview;
+el('exportReviews').onclick=()=>downloadCase('station-reviews.csv','text/csv;charset=utf-8',Stations.reviewCsv(stationTable.screening,reviews));
+el('importReviews').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ const ticket=++reviewRead;
+ try{
+  if(file.size>5*1024*1024)throw new Error('The review CSV exceeds 5 MiB.');
+  const bytes=await file.arrayBuffer();
+  if(ticket!==reviewRead)return;
+  const records=Stations.readReviews(new TextDecoder('utf-8',{fatal:true}).decode(bytes),stationTable.screening);
+  for(const [id,value] of records){
+   const old=reviews.get(id);
+   if(old&&Object.keys(value).some(k=>old[k]!==value[k]))throw new Error('Conflicting review for '+id+'. No changes applied.');
+  }
+  for(const [id,value] of records)reviews.set(id,value);
+  el('reviewMessage').textContent=records.size+(records.size===1?' review':' reviews')+' loaded. Current thresholds are unchanged.';
+  listStations();
+ }catch(error){el('reviewMessage').textContent=error.message}
+};
+function showStation(){
+ const row=stationTable?.rows.find(r=>r.id===el('stationPick').value);
+ showReview(row);
+ el('stationRecord').hidden=!row;
+ el('stationIntro').hidden=!!stationTable;
+ el('sourceFields').open=false;
+ if(!row){
+  for(const id of ['stationId','stationName','stationContext','stationRaw','stationFacts'])el(id).replaceChildren();
+  return;
+ }
+ const raw=row.raw;
+ const field=k=>raw[k].trim()||'Unknown';
+ const value=k=>row.values[k]===null?'Unknown':field(k)+' '+Stations.units[k];
+ const pair=k=>value(k+'_lat')+', '+value(k+'_lon');
+ el('stationId').textContent=row.id+' · '+row.group+' · source line '+row.line;
+ el('stationName').textContent=field('cwc_site_name');
+ el('stationContext').textContent=field('cwc_river')+' · '+field('cwc_state')+' · '+field('riv_basin');
+ stationRows('stationFacts',[
+  ['CWC original (D_M_S)',field('cwc_lat_orig')+', '+field('cwc_lon_orig')],
+  ['CWC decimal',pair('cwc')],['Landmark',field('ghi_lmark')],['Landmark point',pair('ghi_lmark')],
+  ['Landmark distance',value('ghi_lmark_dist')],['GHI point',pair('ghi')],['GHI relocation',value('ghi_reloc')],
+  ['MERIT point',pair('merit')],['CWC area',value('cwc_area')],['GHI area',value('ghi_area')],
+  ['MERIT area',value('merit_area')],['GHI vs CWC area',value('discGC')],['GHI vs MERIT area',value('discGM')]
+ ]);
+ stationRows('stationRaw',Stations.columns.map(k=>[k,field(k)]));
+}
+function listStations(){
+ const query=el('stationQuery').value.trim().toLowerCase(),pick=el('stationPick');
+ let pool=stationTable.rows;
+ el('stations').classList.toggle('screening',screeningMode());
+ el('screenTools').hidden=!screeningMode();
+ if(screeningMode()){
+  screening=Stations.screen(stationTable.screening,limits());
+  reviewTotals();
+  const total=screening.byId.size;
+  el('workload').textContent=screening.flagged+' of '+total+' flagged';
+  el('screenBar').replaceChildren(...Stations.buckets.map(key=>{
+   const part=document.createElement('span');
+   part.style.width=(total?100*screening.counts[key]/total:0)+'%';return part;
+  }));
+  pool=stationTable.screening.filter(({id})=>{
+   const bucket=screening.byId.get(id);
+   return filterKey==='all'||filterKey===bucket||reviews.get(id)?.status===filterKey||
+    (filterKey==='flagged'&&['distance','area','both'].includes(bucket));
+  });
+ }
+ const matches=pool.filter(({id,raw})=>[id,raw.cwc_site_name,raw.cwc_state,raw.cwc_river].some(v=>v.toLowerCase().includes(query)));
+ const previous=pick.value;
+ pick.replaceChildren(...matches.map(r=>new Option((r.raw.cwc_site_name||'Unknown')+' · '+r.id,r.id)));
+ if(matches.some(r=>r.id===previous))pick.value=previous;
+ pick.disabled=!matches.length;
+ el('stationMatches').textContent=matches.length+' of '+pool.length+' records match';
+ showStation();
+}
+el('stationQuery').oninput=el('stationScope').onchange=el('limitKm').onchange=el('limitPct').onchange=listStations;
+el('stationPick').onchange=showStation;
+el('clearStations').onclick=()=>{
+ if(reviews.size&&!confirm('Clear this table and its reviews? Export the CSV first to keep notes.'))return;
+ resetReviews();
+ stationRead++;stationTable=null;
+ closeComparison();
+ el('stationControls').hidden=true;
+ el('stationQuery').value='';el('stationScope').value='all';
+ for(const id of ['stationSummary','stationStatus','stationMatches','stationPick'])el(id).replaceChildren();
+ showStation();el('stationFile').focus();
+};
+el('stationFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ const ticket=++stationRead;
+ try{
+  if(file.size>1048576)throw new Error('Choose an extracted text file up to 1 MiB.');
+  const bytes=await file.arrayBuffer();
+  if(ticket!==stationRead)return;
+  const table=Stations.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  if(reviews.size&&!confirm('Replace this table and its reviews? Export the CSV first to keep notes.'))return;
+  resetReviews();
+  stationTable=table;
+  pilotExposed=true;
+  closeComparison();
+  const supported=pairRows().every(Boolean);
+  el('compareStations').hidden=!supported;el('pairMissing').hidden=supported;
+  const {groups,rows,screening}=table;
+  el('stationStatus').textContent='';
+  el('stationSummary').textContent=file.name+' · '+rows.length+' unique stations · '+screening.length+' in screening. '+
+   'G1 '+groups.G1+' · G2 '+groups.G2+' · G3 '+groups.G3+'.'+(rows.length<645?' Partial table.':'');
+  el('stationControls').hidden=false;
+  el('stationQuery').value='';el('stationScope').value='all';el('stationPick').replaceChildren();
+  listStations();
+ }catch(error){
+  if(ticket===stationRead)el('stationStatus').textContent=(error instanceof TypeError?'Expected UTF-8 text.':error.message)+
+   (stationTable?' Previous table retained.':'');
+ }
+};
+let pilotExposed=false,pilotRows=null,pilotRun=null,pilotTicket=0;
+function pilotReady(rows){
+ pilotRows=rows;
+ el('pilotFiles').disabled=!rows;el('pilotFiles').value='';
+ el('runComparison').replaceChildren();
+ el('pilotStart').disabled=!rows;
+ el('pilotReady').textContent=(rows?'Table ready. ':'Choose stations_ghi.txt. ')+
+  (pilotExposed?'Practice only · station data or a trial was already opened on this page.':'Start before opening the regular station list.');
+}
+el('pilotFiles').onchange=async e=>{
+ const files=Array.from(e.target.files),ticket=++pilotTicket;
+ const output=el('runComparison');
+ output.replaceChildren();
+ try{
+  if(files.length!==2||files.some(file=>file.size>131072))throw new Error('Select two JSON files up to 128 KiB each.');
+  const records=await Promise.all(files.map(async file=>JSON.parse(await file.text())));
+  if(ticket!==pilotTicket)return;
+  const result=Pilot.compareRuns(records,pilotRows);
+  const message=text=>{
+   const p=document.createElement('p');p.textContent=text;output.append(p);
+  };
+  for(const m of result.totals)message(m.method+' · '+m.minutes.toFixed(2)+' minutes across 8 cases · '+m.errors+
+    ' errors · '+m.falseCertainty+' confident errors · '+m.unresolved+' unresolved next steps.');
+  message('Reviewers differed on '+result.findings+' note checks and '+result.actions+' next steps out of 8.');
+  message(result.matched?'Lens was faster on '+result.faster+' of '+result.matched+' stations where both checks were correct.':'No stations with two correct checks.');
+  message('Different people reviewed each station. Treat these results as a pilot, not an estimate of accuracy in the field.');
+ }catch(error){if(ticket===pilotTicket)output.textContent=error instanceof SyntaxError?'Invalid JSON.':error.message}
+};
+el('openPilot').onclick=()=>{
+ el('pilotFile').value='';
+ el('pilotTitle').textContent='Blind station review';
+ el('pilotSetup').hidden=false;
+ el('pilotTask').hidden=el('pilotResults').hidden=true;
+ el('pairRuns').open=false;pilotReady(stationTable?.rows);
+ el('pilot').showModal();
+ el('pilotTitle').focus();
+};
+el('pilotFile').onchange=async e=>{
+ const ticket=++pilotTicket,file=e.target.files[0];
+ pilotReady(null);
+ if(!file)return;
+ try{
+  if(file.size>1048576)throw new Error('Use a station text file up to 1 MiB.');
+  const bytes=await file.arrayBuffer();
+  if(ticket!==pilotTicket)return;
+  const {rows}=Stations.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  Pilot.prepare(rows,'A');
+  pilotReady(rows);
+ }catch(error){el('pilotReady').textContent=error.message}
+};
+function exitPilot(){
+ if(pilotRun&&!confirm('Exit and discard this run? Save completed results before leaving.'))return;
+ pilotTicket++;pilotRows=pilotRun=null;
+ el('pilotFile').value='';el('pilotForm').reset();
+ for(const id of ['pilotEvidence','pilotPlot','pilotDebrief','pilotTotals'])el(id).replaceChildren();
+ el('pilot').close();
+}
+el('pilotExit').onclick=exitPilot;
+el('pilot').oncancel=e=>{e.preventDefault();exitPilot()};
+el('pilotStart').onclick=()=>{
+ const order=el('pilotOrder').value;
+ try{
+  const plan=Pilot.prepare(pilotRows,order);
+  pilotRun={order,plan,practice:pilotExposed,responses:[],interruptions:0};
+  pilotExposed=true;el('pilotSetup').hidden=true;el('pilotTask').hidden=false;
+  drawTrial();
+ }catch(error){el('pilotReady').textContent=error.message}
+};
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&pilotRun&&!pilotRun.report)pilotRun.interruptions++;
+});
+function drawTrial(){
+ const i=pilotRun.responses.length,t=pilotRun.plan[i];
+ el('pilotTitle').textContent='Case '+(i+1)+' of 8 · '+t.method;
+ const directions={NW:'northwest',SW:'southwest',SE:'southeast'};
+ el('pilotClaim').textContent='Practice note · The landmark is '+directions[t.quadrant]+' of the reported station and within '+t.limit+' km.';
+ stationRows('pilotEvidence',[['Reported CWC',t.lat+', '+t.lon],
+  ['Landmark',t.landLat===null?'Coordinates withheld':t.landLat+', '+t.landLon],
+  ['Landmark distance',t.distance+' km']]);
+ const plot=el('pilotPlot');
+ plot.replaceChildren();
+ if(t.method==='Lens'&&t.landLat!==null){
+  const east=(t.landLon-t.lon)*Math.cos(t.lat*Math.PI/180),north=t.landLat-t.lat;
+  const factor=74/Math.max(Math.abs(east),Math.abs(north),1e-9);
+  const x=150+factor*east,y=100-factor*north;
+  plot.innerHTML='<svg viewBox="0 0 300 200" role="img" aria-label="Landmark '+(north>0?'north':'south')+' and '+(east>0?'east':'west')+' of CWC">'+
+   '<path d="M150 12V188M12 100H288" stroke="#92ac9d"/>'+
+   '<line x1="150" y1="100" x2="'+x+'" y2="'+y+'" stroke="#175e58" stroke-width="2" stroke-dasharray="4 3"/>'+
+   '<circle cx="150" cy="100" r="7" fill="#143d3a"/><rect x="'+(x-6)+'" y="'+(y-6)+'" width="12" height="12" fill="#a44912"/>'+
+   '<text x="245" y="25" fill="#143d3a">N ↑</text></svg>';
+  const legend=document.createElement('p');
+  legend.textContent='● CWC · ■ Landmark · Direction only';
+  plot.append(legend);
+ }
+ el('pilotForm').reset();el('pilotReason').setCustomValidity('');
+ el('pilotSubmit').textContent=i===7?'Lock and reveal results':'Lock and continue';
+ el('pilotTitle').focus();el('pilot').scrollTop=0;
+ pilotRun.started=performance.now();
+}
+el('pilotReason').oninput=e=>e.target.setCustomValidity('');
+el('pilotForm').onsubmit=e=>{
+ e.preventDefault();
+ const reason=el('pilotReason').value.trim();
+ if(!reason){el('pilotReason').setCustomValidity('Explain your decision.');el('pilotReason').reportValidity();return}
+ pilotRun.responses.push({decision:el('pilotDecision').value,confidence:el('pilotConfidence').value,
+  action:el('pilotAction').value,reason,seconds:(performance.now()-pilotRun.started)/1000});
+ if(pilotRun.responses.length<8){drawTrial();return}
+ const report=Pilot.report(pilotRun.plan,pilotRun.responses,pilotRows);
+ pilotRun.report=report;
+ el('pilotTask').hidden=true;el('pilotResults').hidden=false;
+ el('pilotTitle').textContent='Review results · Order '+pilotRun.order;
+ el('pilotLabel').textContent=(pilotRun.practice?'Practice':'First run on this page')+' · '+pilotRun.interruptions+' tab interruptions · Elapsed time includes pauses.';
+ const metric=(name,fn)=>[name,...report.summary.map(fn)];
+ stationRows('pilotTotals',[
+  metric('Total minutes',s=>s.minutes.toFixed(2)),
+  metric('Median seconds on correct notes',s=>s.medianCorrectSeconds===null?'No correct notes':s.medianCorrectSeconds.toFixed(1)),
+  metric('Note errors',s=>s.errors+' / '+s.count),
+  metric('Confident errors',s=>s.falseCertainty+' / '+s.count),
+  metric('Unresolved next steps',s=>100*s.unresolved/s.count+'%'),
+  metric('Flag disagreements',s=>s.count===s.unresolved?'No decisions':s.disagreements+' / '+(s.count-s.unresolved))
+ ]);
+ for(const [i,c] of report.cases.entries()){
+  const row=pilotRows.find(r=>r.id===c.trial.id),v=row.values;
+  const details=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p');
+  title.textContent=(i+1)+' · '+row.raw.cwc_site_name+' · '+c.trial.method+' · '+(c.wrong?'Check reasoning':'Correct note check');
+  const t=c.trial;
+  const explanation=t.landLat===null?'Landmark coordinates were withheld. Distance alone cannot establish direction.':
+   'Claim '+t.quadrant+' within '+t.limit+' km. Observed '+(t.landLat>t.lat?'N':'S')+(t.landLon>t.lon?'E':'W')+' at '+t.distance+' km.';
+  body.textContent=explanation+' Finding '+c.response.decision+' · Key '+c.expected+' · '+c.response.confidence+' confidence. Next step '+c.response.action+
+   '. '+c.response.reason+' | '+row.id+' · GHI relocation '+v.ghi_reloc+' km · Area '+Number((100*v.discGC).toFixed(4))+'% · Flag '+c.bucket+'.';
+  details.append(title,body);el('pilotDebrief').append(details);
+ }
+ el('pilotTitle').focus();el('pilot').scrollTop=0;
+};
+el('pilotSave').onclick=()=>{
+ const {order,practice,interruptions,report}=pilotRun;
+ downloadCase('station-pilot-'+order+'.json','application/json',JSON.stringify({
+  format:'station-pilot-1',source:Stations.source,order,practice,interruptions,
+  screen:{km:1,percent:10},...report
+ },null,2));
 };
 start(0,false);
 </script></html>

@@ -527,6 +527,114 @@ async function review(browser) {
   await press('Reveal answer key');
   await press('Return to case');
   assert.match(await page.textContent('#teachAttempt'),/Practice/);
+  await press('Stations');
+  if(process.env.GHI_TABLE){
+    for(const order of ['A','B']){
+      await press('Blind station review');
+      await page.selectOption('#pilotOrder',order);
+      await page.setInputFiles('#pilotFile',process.env.GHI_TABLE);
+      await page.locator('#pilotStart:enabled').waitFor();
+      await press('Start timed review');
+      for(let i=0;i<8;i++){
+        const task=await page.innerText('#pilot');
+        assert.doesNotMatch(task,/ghi_reloc|discGC|GHI relocation|Kapsi|Dahiwar|Maalpur|Rayachoti|G1|G2|Flag disagreements/);
+        assert.equal(await page.isVisible('#pilotResults'),false);
+        if(!i)await audit('Blind pilot '+order);
+        await page.selectOption('#pilotDecision','supports');
+        await page.selectOption('#pilotConfidence','high');
+        await page.selectOption('#pilotAction','unresolved');
+        await page.fill('#pilotReason','Scripted test <example>');
+        await press(i===7?'Lock and reveal results':'Lock and continue');
+      }
+      assert.equal(await page.locator('#pilotDebrief details').count(),8);
+      await audit('Blind pilot results '+order);
+      const file=page.waitForEvent('download');
+      await press('Save review JSON');
+      const saved=JSON.parse(require('fs').readFileSync(await (await file).path(),'utf8'));
+      assert.equal(saved.practice,order==='B');
+      assert.equal(saved.summary[0].falseCertainty,3);
+      assert.equal(saved.cases[0].trial.method,order==='A'?'Table':'Lens');
+      page.once('dialog',d=>d.accept());
+      await press('Exit review');
+    }
+  }
+  const stationText=await page.evaluate(()=>{
+    const rows=[{ghi_stn_id:'test_alpha',ghi_group:'G3',cwc_site_name:'North <site>'},
+      {ghi_stn_id:'test_bravo',ghi_group:'G2',cwc_site_name:'South',ghi_reloc:'0'}];
+    return [Stations.columns.join('|'),...rows.map(r=>Stations.columns.map(k=>r[k]??'').join('|'))].join('\n');
+  });
+  const uploadStations=content=>page.setInputFiles('#stationFile',{name:'stations_ghi.txt',mimeType:'text/plain',buffer:Buffer.from(content)});
+  await uploadStations(stationText);
+  await page.waitForSelector('#stationRecord:visible');
+  assert.equal(await page.textContent('#stationName'),'North <site>');
+  assert.match(await page.textContent('#stationFacts'),/Unknown/);
+  await page.selectOption('#stationScope','screen');
+  assert.equal(await page.textContent('#stationName'),'South');
+  assert.match(await page.textContent('#stationFacts'),/0 km/);
+  await page.fill('#stationQuery','absent');
+  assert.equal(await page.isVisible('#stationRecord'),false);
+  await page.fill('#stationQuery','BRAVO');
+  await uploadStations('invalid');
+  await page.getByText(/Previous table retained/).waitFor();
+  assert.equal(await page.textContent('#stationName'),'South');
+  await page.locator('#sourceFields summary').press('Enter');
+  assert.equal(await page.locator('#stationRaw tr').count(),45);
+  await audit('Offline station import and invalid replacement');
+  assert.equal(await page.isVisible('#compareStations'),false);
+  const pairText=stationText.replace('test_alpha','wfrs_neele').replace('test_bravo','saba_watra');
+  await uploadStations(pairText);
+  await page.waitForSelector('#compareStations');
+  await press('Compare Neeleswaram and Watrak Dam');
+  assert.match(await page.textContent('#pairCards'),/Missing CWC coordinates/);
+  await press('← Station list');
+  if(process.env.GHI_TABLE){
+    await page.setInputFiles('#stationFile',process.env.GHI_TABLE);
+    await page.getByText(/645 unique stations/).waitFor();
+    await page.fill('#stationQuery','Watrak Dam');
+    await press('Compare Neeleswaram and Watrak Dam');
+    assert.equal(await page.locator('#pairCards svg').count(),2);
+    assert.match(await page.textContent('#pairCards'),/-83.6 km².*\+63.4 km²/);
+    await press('GHI and MERIT');
+    assert.match(await page.textContent('#plotLegend'),/MERIT/);
+    await audit('Station comparison with shared plot scales');
+    await press('← Station list');
+    assert.equal(await page.inputValue('#stationQuery'),'Watrak Dam');
+    await page.fill('#stationQuery','');
+    await page.selectOption('#stationScope','screen');
+    assert.equal(await page.textContent('#workload'),'116 of 472 flagged');
+    await press('Both (3)');
+    await page.selectOption('#stationPick','goda_ruixx');
+    assert.match(await page.textContent('#reviewReasons'),/-13.49%/);
+    await page.locator('#reviewEditor summary').press('Enter');
+    const reasoning='Check "Rui", area mismatch.\nAsk survey team.';
+    await page.fill('#reviewReason',reasoning);
+    await page.fill('#reviewNext','Gauge photo');
+    await page.selectOption('#limitPct','5');
+    assert.equal(await page.textContent('#workload'),'196 of 472 flagged');
+    await press('Unresolved (1)');
+    assert.match(await page.textContent('#reviewSaved'),/1 km and 10%/);
+    await page.locator('#reviewFiles summary').press('Enter');
+    const reviewDownload=page.waitForEvent('download');
+    await press('Export reviews CSV');
+    const reviewPath=await (await reviewDownload).path();
+    await audit('Screening thresholds and review notes');
+    page.once('dialog',d=>d.accept());
+    await press('Clear table');
+    await page.setInputFiles('#stationFile',process.env.GHI_TABLE);
+    await page.getByText(/645 unique stations/).waitFor();
+    await page.selectOption('#stationScope','screen');
+    await page.locator('#reviewFiles summary').press('Enter');
+    await page.setInputFiles('#importReviews',reviewPath);
+    await page.getByText(/1 review loaded/).waitFor();
+    await press('Unresolved (1)');
+    assert.equal(await page.inputValue('#stationPick'),'goda_ruixx');
+    assert.equal(await page.inputValue('#reviewReason'),reasoning);
+    assert.equal(await page.inputValue('#reviewNext'),'Gauge photo');
+    page.once('dialog',d=>d.accept());
+  }
+  await press('Clear table');
+  assert.equal(await page.textContent('#pairCards'),'');
+  assert.equal(await page.textContent('#stationRaw'),'');
   await press('Flow queue');
   assert.ok(await page.isVisible('#queuePanel'));
   await press('Learn');

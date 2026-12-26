@@ -1,8 +1,22 @@
-Watershed Lens v0.3.0
-Offline lesson, terrain experiments and teaching cases
+Watershed Lens v0.4.0
+Offline station review, terrain experiments and teaching cases
 
 Extract the entire ZIP. Open index.html in your browser and keep the assets
 folder beside it. The lesson needs no account, installation or internet.
+
+New in 0.4 · Stations
+
+For real station records, obtain Gopi Goteti's GHI v2301 archive separately
+from https://zenodo.org/records/7563600 (2023, CC BY 4.0). Extract
+stations_ghi.txt from ghi_v2301.zip. The app reads the file locally.
+
+For a blind trial, open Stations > Blind station review on a fresh page
+before viewing any records. Load the text file inside the dialog.
+
+For exploration, load the file in Stations. Compare Neeleswaram and
+Watrak Dam, then choose Screening subset under Records. A flag suggests
+review. It cannot prove a location error. Export review notes as CSV
+before reloading. Keep notes and trial exports private.
 
 Start in Learn. Follow the blue drop and predict where it goes. After the
 fourth question, compare the two search circles. Which mark moved?
@@ -24,5 +38,5 @@ Use Compare to check any two watersheds. Flow queue shows how
 contributing cells are counted. Junction gives you a different map to try.
 If the map is blank, check that assets/d8.js was extracted with index.html.
 
-All maps are synthetic. Counts describe land area, not measured river flow.
+The terrain exercises use synthetic grids. Counts describe contributing land.
 This lesson cannot validate a real gauge location or predict flooding.

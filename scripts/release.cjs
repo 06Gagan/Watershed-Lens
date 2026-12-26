@@ -10,7 +10,7 @@ const run = (cmd,...args) => execFileSync(cmd,args,{cwd:root,encoding:'utf8'}).t
 const git = (...args) => run('git',...args);
 const node = (...args) => execFileSync(process.execPath,args,{cwd:root,stdio:'inherit'});
 const sha256 = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const files = ['START-HERE.txt','index.html','assets/d8.js'];
+const files = ['START-HERE.txt','index.html','assets/d8.js','assets/terrain.js'];
 
 function build(tmp) {
   const commit = git('rev-parse','HEAD');
@@ -33,12 +33,17 @@ function build(tmp) {
   for (const file of files) {
     const actual = path.join(extracted,file);
     assert.ok(fs.lstatSync(actual).isFile());
-    const original = execFileSync('git',['show',commit+':'+file],{cwd:root});
-    assert.ok(original.equals(fs.readFileSync(actual)),file+' differs from the source commit');
+    // Compare raw bytes without buffering a second copy of the embedded raster.
+    assert.equal(git('hash-object','--no-filters',actual),git('rev-parse',commit+':'+file),
+      file+' differs from the source commit');
   }
   console.log('Testing extracted ZIP');
   node('tests/a09-browser.cjs',path.join(extracted,'index.html'));
   node('tests/replay-browser.cjs',path.join(extracted,'index.html'));
+  if(process.env.GIS_PYTHON){
+    execFileSync(process.env.GIS_PYTHON,['tests/gis.py',path.join(extracted,'index.html')],
+      {cwd:root,stdio:'inherit'});
+  }
   checkSource();
   const dir = path.join(root,'releases',name+'-'+commit.slice(0,12));
   const digest = sha256(zip);
@@ -54,6 +59,7 @@ function build(tmp) {
   save(path.join(dir,'manifest.json'),Buffer.from(JSON.stringify({
     version,commit,archive:path.basename(dest),sha256:digest,files,
     checks:['npm run verify','extracted files match Git','offline Chromium on extracted ZIP',
+      ...(process.env.GIS_PYTHON?['pysheds 0.5 comparison and GIS exports on extracted ZIP']:[]),
       ...(process.env.GHI_TABLE?['GHI v2301 table audit and scripted station reviews on extracted ZIP']:[]),
       'offline Chromium to Firefox replay on extracted ZIP']
   },null,2)+'\n'));

@@ -1,10 +1,24 @@
-Watershed Lens v0.4.0
-Offline station review, terrain experiments and teaching cases
+Watershed Lens v0.5.0
+Offline elevation analysis, station review and teaching cases
 
 Extract the entire ZIP. Open index.html in your browser and keep the assets
 folder beside it. The lesson needs no account, installation or internet.
 
-New in 0.4 · Stations
+New in 0.5 · Elevation
+
+Open Elevation and choose Middle pixel > Resolve flats. The original
+Crater Lake surface stays closed. Try Fill to grid edges > Resolve flats.
+Open How does pysheds compare here? Then choose Next level step to
+follow the modeled route. Preserve lake > Resolve flats keeps the lake
+closed. Filling changes a copy of the terrain. It cannot tell you how deep
+the lake is or establish a real surface outlet.
+
+After routing, select a pixel and open Export this pixel’s watershed
+to save a basin GeoTIFF, grid CSV or route GeoJSON. The Oregon sample
+comes from USGS 3DEP. Keep assets/terrain.js beside assets/d8.js.
+Local imports require a supported uncompressed UTM elevation GeoTIFF.
+
+Stations
 
 For real station records, obtain Gopi Goteti's GHI v2301 archive separately
 from https://zenodo.org/records/7563600 (2023, CC BY 4.0). Extract
@@ -38,5 +52,5 @@ Use Compare to check any two watersheds. Flow queue shows how
 contributing cells are counted. Junction gives you a different map to try.
 If the map is blank, check that assets/d8.js was extracted with index.html.
 
-The terrain exercises use synthetic grids. Counts describe contributing land.
+Learn and Terrain lab use synthetic grids. Counts describe contributing land.
 This lesson cannot validate a real gauge location or predict flooding.

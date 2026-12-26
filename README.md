@@ -4,9 +4,23 @@
 
 Watershed Lens is an offline lesson and investigation tool for reading drainage maps. Follow a raindrop, compare watersheds and test a suggested gauge against upstream observations. In **Terrain lab**, change one height and see which routes switch. In **Cases**, explain your prediction and save it for review.
 
-[Download the v0.4.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.4.0/Watershed-Lens-v0.4.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.4.0)
+[Download the v0.5.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.5.0/Watershed-Lens-v0.5.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.5.0)
 
 **First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Evidence by stage](docs/A11.md).
+
+## Inspect a real elevation grid
+
+Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.
+
+Select **Run D8** and then **Highest pixel**. Follow the orange route with **Next downhill**. Switch between **Heights** and **Accumulation**, or zoom around the selected cell. **Largest count** finds the pixel receiving the most contributing cells. Try **Middle pixel** to see why a flat can stop flow. The map counts cells including the selected one. The area uses their projected footprints.
+
+Try **Middle pixel → Preserve lake → Fill to grid edges**. Compare the two columns and switch between **Heights**, **Filled heights** and **Fill depth**. Each scenario starts from the original grid. **Run D8** uses the original surface in Heights and the filled copy in either fill view. The fill-depth layer shows the elevation added to the model. It does not predict lake depth or flooding.
+
+Try **Heights → Middle pixel → Resolve flats**. The original lake stays closed. Now choose **Fill to grid edges → Resolve flats → Next level step**. The center starts 45 steps from a downhill exit. The fill created this possible route. **Preserve lake → Resolve flats** keeps the center closed. An area warning means some upstream terrain may lie outside the available data.
+
+Open **Export this pixel’s watershed** after routing to save the upstream mask, grid CSV or downstream GeoJSON. At the edge-filled middle pixel, **Resolve flats → How does pysheds compare here?** shows how two routes can reach the same stop with very different upstream areas. See the [independent GIS comparison](docs/ELEVATION.md#independent-gis-comparison).
+
+**Save sample TIFF** exports the original bundled GeoTIFF. **Open a local elevation GeoTIFF** reads compatible files offline. For an imported grid, **Preserve selected pixel** treats one valid pixel as an additional endpoint. This choice needs independent evidence. The Oregon grid is independent of the Indian gauges. See [data source, GIS checks, benchmarks and supported inputs](docs/ELEVATION.md).
 
 ## Inspect published river station records
 
@@ -53,7 +67,7 @@ See the [facilitator protocol](docs/STATION-PILOT.md) for the two review orders,
 
 ## Try the lesson
 
-1. Extract the entire offline ZIP or clone the repository. Keep `index.html` beside the `assets` folder containing `d8.js`.
+1. Extract the entire offline ZIP or clone the repository. Keep `index.html` beside the `assets` folder containing `d8.js` and `terrain.js`.
 2. Double-click [index.html](index.html) in the extracted folder. A browser should show a 5×5 map and **Where will the drop go?** If a repository page shows HTML code, open the local file instead. If the grid is blank, check that `assets/d8.js` is present. No build, account or network connection is required to play.
 3. In **Learn**, predict the answer or use **Show me** (**Skip and reveal** on the search question). Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
 
@@ -263,15 +277,15 @@ The sequence of processed cells is a **topological order**. Every cell comes bef
 
 Twin Valleys (5×5) and Junction (4×4) are synthetic height grids. Under the [D8 rules](docs/A02.md), each equal-area square sends its contribution to the steepest downhill neighbor. A diagonal travels √2 times as far as a side step. Exact ties go clockwise from north. A cell with no lower neighbor stops, including on a flat or in a pit. Counts measure contributing area. They cannot tell you a river's flow rate.
 
-The terrain exercises use synthetic grids. **Stations** reads published metadata separately. Lesson progress stays in the current page. Choosing **Save response** downloads a file that includes the learner's explanation and hint use. Keep personal information out of saved files. Watershed Lens does not verify real station coordinates or predict floods.
+Learn and Terrain lab use synthetic grids. Elevation uses a bundled USGS sample or a supported local GeoTIFF. **Stations** reads published metadata separately. Lesson progress stays in the current page. Choosing **Save response** downloads a file that includes the learner's explanation and hint use. Keep personal information out of saved files. Watershed Lens does not verify real station coordinates or predict floods.
 
 ## Develop and verify
 
-Keep `assets/d8.js` with the HTML when copying the lesson. This compiled file makes offline launch possible. Edit the TypeScript for [flow directions](src/engine/d8.ts) or [accumulation and watersheds](src/engine/accumulation.ts), then rebuild.
+Keep both scripts in `assets` with the HTML. Run `npm run build` after changing TypeScript, the bundled GeoTIFF or the pinned GeoTIFF.js package. The elevation script loads on demand and contains third-party notices.
 
 For development, install Node.js and npm, then run `npm ci` and `npx playwright install chromium` once from the repository root. Setup may download dependencies. The lesson itself needs only a browser.
 
-Run **`npm run verify`** before sharing a change. It audits the fixtures, compares a fresh TypeScript build with the saved browser script, runs the model tests and opens an isolated two-file lesson in offline Chromium. A failed check returns a nonzero exit code. See [verification results and negative control](docs/A10.md).
+Run **`npm run verify`** before sharing a change. It audits the fixtures, checks both browser bundles, runs the model tests and opens the isolated lesson in offline Chromium. A failed check returns a nonzero exit code. See [verification results and negative control](docs/A10.md).
 
 When editing TypeScript, use `npm test` to rebuild the browser script and run the model tests without Chromium. Commit the rebuilt script alongside the source change.
 

@@ -1,10 +1,25 @@
-Watershed Lens v0.6.0
+Watershed Lens v0.7.0
 Offline elevation analysis, station review and teaching cases
 
 Extract the entire ZIP. Open index.html in your browser and keep the assets
 folder beside it. The lesson needs no account, installation or internet.
 
-New in 0.6 · Compare flow models
+New in 0.7 · Design a terrain challenge
+
+Open Elevation > Design a terrain challenge > Two-cell example.
+Choose Try challenge. Can you send the drop from C3 to C5 by changing
+two heights with a shared budget of 2 m? Select an interior cell, set
+the first change and choose a second cell. Test the pair.
+
+Inspect the first changed arrow and compare each edit on its own.
+After reaching C5, open Will this route survive elevation errors?
+Compare 1 cm with 5 cm. The error ranges are practice assumptions.
+The goal is the first edge of a small window, not a physical outlet.
+
+Choose Edit challenge to set locks, grading and a repeatable seed.
+Saved JSON includes the 25 terrain heights. Share only permitted data.
+
+Compare flow models
 
 Open Elevation > Highest pixel > Compare D8 and split flow. Select
 D∞ · angle to see the west and northwest split. Try MFD for a wider fan.

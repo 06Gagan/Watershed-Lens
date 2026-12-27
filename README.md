@@ -4,7 +4,7 @@
 
 Watershed Lens is an offline lesson and investigation tool for reading drainage maps. Follow a raindrop, compare watersheds and test a suggested gauge against upstream observations. In **Terrain lab**, change one height and see which routes switch. In **Cases**, explain your prediction and save it for review.
 
-[Download the v0.6.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.6.0/Watershed-Lens-v0.6.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.6.0)
+[Download the v0.7.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.7.0/Watershed-Lens-v0.7.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.7.0)
 
 **First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Codex Evidence Pack](docs/A11.md).
 

@@ -46,7 +46,104 @@ A flat without an exit retains separate stops. The closed count includes only pi
 
 Both routing modes mark valid cells touching the grid edge or a missing neighbor and pass both flags downstream during accumulation. Lens retains the within-grid count with a warning about possible missing contributions. The warning is conservative. Neither boundary supplies an artificial receiver. See [TauDEM on edge contamination](https://hydrology.usu.edu/taudem/taudem5/help53/D8ContributingArea.html).
 
-### Local benchmark
+## Fractional routing
+
+Open **Compare D8 and split flow** to compare strict D8 with slope-weighted multiple flow direction (MFD) on the same surface. The panel uses the original elevations or the active filled copy, even on the fill-depth view. It always skips equal heights, including when the main map resolves flats. The orange path, accumulation layer and basin mask use the main map's D8 routing method. The separate comparison panel exports fractional shares.
+
+For each lower valid neighbor, compute slope = elevation drop / center distance. A side move crosses one pixel width and a diagonal crosses √2 widths. For power p, divide each slope raised to p by the sum of all positive slopes raised to p. Common width cancels on square cells. The implementation scales by the largest slope before exponentiation. Power 1 gives proportional shares. Powers 2 and 4 favor steeper slopes. These are sensitivity settings without site calibration. Equal steepest slopes retain equal shares at every power.
+
+For example, two lower neighbors with slopes 3 and 1 receive 75% and 25% at power 1. Squaring gives weights 9 and 1, so they receive 90% and 10%. Both branches receive a share in one run. A tie experiment instead asks which paths could occur across different single-receiver runs.
+
+At Crater Lake row 151, column 224, all eight neighbors are lower. West receives 20.3% at power 1 and 28.6% at power 2. At power 1 the western neighbor collects about 1.604 cell equivalents including its own unit and contributions from all incoming paths. Multiply by 6,400 m² per cell for the sample's modeled contributing area. Rounded shares may sum to slightly above or below 100%.
+
+Each valid pixel starts with one unit. A worker processes each pixel after all higher neighbors have contributed. It compares the sum at all stops with the input count at a relative tolerance of 10⁻⁹. Summing intermediate gauges would double-count contributions. The worker also tracks possible upstream truncation by grid edges or gaps. The test suite checks independent path enumeration on two rotated planes, a cone and a bowl.
+
+### D-infinity
+
+In **Compare D8 and split flow**, choose **D∞ · angle**. Each of eight triangular facets joins the center, a side neighbor and an adjacent diagonal. On a square grid let a be the drop from center to side and b the drop from side to diagonal. Divide both by the pixel width for slope components. When 0 < b < a, the steepest direction is inside the triangle, at atan2(b, a) from the side. Otherwise the best downhill direction on that triangle lies on a boundary. Lens compares all valid edges and all interior candidates. See [Tarboton's facet method](https://hydrology.usu.edu/taudem/taudem5/help53/DInfinityFlowDirections.html) and [angular proportions](https://hydrology.usu.edu/taudem/taudem5/help53/DInfinityContributingArea.html).
+
+At the highest original pixel (151, 224), moving west drops 55.406 m. From that neighbor to the northwest corner the additional drop is 12.376 m. The angle is 12.592° north of west, or 167.408° counterclockwise from east. Dividing 12.592° by 45° assigns 28.0% to northwest and the remaining 72.0% to west. A direction along one edge gives that neighbor 100%. The worker accumulates cell equivalents, including the selected cell. This differs in units from specific catchment area per unit contour length.
+
+Lens uses strict descent. A gap excludes any triangle touching it. Available downhill edges still compete. An exactly tied D8 edge wins first, then clockwise processing from north breaks remaining ties. The app flags such choices. The slope-power experiment remains specific to MFD. Main-map traces and binary basin masks remain D8.
+
+The [GIS test](../tests/gis.py) compares raw D∞ directions against pysheds 0.5 over the 254 × 254 interior. The outer ring has incomplete neighborhoods and is excluded. Both identify the same 8,207 stops. Of 56,309 moving cells, 56,234 angles agree within 10⁻¹⁰ radians. For the other 75, a separate calculation verifies that both choices attain the same maximum slope. At row 75, column 160 Lens chooses south and pysheds chooses west. The test writes coordinates and angles to `private/gis-results/dinf-differences.csv`. See the [75 tied cases](crater-dinf-differences.csv). This pysheds check covers directions only. The separate NumPy check below covers fractional contributions.
+
+### Sensitivity to slope power
+
+In **How sensitive is this watershed?**, choose **Try lake example** on the original Crater Lake grid. Row 193, column 199 is a deliberately sensitive example, selected for its large change away from grid boundaries. It is a model target with no surveyed gauge attached. Use the main map to try another target. Selecting a source on the smaller map leaves the target fixed.
+
+| Slope power | Effective area at the target | Share arriving from row 190, column 198 |
+| --- | ---: | ---: |
+| 1 | 3.364 km² | 33.3% |
+| 2 | 1.910 km² | 18.9% |
+| 4 | 0.5365 km² | 4.9% |
+
+All three settings allow the same 3,390 cells to reach this target. At power 1 their fractions add up to 525.623 equivalent full cells. Multiplying by 0.0064 km² per cell gives 3.364 km². The spread is the largest effective area minus the smallest across all three runs. The amount can also rise or reverse direction. At row 151, column 223 the equivalent cell counts go from 1.604 to 1.568 to 1.655.
+
+The target receives its own unit, even if it drains farther downhill. Other stops contribute zero to it. Walk backward through the topological order. For each source, multiply its share to each lower neighbor by that neighbor's fraction reaching the target, then add the products. This includes paths that split and rejoin. The worker checks that the sum over all sources matches forward accumulation at the target to a relative tolerance of 10⁻⁹. Reachability is counted separately so a tiny fraction rounding to zero cannot remove a connected cell from the count.
+
+Each map uses the same crop and square-root color scale. The orange ring starts at a source with the largest absolute difference between its highest and lowest shares. Arrow keys inspect other sources. The results compare three model settings on one surface. They do not estimate the probability of a flow path or establish which power best fits observed conditions.
+
+### Upstream contribution by method
+
+Choose **How sensitive is this watershed? → Try lake example → Routing methods** on the original grid. Keep the target at row 193, column 199. **Target close-up** shows up to 21 × 21 pixels around it. The totals continue to cover the entire input grid. The black cross is the target. Move the orange ring to inspect a source across all three methods.
+
+| Method | Pixels with a path to the target | Sum of arriving shares in cell equivalents | Effective area |
+| --- | ---: | ---: | ---: |
+| Strict D8 | 4 | 4 | 0.0256 km² |
+| D∞ | 71 | 9.519 | 0.06092 km² |
+| MFD, power 1 | 3,390 | 525.623 | 3.364 km² |
+
+Each pixel starts with one unit. For a target farther downhill, multiply shares along each path and add across paths. If a source sends 60% to one branch and 40% to another, and each branch sends half to the same target, the source delivers 0.6 × 0.5 + 0.4 × 0.5 = 0.5. At 80 m spacing, that source contributes 3,200 m². This is [fractional upslope dependence](https://hydrology.usu.edu/taudem/taudem5/help53/DInfinityUpslopeDependence.html) for a single target.
+
+The worker checks each reverse sum against forward accumulation. The target always contributes one full unit to itself. Only positive shares establish connectivity. The comparison excludes level crossings even when the main map resolves flats. It keeps raw and filled surfaces separate. Switching methods reuses the computed maps. Changing the main target or surface starts a new calculation. **Largest share change** selects a source with the widest difference across the three displayed models.
+
+The area spread describes model disagreement. Independent observations would be needed to choose the best model at this site. The main map and exported basin mask still use D8.
+
+### Counting two points once
+
+From the original **Try lake example** target, choose **Routing methods → Are we counting flow twice? → Compare next D8 cell**. This pins A at row 193, column 199 and selects B at row 194, column 199. Strict D8 chooses the pair once. Switching methods keeps the points fixed. To investigate other pairs, choose **Pin A** or **Replace A** and select B on the main map. Changing the grid or elevation surface, or closing the sensitivity panel, clears the pin.
+
+| Model | A | B | Through both | Through either, counted once |
+| --- | ---: | ---: | ---: | ---: |
+| D8 | 4 | 1,619 | 4 | 1,619 |
+| D∞ | 9.519 | 1,639.462 | 9.519 | 1,639.462 |
+| MFD power 1 | 525.623 | 1,612.128 | 459.414 | 1,678.337 |
+
+Values are rounded cell equivalents. With strictly downhill routing a path can visit both points in only one order. If A drains toward B, multiply the total at A by the fraction from A reaching B. Subtract this shared contribution from A + B. For MFD power 1 that fraction is about 87.404%. The result covers about 10.741 km² at 6,400 m² per cell. Reversing the selection gives the same combined area.
+
+Two branches can begin at the same source without passing through both points. Their separate shares add directly. The striped segment of the bar counts only contributions that pass through both. The tests independently route each unit until it first encounters either point and compare the total with the subtraction method.
+
+**Check the whole grid** sums only final stops. On the original sample, 65,536 input units reach 8,282 stops in total across the grid under each strict routing model. The worker checks the sum against the valid cell count within a relative tolerance of one part per billion. The balance describes contributions inside the available raster. It cannot establish the extent of missing upstream terrain or measured discharge.
+
+## Directional bias
+
+Open **Elevation → Does the grid steer flow?** under the main map. A synthetic surface gives us a known downhill line to compare against. The controls leave the loaded grid, selected target and GIS exports unchanged. This experiment explores [directional bias in routing on regular grids](https://esurf.copernicus.org/articles/13/239/2025/) using a single moving unit. The study evaluates contributing area, a different measurement.
+
+The white dot starts with one unit. At each move every occupied pixel distributes its current share using the chosen routing method. Incoming shares combine before the next move. The dashed line shows the downhill direction at the source. The solid line joins the weighted centers, ending at the orange dot. The shaded squares show where the unit ends up.
+
+| Plane at 20°, ten moves | Direction to final center | Sideways offset in cell widths | Sideways spread in cell widths |
+| --- | ---: | ---: | ---: |
+| D8 | 0.00° | 3.42 right | 0.00 |
+| D∞ | 23.96° | 0.76 left | 1.48 |
+| MFD, power 1 | 20.00° | 0.00 | 2.34 |
+
+D8 chooses the nearest compass direction on a plane. Increasing the angle from 22° to 23° changes the chosen direction from east to northeast. D∞ computes the correct local angle of 20° and assigns 20/45 of the unit to northeast. Both neighbors are one column east, but only northeast moves one row north. The direction to the resulting center is therefore atan(20/45), about 23.96°. A correct local angle and a shift in the final center can coexist.
+
+The grid has 23 × 23 unit squares with east and north coordinates relative to the center. For a unit downhill vector u and position r, the plane height is −r·u. Cone height is −|r + 18u| and bowl height is |r − 18u|. Ten moves stay inside the grid and cannot reach either radial center. Each move checks conservation of the unit. A diagonal covers √2 cell widths and a side move covers one. Comparing equal numbers of moves does not compare travel times.
+
+Offset is the signed perpendicular distance of the weighted center from the reference line, positive to the left looking downhill. Spread is the weighted standard deviation of final positions projected onto that perpendicular axis. A single angle or a small offset alone cannot rank models for real terrain.
+
+## Export and verify a fractional comparison
+
+Open **How sensitive is this watershed? → Export the comparison**. The active target is the pixel selected on the main map. The small map inspects individual sources without moving that target.
+
+- **Share GeoTIFF** saves the active method's full grid in the source projection as Float32. Each pixel contains its fractional contribution to the target, from 0 to 1. Missing pixels have value −1. The target is 1 even if it drains farther. The close-up only affects the display.
+- **Comparison CSV** saves one row each for MFD powers 1, 2 and 4, strict D8 and D∞. It includes the surface, grid origin, cell size, one-based target, reachable count, full-precision totals, projected area, boundary flags and terminal check. When a different A is pinned it also reports the fractions in both directions, shared contributions and the combined total. Save the source terrain alongside the CSV to reproduce a comparison.
+
+The GIS test opens ten actual share downloads in Rasterio for the original lake target and a southern UTM fixture with a missing center. NumPy computes independent reference weights from neighboring elevations and propagates target shares in elevation order. It checks every valid exported pixel at relative tolerance 10⁻⁶ and absolute tolerance 10⁻¹², metadata and missing pixels, then checks CSV areas and totals at relative tolerance 10⁻⁹. This is a second implementation of the Lens conventions. It is separate from the pysheds angle comparison and supplies no field calibration.
+
+## Local D8 benchmark
 
 Run `npm run benchmark:terrain` after building. These are example timings from offline Chromium 145.0.7632.6 on Windows, with Node 24.12.0 for memory checks. Larger squares repeat the sample as a computational load. They have no geographic interpretation.
 
@@ -56,7 +153,9 @@ Run `npm run benchmark:terrain` after building. These are example timings from o
 | 512 × 512 | 34.5 ms | 40.4 ms | 4.75 MiB | 69.5 MiB |
 | 1024 × 1024 | 97.4 ms | 105.0 ms | 19 MiB | 89.3 MiB |
 
-Timing uses five fresh browser workers per size and excludes file decoding and painting. Cancellation was checked at each size, including a simulated late reply. The cancel call returned in at most 0.1 ms in this run. This measures the request only, not operating system cleanup.
+The same benchmark also times one five-model comparison per size, including worker launch and transfer. The observed times were 309 ms, 976 ms and 4,633 ms respectively. Five Float64 share maps alone occupy 40 MiB at 1024 × 1024. Pinning another target can retain another five maps. The D8 memory figures above exclude this comparison.
+
+D8 timing uses five fresh browser workers per size and excludes file decoding and painting. Cancellation was checked at each size, including a simulated late reply. The cancel call returned in at most 0.1 ms in this run. This measures the request only, not operating system cleanup.
 
 The benchmark uses strict D8 with 19 bytes of arrays per Float32 pixel. Resolving flats adds two 32-bit distances for a total of 27 bytes per pixel during computation. The separate RSS measurement uses a fresh Node process and worker thread per size, including runtime overhead and retained inputs. It is not a measurement of total browser memory. On the same rounded 256 × 256 elevations, one Node reference run took 511.5 ms for the teaching model and 25.9 ms for the typed kernel. Every receiver and count matched. Rounding is only for this comparison because the teaching model accepts integer heights.
 

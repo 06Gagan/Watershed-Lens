@@ -1,10 +1,23 @@
-Watershed Lens v0.7.0
-Offline elevation analysis, station review and teaching cases
+Watershed Lens | Offline investigations
 
-Extract the entire ZIP. Open index.html in your browser and keep the assets
-folder beside it. The lesson needs no account, installation or internet.
+Extract the whole ZIP. Keep index.html and the assets folder together.
+Open index.html in a browser. Look for a grid of 25 squares and the question
+“Where will the drop go?” No account or internet connection is needed.
 
-New in 0.7 · Design a terrain challenge
+Choose a starting point
+
+  Learn the arrows
+  Choose Read an arrow above the map. Predict the first step. Check the
+  slopes and choose Inspect A1 in Analyze. Try Algorithm to see how the
+  eight-direction model checks each available neighbor.
+
+  Investigate a gauge
+  Choose Compare outlets. Move the radius from 2 to 3 and compare the
+  three picks. Try the record from A1. Close the demo to discard the
+  experiment or apply the B2 search settings in Rules. The sample record
+  stays in the demo. Your own notes and evidence remain in the case.
+
+  Design a terrain challenge
 
 Open Elevation > Design a terrain challenge > Two-cell example.
 Choose Try challenge. Can you send the drop from C3 to C5 by changing
@@ -85,3 +98,6 @@ If the map is blank, check that assets/d8.js was extracted with index.html.
 
 Learn and Terrain lab use synthetic grids. Counts describe contributing land.
 This lesson cannot validate a real gauge location or predict flooding.
+
+The original code's MIT license is in index.html. The elevation library
+and dependency notices are in assets/terrain.js. The sample uses USGS 3DEP.

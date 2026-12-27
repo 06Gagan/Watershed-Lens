@@ -9,6 +9,11 @@ const dir=process.argv[2];
   await page.goto(require('node:url').pathToFileURL(path.resolve(process.argv[3] || 'index.html')).href);
   await page.click('#openElevation');
   await page.waitForSelector('#demInfo:visible');
+  const angles=await page.evaluate(()=>{
+   const {width,height,values,valid}=dem;
+   return Array.from(valid,(_,i)=>TerrainGrid.split(width,height,values,valid,i,'dinf').angle??-1);
+  });
+  require('node:fs').writeFileSync(path.join(dir,'raw-angles.json'),JSON.stringify(angles));
   for(const name of ['raw','control','filled','slope','gap']){
    if(name==='control'){
     await page.click('#demMiddle');
@@ -29,6 +34,27 @@ const dir=process.argv[2];
     const download=page.waitForEvent('download');
     await page.click('#gis'+button);
     await (await download).saveAs(path.join(dir,name+'-lens.'+ext));
+   }
+   if(name==='raw'||name==='gap'){
+    await page.click('#senseLab > summary');
+    if(name==='raw')await page.click('#senseDemo');
+    await page.waitForSelector('#senseReport:visible');
+    await page.click('#shareExports > summary');
+    const save=async(button,suffix)=>{
+     const event=page.waitForEvent('download');
+     await page.click(button);
+     const file=await event;
+     await file.saveAs(path.join(dir,name+'-'+suffix));
+    };
+    await save('#saveComparison','comparison.csv');
+    for(const [j,model] of ['mfd-p1','mfd-p2','mfd-p4','d8','dinf'].entries()){
+     if(j===3)await page.click('#byMethod');
+     await page.locator('#senseChoices button').nth(j%3).click();
+     await save('#saveShare',model+'.tif');
+    }
+    await page.click('#byPower');
+    await page.click('#shareExports > summary');
+    await page.click('#senseLab > summary');
    }
   }
  }finally{await browser.close()}

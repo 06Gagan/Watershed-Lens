@@ -70,9 +70,118 @@ def trace(nxt, start):
     return path
 
 
+def compare_angles(z, affine, crs):
+    vf = ViewFinder(affine=affine, shape=z.shape, crs=crs, nodata=-9999.)
+    model = Grid(viewfinder=vf)
+    dem = Raster(z.astype(float), viewfinder=vf)
+    expected = np.asarray(model.flowdir(dem, routing="dinf"))[1:-1, 1:-1]
+    angles = np.array(json.loads((OUT / "raw-angles.json").read_text())).reshape(z.shape)
+    actual = angles[1:-1, 1:-1]
+    assert np.isfinite(expected).all()
+    assert np.array_equal(actual < 0, expected < 0)
+    moving = expected >= 0
+    diff = np.abs(actual[moving] - expected[moving])
+    error = np.minimum(diff, 2*np.pi - diff)
+    print("D-infinity interior", moving.sum(), "directions,", (~moving).sum(),
+          "stops, discrepancies", (error > 1e-10).sum(), "max radians", error.max(), flush=True)
+    # Lens keeps a tied D8 edge first. pysheds visits facets from east.
+    # Accept different angles only after proving both maximize the same slope.
+    rows = []
+    for r, c in np.argwhere(moving)[error > 1e-10] + 1:
+        ring = [float(z[r+dy,c+dx]) for dy,dx in OFFSETS]
+        center = float(z[r,c])
+        candidates = []
+        for side in range(0,8,2):
+            for turn in (-1,1):
+                diag = (side + turn) % 8
+                u, v = center-ring[side], ring[side]-ring[diag]
+                angle = np.clip(np.arctan2(v,u), 0, np.pi/4)
+                score = (u+v)**2 if angle == np.pi/4 else 2*u*u if angle == 0 else 2*(u*u+v*v)
+                if u*np.cos(angle) + v*np.sin(angle) > 0:
+                    candidates.append((score, ((2-side)*np.pi/4-turn*angle) % (2*np.pi)))
+        maximum = max(score for score, _ in candidates)
+        winners = [a for score,a in candidates if score == maximum]
+        lens, gis = actual[r-1,c-1], expected[r-1,c-1]
+        for chosen in (lens, gis):
+            assert any(abs(a-chosen)<1e-10 for a in winners), (r,c,chosen,winners)
+        rows.append([r+1,c+1,round(np.degrees(lens),6),round(np.degrees(gis),6),"equal maximum slope"])
+    with (OUT / "dinf-differences.csv").open("w", newline="") as report:
+        writer = csv.writer(report)
+        writer.writerow(["row","column","lens_degrees","pysheds_degrees","reason"])
+        writer.writerows(rows)
+    assert len(rows) == 75
+    print("Verified equal-slope alternatives", len(rows))
+
+
+def compare_shares(name, z, valid, affine, crs):
+    """Independent vectorized slopes, then height-ordered propagation without a queue."""
+    height, width = z.shape
+    point = (193, 199) if name == "raw" else (5, 5)
+    target = (point[0]-1)*width + point[1]-1
+    h = np.where(valid, z.astype(float), np.inf)
+    padded = np.pad(h, 1, constant_values=np.inf)
+    neighbors = np.stack([padded[1+y:1+y+height, 1+x:1+x+width] for y,x in OFFSETS])
+    with np.errstate(invalid="ignore"):
+        drops = np.where(valid, np.maximum(h-neighbors, 0), 0)
+    slopes = drops / np.hypot(*np.array(OFFSETS).T)[:,None,None]
+    edges = np.eye(8)[slopes.argmax(axis=0)].transpose(2,0,1)
+    edges[:,slopes.max(axis=0)==0] = 0
+    inf = edges.copy()
+    best = np.max(drops**2 / np.array([1,2]*4)[:,None,None], axis=0)
+    for k in range(8):
+        side, diagonal = (k,k+1) if k%2==0 else ((k+1)%8,k)
+        along = drops[side]
+        across = drops[diagonal]-along
+        score = along**2 + across**2
+        win = (across>0)&(across<along)&(score>best)
+        part = np.arctan2(across[win],along[win])*4/np.pi
+        inf[:,win] = 0
+        inf[side,win],inf[diagonal,win] = 1-part,part
+        best[win] = score[win]
+    with (OUT / (name+"-comparison.csv")).open() as table:
+        rows = list(csv.DictReader(table))
+    assert [r["model"] for r in rows] == ["mfd-p1","mfd-p2","mfd-p4","d8","dinf"]
+    order = np.argsort(h.ravel())
+    offsets = np.array([y*width+x for y,x in OFFSETS])
+    for row in rows:
+        model = row["model"]
+        if model.startswith("mfd"):
+            weights = slopes**int(model[-1])
+            weights /= np.where(weights.sum(axis=0)>0,weights.sum(axis=0),1)
+        else:
+            weights = edges if model=="d8" else inf
+        w = weights.reshape(8,-1)
+        # All paths in the same elevation group are independent.
+        shares = np.zeros(z.size)
+        shares[target] = 1
+        for i in order:
+            if i == target:
+                continue
+            for d in range(8):
+                if w[d,i]:
+                    shares[i] += w[d,i]*shares[i+offsets[d]]
+        with rasterio.open(OUT / (name+"-"+model+".tif")) as ds:
+            assert ds.transform == affine and ds.crs == crs and ds.nodata == -1
+            assert ds.dtypes == ("float32",) and ds.shape == z.shape
+            saved = ds.read(1)
+            assert np.array_equal(saved == -1, ~valid)
+            np.testing.assert_allclose(saved[valid], shares[valid.ravel()], rtol=1e-6, atol=1e-12)
+        assert (int(row["target_row"]),int(row["target_col"])) == point
+        assert int(row["reachable"]) == np.count_nonzero(shares)
+        assert int(row["inputs"]) == valid.sum()
+        np.testing.assert_allclose(float(row["terminal_total"]),valid.sum(),rtol=1e-9)
+        np.testing.assert_allclose(float(row["equivalent_cells"]),shares.sum(),rtol=1e-9)
+        np.testing.assert_allclose(float(row["area_m2"]),shares.sum()*abs(affine.determinant),rtol=1e-9)
+        print(name, model, "share grid and area verified", shares.sum(), flush=True)
+
+
 def compare(name, point):
     with rasterio.open(SAMPLE if name in ("raw","control","filled") else OUT / (name+".tif")) as ds:
         z, valid, affine, crs = ds.read(1), ds.read_masks(1) != 0, ds.transform, ds.crs
+    if name == "raw":
+        compare_angles(z, affine, crs)
+    if name in ("raw", "gap"):
+        compare_shares(name, z, valid, affine, crs)
     w = z.shape[1]
     index = (point[0]-1)*w + point[1]-1
     def read(ext):

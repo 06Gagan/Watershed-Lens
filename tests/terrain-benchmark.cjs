@@ -68,6 +68,16 @@ async function benchmark(){
           w.terminate();
           if(result.cells!==size*size)throw Error('Incomplete benchmark');
         }
+        const t0=performance.now(),comparison=launchRouting(g,null,false,0,192*size+198);
+        const result=await new Promise((resolve,reject)=>{
+          comparison.onmessage=e=>resolve(e.data);
+          comparison.onerror=reject;
+        });
+        comparison.terminate();
+        const comparisonMs=performance.now()-t0;
+        if(result.cells!==size*size||result.totals.length!==5||
+           result.terminalTotals.some(n=>Math.abs(n-size*size)>1e-9*size*size))
+          throw Error('Incomplete model comparison');
         const original=dem;
         dem=g;startRouting();
         const old=activeRoute,late=old.onmessage;
@@ -77,7 +87,7 @@ async function benchmark(){
         late({data:{cells:0}});
         if(activeRoute||demFlow||!el('demRunStatus').textContent.includes('canceled'))throw Error('Cancellation failed');
         const median=a=>a.sort((x,y)=>x-y)[2];
-        return {elapsedMs:median(elapsed),computeMs:median(compute),cancelMs};
+        return {elapsedMs:median(elapsed),computeMs:median(compute),comparisonMs,cancelMs};
       },size);
       console.log(size,{...stats,...child(size,'typed')});
     }

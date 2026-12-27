@@ -7,6 +7,297 @@ const context = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../assets/d8.js'), 'utf8'), context);
 const {route, accumulate, watershed} = context.D8;
 
+test('scenario solver agrees with every one-cell edit routed on the full grid up to first rim contact',()=>{
+  const {windowAt,solve,attempt,rim,editable}=context.Scenario;
+  const v=new Uint8Array(49).fill(1);
+  const z=Float32Array.from(v,(_,i)=>80-5*Math.floor(i/7)-2*(i%7));
+  const c=windowAt(7,7,z,v,24);
+  c.locked=[6,8];c.budget=5;
+  const global=i=>(Math.floor(i/5)+1)*7+1+i%5;
+  const local=i=>(Math.floor(i/7)-1)*5+i%7-1;
+  const original=[...z],all=[];
+  for(let i=0;i<25;i++)if(editable(c,i))for(let d=-5;d<=5;d++)if(d){
+    const edited=z.slice();edited[global(i)]+=d;
+    const {next}=context.TerrainGrid.route(7,7,edited,v);
+    const path=[12];
+    for(let j=24;next[j]>=0&&!rim(local(j));){
+      j=next[j];path.push(local(j));
+    }
+    assert.deepEqual([...attempt(c,i,d).path],path);
+    all.push({cell:i,delta:d,path});
+  }
+  let solved=0;
+  for(let goal=0;goal<25;goal++)if(rim(goal)){
+    c.goal=goal;
+    const result=solve(c);
+    if(result.already){assert.equal(result.minimum,null);continue}
+    assert.equal(result.checked,60);
+    const wins=all.filter(x=>x.path.at(-1)===goal);
+    const cost=Math.min(...wins.map(x=>Math.abs(x.delta)));
+    const key=x=>x.cell+':'+x.delta;
+    const best=wins.filter(x=>Math.abs(x.delta)===cost).map(key).sort();
+    assert.deepEqual(Array.from(result.optimal,key).sort(),best);
+    if(best.length)solved++;
+  }
+  assert.ok(solved>0);
+  assert.deepEqual([...z],original);
+});
+
+test('Crater Lake C5 requires two simultaneous edits and respects a shared budget',async()=>{
+  const {fromArrayBuffer}=await import('geotiff');
+  const bytes=fs.readFileSync(require.resolve('../fixtures/crater-lake.tif'));
+  const image=await (await fromArrayBuffer(Uint8Array.from(bytes).buffer)).getImage();
+  const [z]=await image.readRasters({window:[191,189,196,194]});
+  const S=context.Scenario;
+  const base={...S.windowAt(5,5,z,new Uint8Array(25).fill(1),12),goal:14,budget:2};
+  const c={...base,version:3,seed:null,grading:'minimum'};
+  const saved=JSON.stringify(c);
+  assert.equal(S.solve(base).minimum,null);
+  const r=S.solve(c);
+  assert.equal(r.total,144);
+  assert.equal(r.checked,94);
+  assert.equal(r.byRoute,50);
+  assert.equal(r.byCost,0);
+  const plan=r.optimal[0];
+  assert.ok(S.stress(c,plan,0.01).stable);
+  const fail=S.stress(c,plan,0.05);
+  assert.equal(fail.stable,false);
+  assert.equal(fail.at,12);
+  assert.deepEqual([...fail.example],[12,18,24]);
+  assert.equal(fail.stillReaches,false);
+  assert.equal(S.robust(c,0.05).minimum,null);
+  const wider={...c,budget:3};
+  const stable=S.robust(wider,0.05);
+  assert.equal(stable.minimum,3);
+  assert.equal(stable.optimal.length,1);
+  assert.equal(stable.optimal[0].second.delta,2);
+  assert.ok(S.stress(wider,stable.optimal[0],0.05).stable);
+  assert.equal(S.robust(wider,0.25).minimum,null);
+  assert.deepEqual(S.robust(c,0).optimal,r.optimal);
+  for(const bad of [NaN,-1,Infinity,1.1])assert.throws(()=>S.robust(c,bad),/error/);
+  const larger=S.solve({...c,budget:10});
+  assert.equal(larger.total,5200);
+  assert.equal(larger.checked,374);
+  assert.equal(larger.byCost,4652);
+  assert.equal(larger.requiresPair,false);
+  assert.deepEqual(larger.optimal,r.optimal);
+  assert.ok(r.requiresPair);
+  assert.equal(r.minimum,2);
+  assert.equal(r.optimal.length,1);
+  for(const [cell,delta] of [[13,-1],[18,1]])
+    assert.deepEqual([...S.attempt(c,cell,delta).path],[12,18,24]);
+  const trial=S.grade(S.read(saved),18,1,{cell:13,delta:-1});
+  assert.deepEqual([...trial.path],[12,13,14]);
+  const x=trial.explanation;
+  assert.equal(x.at,12);
+  assert.equal(x.before.next,18);
+  assert.equal(x.after.next,13);
+  assert.equal(x.neighbors[2].after.slope.toFixed(3),'3.382');
+  assert.equal(x.neighbors[3].after.slope.toFixed(3),'3.352');
+  assert.deepEqual(Array.from(x.alone,e=>[...e.path]),[[12,18,24],[12,18,24]]);
+  assert.ok(x.alone.every(e=>!e.success));
+  assert.ok(trial.accepted);
+  assert.equal(S.solve({...c,locked:[13]}).minimum,null);
+  for(const cell of [13,12,14,18])
+    assert.throws(()=>S.attempt({...c,locked:[18]},13,-1,{cell,delta:1}));
+  assert.throws(()=>S.attempt(c,13,-1,{cell:18,delta:2}),/combined/);
+  assert.throws(()=>S.attempt(base,13,-1,{cell:18,delta:1}),/second/);
+  const generated=S.generate(c,1).challenge;
+  assert.equal(S.read(JSON.stringify(generated)).version,3);
+  assert.equal(JSON.stringify(c),saved);
+});
+
+test('stable search keeps protective off-path raises and matches exhaustive local error corners',()=>{
+  const S=context.Scenario,heights=Array(25).fill(20),valid=new Uint8Array(25).fill(1);
+  heights[12]=10;heights[13]=9;heights[14]=2;heights[18]=8;heights[24]=1;
+  const c={version:3,seed:null,grading:'minimum',heights,start:12,goal:14,budget:2,locked:[6,7,8,11,16,17]};
+  const key=t=>[t.cell,t.delta,t.second?.cell,t.second?.delta].join('/');
+  const result=S.robust(c,0.5);
+  assert.equal(result.minimum,2);
+  assert.ok(result.optimal.some(t=>key(t)==='13/-1/18/1'));
+  const edits=[];
+  for(const i of [13,18])for(const d of [-2,-1,1,2]){
+    edits.push(S.attempt(c,i,d));
+    if(i===13&&Math.abs(d)===1)for(const delta of [-1,1])
+      edits.push(S.attempt(c,i,d,{cell:18,delta}));
+  }
+  for(const error of [0,0.25,0.5,1]){
+    const safe=[];
+    for(const t of edits.filter(t=>t.success)){
+      const grid=Float32Array.from(heights);
+      grid[t.cell]+=t.delta;
+      if(t.second)grid[t.second.cell]+=t.second.delta;
+      const holds=t.path.slice(0,-1).every((at,k)=>{
+        for(let mask=0;mask<512;mask++){
+          const z=grid.slice();
+          [-6,-5,-4,-1,0,1,4,5,6].forEach((offset,j)=>z[at+offset]+=(mask&(1<<j))?error:-error);
+          if(context.TerrainGrid.route(5,5,z,valid).next[at]!==t.path[k+1])return false;
+        }
+        return true;
+      });
+      assert.equal(S.stress(c,t,error).stable,holds);
+      if(holds)safe.push(t);
+    }
+    const minimum=Math.min(...safe.map(t=>t.cost));
+    assert.deepEqual(Array.from(S.robust(c,error).optimal,key).sort(),safe.filter(t=>t.cost===minimum).map(key).sort());
+  }
+});
+
+test('explanation locates the first changed decision, including ties and interior stops',()=>{
+  const S=context.Scenario,heights=Array(25).fill(20);
+  heights[12]=10;heights[13]=7;heights[14]=6;heights[8]=11;heights[3]=4;
+  const c={version:1,heights,start:12,goal:3,budget:5,locked:[]};
+  const turn=S.grade(c,8,-5);
+  assert.deepEqual([...turn.path],[12,13,8,3]);
+  const x=turn.explanation;
+  assert.equal(x.at,13);
+  assert.equal(x.before.next,14);
+  assert.equal(x.after.next,8);
+  assert.equal(x.after.tied,true);
+  assert.equal(x.neighbors.length,8);
+  assert.equal(x.alone.length,0);
+  const stop=S.grade(c,13,-2).explanation;
+  assert.equal(stop.at,13);
+  assert.equal(stop.after.next,null);
+  assert.ok(stop.neighbors.every(r=>r.after.slope<=0));
+  const unchanged=S.grade(c,8,-1).explanation;
+  assert.equal(unchanged.changed,false);
+  assert.equal(unchanged.before.next,unchanged.after.next);
+  heights[13]=11;
+  const exit=S.grade(c,8,-2).explanation;
+  assert.equal(exit.at,12);
+  assert.equal(exit.before.next,null);
+  assert.equal(exit.after.next,8);
+});
+
+test('two-cell minima match independent full-grid routing with locked cells',()=>{
+  const S=context.Scenario,valid=new Uint8Array(25).fill(1);
+  const z=Float32Array.from(valid,(_,i)=>60-3*Math.floor(i/5)-i%5);
+  const c={...S.windowAt(5,5,z,valid,12),version:3,grading:'minimum',seed:null,locked:[6,8]};
+  const plans=[];
+  function visit(start,remaining,edits){
+    if(edits.length){
+      const grid=z.slice();
+      for(const [cell,d] of edits)grid[cell]+=d;
+      const {next}=context.TerrainGrid.route(5,5,grid,valid);
+      let end=12;
+      while(S.inside(end)&&next[end]>=0)end=next[end];
+      plans.push({end,cost:c.budget-remaining,key:JSON.stringify(edits)});
+    }
+    if(edits.length<2)for(let i=start;i<25;i++)if(S.editable(c,i))
+      for(let d=-remaining;d<=remaining;d++)if(d)visit(i+1,remaining-Math.abs(d),[...edits,[i,d]]);
+  }
+  visit(0,c.budget,[]);
+  for(let goal=0;goal<25;goal++)if(S.rim(goal)){
+    const r=S.solve({...c,goal});
+    assert.equal(r.checked+r.byCost+r.byRoute,plans.length);
+    const wins=plans.filter(p=>p.end===goal&&!r.already);
+    const min=Math.min(...wins.map(p=>p.cost));
+    const keys=Array.from(r.optimal,x=>JSON.stringify([x,x.second].filter(Boolean).map(e=>[e.cell,e.delta])));
+    assert.deepEqual(keys.sort(),wins.filter(p=>p.cost===min).map(p=>p.key).sort());
+  }
+});
+
+test('pruning preserves every tied optimum and generated pair across pits, flats and locks',()=>{
+  const S=context.Scenario;
+  let state=4321;
+  const next=()=>state=(Math.imul(state,1664525)+1013904223)>>>0;
+  let ties=0,pruned=0;
+  for(let k=0;k<6;k++){
+    const c={version:3,seed:null,grading:'minimum',budget:3,locked:k%2?[8,17]:[],
+      heights:Array.from({length:25},()=>next()%6),start:12,goal:0};
+    const pairs=[];
+    for(let start=6;start<=18;start++)if(S.inside(start)&&!c.locked.includes(start)){
+      c.start=start;
+      const cells=Array.from({length:25},(_,i)=>i).filter(i=>S.editable(c,i));
+      const trials=[];
+      for(const i of cells)for(const d of [-3,-2,-1,1,2,3]){
+        trials.push(S.attempt(c,i,d));
+        for(const j of cells)if(j>i)for(const e of [-2,-1,1,2])if(Math.abs(d)+Math.abs(e)<=3)
+          trials.push(S.attempt(c,i,d,{cell:j,delta:e}));
+      }
+      const key=t=>[t.cell,t.delta,t.second?.cell,t.second?.delta,...t.path].join('/');
+      for(const goal of new Set(trials.map(t=>t.path.at(-1)).filter(S.rim))){
+        const result=S.solve({...c,goal});
+        assert.equal(result.total,trials.length);
+        if(result.before.at(-1)===goal)continue;
+        pairs.push([start,goal]);
+        const wins=trials.filter(t=>t.path.at(-1)===goal);
+        const best=Math.min(...wins.map(t=>t.cost));
+        const expected=wins.filter(t=>t.cost===best).map(key).sort();
+        assert.deepEqual(Array.from(result.optimal,key).sort(),expected);
+        assert.equal(result.requiresPair,wins.every(t=>!!t.second));
+        if(expected.length>1)ties++;
+        pruned+=result.byCost;
+      }
+    }
+    pairs.sort(([a,b],[x,y])=>a-x||b-y);
+    if(!pairs.length)assert.throws(()=>S.generate(c,1),/No solvable/);
+    for(let j=0;j<pairs.length;j++){
+      const {challenge,count}=S.generate(c,j+1);
+      assert.equal(count,pairs.length);
+      assert.deepEqual([challenge.start,challenge.goal],pairs[j]);
+    }
+  }
+  assert.ok(ties>0&&pruned>0);
+});
+
+test('seeded challenge pairs exhaust the solvable set without changing the input or bypassing locks',()=>{
+  const {windowAt,generate,solve,inside,rim,read}=context.Scenario;
+  const v=new Uint8Array(25).fill(1);
+  const c=windowAt(5,5,Float32Array.from(v,(_,i)=>50-3*Math.floor(i/5)-i%5),v,12);
+  c.locked=[6,8];c.budget=4;
+  const expected=[],original=JSON.stringify(c);
+  for(let start=0;start<25;start++)if(inside(start)&&!c.locked.includes(start)){
+    for(let goal=0;goal<25;goal++)if(rim(goal)&&solve({...c,start,goal}).minimum!==null)
+      expected.push([start,goal]);
+  }
+  assert.ok(expected.length>1);
+  for(let i=0;i<expected.length;i++){
+    const {challenge:a,count}=generate(c,i+1);
+    assert.equal(count,expected.length);
+    assert.deepEqual([a.start,a.goal],expected[i]);
+    assert.ok(solve(a).optimal.every(s=>!c.locked.includes(s.cell)));
+  }
+  const first=generate(c,1).challenge,repeat=generate(first,expected.length+1).challenge;
+  assert.deepEqual([first.start,first.goal],[repeat.start,repeat.goal]);
+  assert.equal(JSON.stringify(read(JSON.stringify(first))),JSON.stringify(first));
+  assert.equal(JSON.stringify(c),original);
+  assert.throws(()=>read(JSON.stringify({...first,seed:2})),/seed/);
+  assert.throws(()=>read(JSON.stringify({...first,grading:'free'})),/Invalid/);
+  for(const bad of [-1,0,1.5,1000000,NaN])assert.throws(()=>generate(c,bad),/seed/);
+  assert.throws(()=>generate({...c,heights:Array(25).fill(1)},1),/No solvable/);
+});
+
+test('minimum grading accepts all tied optima and distinguishes reaching the goal from passing',()=>{
+  const {windowAt,solve,grade,read}=context.Scenario;
+  const z=Float32Array.from([93,91,88,84,80,91,88,87,83,78,89,86,84,82,76,88,84,81,78,74,86,82,79,75,72]);
+  const legacy=windowAt(5,5,z,new Uint8Array(25).fill(1),12);
+  const strict=read(JSON.stringify({...legacy,version:2,grading:'minimum',seed:null}));
+  const best=solve(strict).optimal;
+  assert.ok(best.length>=2);
+  best.forEach(s=>assert.equal(grade(strict,s.cell,s.delta).accepted,true));
+  const trial=grade(strict,17,-3);
+  assert.ok(trial.success&&!trial.accepted);
+  assert.ok(grade(read(JSON.stringify(legacy)),17,-3).accepted);
+});
+
+test('scenario rejects missing data, protected edits, invalid budgets and unsolvable files',()=>{
+  const {windowAt,solve,attempt,read}=context.Scenario;
+  const v=new Uint8Array(25).fill(1),z=new Float32Array(25).fill(12);
+  const c=windowAt(5,5,z,v,12);c.locked=[7];
+  assert.equal(solve(c).minimum,null);
+  assert.throws(()=>read(JSON.stringify(c)),/solvable/);
+  for(const i of [0,7,12,24])assert.throws(()=>attempt(c,i,-1),/unlocked/);
+  for(const d of [0,4,-4,.1])assert.throws(()=>attempt(c,11,d),/unlocked/);
+  for(const bad of [{budget:0},{budget:11},{start:24},{goal:12},{locked:[12]},{version:2},{answer:17}])
+    assert.throws(()=>read(JSON.stringify({...c,...bad})));
+  assert.throws(()=>read(' '.repeat(8193)),/8 KiB/);
+  assert.throws(()=>windowAt(5,5,z,v,1),/inside/);
+  v[0]=0;
+  assert.throws(()=>windowAt(5,5,z,v,12),/missing/);
+});
+
 const {priorityFlood}=context.TerrainGrid;
 test('Priority-Flood uses the lowest spill and leaves edges, originals and protected sinks intact',()=>{
   const z=new Int16Array([9,9,9,9,9, 9,2,3,7,5, 9,8,4,5,9, 9,9,9,9,9]);

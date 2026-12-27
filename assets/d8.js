@@ -1334,6 +1334,289 @@ var TerrainGrid;
                 next.byteLength + counts.byteLength + pending.byteLength + queue.byteLength };
     }
     TerrainGrid.route = route;
+    // Clockwise from north. Reuse the buffers across cells in the worker.
+    function split(width, height, z, valid, i, p, targets = new Int32Array(8), shares = new Float64Array(8)) {
+        if (p !== 'd8' && p !== 'dinf' && ![1, 2, 4].includes(p))
+            throw new RangeError('Choose power 1, 2 or 4.');
+        const y = Math.floor(i / width), x = i % width;
+        let best = -1, max = 0, flags = 0;
+        shares.fill(0);
+        targets.fill(-1);
+        let angle = null, tied = false;
+        if (valid[i])
+            for (let k = 0; k < 8; k++) {
+                const r = y + (k === 0 || k === 1 || k === 7 ? -1 : k >= 3 && k <= 5 ? 1 : 0);
+                const c = x + (k >= 1 && k <= 3 ? 1 : k >= 5 ? -1 : 0);
+                if (r < 0 || r >= height || c < 0 || c >= width) {
+                    flags |= 1;
+                    continue;
+                }
+                const j = r * width + c;
+                if (!valid[j]) {
+                    flags |= 2;
+                    continue;
+                }
+                const drop = z[i] - z[j];
+                if (drop <= 0)
+                    continue;
+                targets[k] = j;
+                // Common cell size cancels. Compare squared slopes as in strict D8.
+                const score = drop * drop * (k % 2 ? 1 : 2);
+                shares[k] = score;
+                if (score > max) {
+                    best = k;
+                    max = score;
+                    tied = false;
+                }
+                else if (score === max)
+                    tied = true;
+            }
+        if (best >= 0 && p === 'dinf') {
+            // All facet boundaries have already competed as D8 edges. Only a
+            // gradient strictly inside a 45-degree sector can improve that choice.
+            let side = best, diagonal = -1, part = 0;
+            for (let k = 0; k < 8; k++) {
+                const a = k % 2 ? (k + 1) % 8 : k, b = k % 2 ? k : k + 1;
+                const u = targets[a], v = targets[b];
+                if (u < 0 || v < 0)
+                    continue;
+                const along = z[i] - z[u], across = z[u] - z[v];
+                if (across <= 0 || across >= along)
+                    continue;
+                const score = 2 * (along * along + across * across);
+                if (score === max)
+                    tied = true;
+                if (score <= max)
+                    continue;
+                max = score;
+                side = a;
+                diagonal = b;
+                tied = false;
+                part = Math.atan2(across, along) / (Math.PI / 4);
+            }
+            shares.fill(0);
+            shares[side] = 1 - part;
+            if (diagonal >= 0)
+                shares[diagonal] = part;
+            const direction = side + ((side + 1) % 8 === diagonal ? part : -part);
+            angle = ((10 - direction) % 8) * (Math.PI / 4); // Counterclockwise from east.
+        }
+        else if (best >= 0 && p === 'd8') {
+            shares.fill(0);
+            shares[best] = 1;
+        }
+        else if (best >= 0 && typeof p === 'number') {
+            let sum = 0;
+            for (let k = 0; k < 8; k++) {
+                shares[k] = (shares[k] / max) ** (p / 2);
+                sum += shares[k];
+            }
+            for (let k = 0; k < 8; k++)
+                shares[k] /= sum;
+        }
+        return { shares, targets, best, flags, angle, tied };
+    }
+    TerrainGrid.split = split;
+    function fractional(width, height, z, valid, p, distribute = split, target = -1) {
+        const n = width * height;
+        if (![width, height].every(v => Number.isInteger(v) && v > 0 && v <= 1024) || z.length !== n || valid.length !== n)
+            throw new RangeError('Invalid grid for fractional flow.');
+        if (p !== 'd8' && p !== 'dinf' && ![1, 2, 4].includes(p))
+            throw new RangeError('Choose power 1, 2 or 4.');
+        const counts = new Float64Array(n), strict = new Uint32Array(n), boundary = new Uint8Array(n);
+        const queue = new Uint32Array(n), pending = new Uint8Array(n);
+        const targets = new Int32Array(8), shares = new Float64Array(8);
+        let head = 0, tail = 0, cells = 0, stops = 0, total = 0;
+        for (let i = 0; i < n; i++)
+            if (valid[i]) {
+                if (!Number.isFinite(z[i]))
+                    throw new Error('Invalid elevation.');
+                cells++;
+                counts[i] = strict[i] = 1;
+                const { flags } = distribute(width, height, z, valid, i, p, targets, shares);
+                boundary[i] = flags;
+                for (const j of targets)
+                    if (j >= 0)
+                        pending[j]++;
+            }
+        for (let i = 0; i < n; i++)
+            if (valid[i] && !pending[i])
+                queue[tail++] = i;
+        // Keep all downhill targets in the queue, including zero-share edges.
+        // Strict D8 and D-infinity may choose entirely different receivers.
+        while (head < tail) {
+            const i = queue[head++];
+            const { best } = distribute(width, height, z, valid, i, p, targets, shares);
+            if (best < 0) {
+                total += counts[i];
+                stops++;
+                continue;
+            }
+            strict[targets[best]] += strict[i];
+            for (let k = 0; k < 8; k++) {
+                const j = targets[k];
+                if (j < 0)
+                    continue;
+                counts[j] += counts[i] * shares[k];
+                if (shares[k] > 0)
+                    boundary[j] |= boundary[i];
+                if (--pending[j] === 0)
+                    queue[tail++] = j;
+            }
+        }
+        if (head !== cells || Math.abs(total - cells) > 1e-9 * cells)
+            throw new Error('Fractional mass check failed.');
+        // Visit receivers before donors. The target absorbs its own unit even
+        // when it has lower neighbors. Track reachability separately from rounding.
+        let fraction = null, reachable = 0;
+        if (target !== -1) {
+            if (!Number.isInteger(target) || !valid[target])
+                throw new RangeError('Choose a valid target.');
+            fraction = new Float64Array(n);
+            fraction[target] = 1;
+            pending[target] = 1;
+            let sum = 0;
+            for (let pos = tail - 1; pos >= 0; pos--) {
+                const i = queue[pos];
+                if (i !== target) {
+                    distribute(width, height, z, valid, i, p, targets, shares);
+                    for (let k = 0; k < 8; k++) {
+                        const j = targets[k];
+                        if (j < 0 || !pending[j] || shares[k] === 0)
+                            continue;
+                        pending[i] = 1;
+                        fraction[i] += shares[k] * fraction[j];
+                    }
+                }
+                if (pending[i])
+                    reachable++;
+                sum += fraction[i];
+            }
+            if (Math.abs(sum - counts[target]) > 1e-9 * counts[target])
+                throw new Error('Upstream share check failed.');
+        }
+        return { counts, strict, boundary, total, cells, stops, p, fraction, reachable };
+    }
+    TerrainGrid.fractional = fractional;
+    function sensitivity(width, height, z, valid, target, run = fractional, distribute = split) {
+        if (!Number.isInteger(target) || !valid[target])
+            throw new RangeError('Choose a valid target.');
+        const totals = [], maps = [];
+        const reaches = [], warnings = [], terminalTotals = [];
+        let cells = 0, stops = 0;
+        for (const p of [1, 2, 4, 'd8', 'dinf']) {
+            const f = run(width, height, z, valid, p, distribute, target);
+            totals.push(f.counts[target]);
+            maps.push(f.fraction);
+            reaches.push(f.reachable);
+            warnings.push(f.boundary[target]);
+            cells = f.cells;
+            stops = f.stops;
+            terminalTotals.push(f.total);
+        }
+        // Precompute a witness for the power sweep and for each MFD setting
+        // compared with D8 and D-infinity. Keep all maps on one spatial extent.
+        const examples = [target, target, target, target], ranges = [0, 0, 0, 0];
+        let left = target % width, right = left, top = Math.floor(target / width), bottom = top;
+        for (let i = 0; i < z.length; i++) {
+            const a = maps[0][i], b = maps[1][i], c = maps[2][i], d = maps[3][i], e = maps[4][i];
+            if (!(a || b || c || d || e))
+                continue;
+            const x = i % width, y = Math.floor(i / width);
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+            for (let k = 0; k < 4; k++) {
+                const m = k ? maps[k - 1][i] : a;
+                const spread = k ? Math.max(m, d, e) - Math.min(m, d, e) : Math.max(a, b, c) - Math.min(a, b, c);
+                if (spread > ranges[k]) {
+                    ranges[k] = spread;
+                    examples[k] = i;
+                }
+            }
+        }
+        const x = Math.max(0, left - 2), y = Math.max(0, top - 2);
+        return { target, totals, reaches, warnings, examples, cells, stops, terminalTotals, x, y, w: Math.min(width, right + 3) - x, h: Math.min(height, bottom + 3) - y,
+            one: maps[0], two: maps[1], four: maps[2], d8: maps[3], dinf: maps[4] };
+    }
+    TerrainGrid.sensitivity = sensitivity;
+    // For strictly descending flow, a path may hit both points in only one
+    // order. Sum the path mass visiting either point, counting each path once.
+    function gaugeBalance(a, b, model) {
+        if (a.target === b.target)
+            throw new RangeError('Select two different pixels.');
+        if (!Number.isInteger(model) || model < 0 || model > 4 || a.cells !== b.cells || a.one.length !== b.one.length)
+            throw new RangeError('Use the same grid and model for both pixels.');
+        const map = (f) => [f.one, f.two, f.four, f.d8, f.dinf][model];
+        const ab = map(b)[a.target], ba = map(a)[b.target];
+        if (ab > 0 && ba > 0)
+            throw new Error('Two-way flow violates strict descent.');
+        const first = a.totals[model], second = b.totals[model];
+        const shared = first * ab + second * ba;
+        const combined = first + second - shared;
+        if (!Number.isFinite(combined) || shared < 0 || shared > Math.min(first, second) + 1e-9 * a.cells ||
+            combined > a.cells * (1 + 1e-9))
+            throw new Error('Inconsistent two-point balance.');
+        return { first, second, ab, ba, shared, combined, warning: a.warnings[model] | b.warnings[model] };
+    }
+    TerrainGrid.gaugeBalance = gaugeBalance;
+    // A one-unit pulse on a known surface. Ten moves of any length stay
+    // inside the grid and cannot reach the radial surfaces' center.
+    function directionTrial(shape, degrees, steps, p) {
+        if (!['plane', 'cone', 'bowl'].includes(shape) || !Number.isFinite(degrees) || degrees < 0 || degrees > 90 ||
+            !Number.isInteger(steps) || steps < 1 || steps > 10 || ![1, 2, 4].includes(p))
+            throw new RangeError('Invalid direction experiment.');
+        const width = 23, center = 11, n = width * width, start = center * width + center;
+        const theta = degrees * Math.PI / 180;
+        const east = degrees === 90 ? 0 : Math.cos(theta), north = degrees === 45 ? east : Math.sin(theta);
+        const z = new Float32Array(n), valid = new Uint8Array(n).fill(1);
+        const sign = shape === 'cone' ? -1 : 1;
+        for (let i = 0; i < n; i++) {
+            const x = i % width - center, y = center - Math.floor(i / width);
+            z[i] = shape === 'plane' ? -(x * east + y * north) :
+                sign * Math.hypot(x - sign * 18 * east, y - sign * 18 * north);
+        }
+        function transport(method) {
+            let mass = new Float64Array(n), next = new Float64Array(n);
+            const path = [{ x: 0, y: 0 }], targets = new Int32Array(8), shares = new Float64Array(8);
+            mass[start] = 1;
+            for (let move = 0; move < steps; move++) {
+                next.fill(0);
+                for (let i = 0; i < n; i++)
+                    if (mass[i]) {
+                        const { best } = split(width, width, z, valid, i, method, targets, shares);
+                        if (best < 0)
+                            throw new Error('Unexpected stop in direction experiment.');
+                        for (let k = 0; k < 8; k++)
+                            if (shares[k] > 0)
+                                next[targets[k]] += mass[i] * shares[k];
+                    }
+                [mass, next] = [next, mass];
+                let x = 0, y = 0, total = 0;
+                for (let i = 0; i < n; i++)
+                    if (mass[i]) {
+                        x += mass[i] * (i % width - center);
+                        y += mass[i] * (center - Math.floor(i / width));
+                        total += mass[i];
+                    }
+                if (Math.abs(total - 1) > 1e-10)
+                    throw new Error('Direction experiment lost mass.');
+                path.push({ x, y });
+            }
+            const { x, y } = path[steps];
+            const offset = y * east - x * north;
+            let variance = 0;
+            for (let i = 0; i < n; i++)
+                if (mass[i]) {
+                    const cross = (center - Math.floor(i / width)) * east - (i % width - center) * north;
+                    variance += mass[i] * (cross - offset) ** 2;
+                }
+            return { path, mass, offset, spread: Math.sqrt(variance), angle: Math.atan2(y, x) * 180 / Math.PI };
+        }
+        return { width, center, east, north, runs: [transport('d8'), transport('dinf'), transport(p)] };
+    }
+    TerrainGrid.directionTrial = directionTrial;
     function validate(h) {
         const { width, height, keys, tie, scale } = h;
         if (![width, height].every(n => Number.isInteger(n) && n >= 1 && n <= 1024))

@@ -122,6 +122,245 @@ test('flat arcs decrease rank and forward traces reproduce areas and upstream wa
   }
 });
 
+test('split flow accounts for diagonal distance, power, masks, ties and closed stops',()=>{
+  const {split,fractional}=context.TerrainGrid;
+  const z=new Float32Array([5,5,5, 5,5,3, 5,5,3]),v=new Uint8Array(9).fill(1);
+  const a=split(3,3,z,v,4,1),b=split(3,3,z,v,4,2);
+  assert.equal(a.best,2);
+  assert.ok(Math.abs(a.shares[2]-1/(1+1/Math.SQRT2))<1e-12);
+  assert.equal(b.shares[2],2/3);
+  assert.equal(b.shares[3],1/3);
+  v[5]=0;
+  assert.equal(split(3,3,z,v,4,4).shares[3],1);
+  assert.equal(fractional(3,3,z,v,4).counts[5],0);
+  const t=fractional(3,1,new Int16Array([1,2,1]),v.slice(0,3),1);
+  assert.deepEqual([...t.counts],[1.5,1,1.5]);
+  assert.deepEqual([...t.strict],[1,1,2]);
+  assert.equal(t.total,3);
+  assert.throws(()=>fractional(3,3,z,v,0),/power/);
+  const flat=fractional(3,3,z.fill(5),v,2);
+  assert.equal(flat.stops,8);
+  assert.equal(flat.total,8);
+});
+
+test('fractional queue matches independent forward paths and strict D8 on rotated planes, cone and bowl',()=>{
+  const n=5,mask=new Uint8Array(n*n).fill(1);
+  for(const surface of [(x,y)=>x+2*y,(x,y)=>2*x-y,Math.hypot,(x,y)=>-Math.hypot(x,y)]){
+    const z=Float32Array.from(mask,(_,i)=>surface(i%n-2,Math.floor(i/n)-2));
+    const d8=context.TerrainGrid.route(n,n,z,mask);
+    for(const p of [1,2,4]){
+      const f=context.TerrainGrid.fractional(n,n,z,mask,p);
+      const expected=new Float64Array(n*n);
+      function walk(i,amount){
+        expected[i]+=amount;
+        const edges=[];
+        let total=0;
+        for(let j=0;j<z.length;j++){
+          const distance=Math.hypot(i%n-j%n,Math.floor(i/n)-Math.floor(j/n));
+          if(distance>1.5||z[j]>=z[i])continue;
+          const weight=((z[i]-z[j])/distance)**p;
+          edges.push([j,weight]);total+=weight;
+        }
+        for(const [j,w] of edges)walk(j,amount*w/total);
+      }
+      z.forEach((_,i)=>walk(i,1));
+      expected.forEach((x,i)=>assert.ok(Math.abs(f.counts[i]-x)<1e-10));
+      assert.deepEqual([...f.strict],[...d8.counts]);
+      assert.ok(Math.abs(f.total-n*n)<1e-10);
+    }
+  }
+});
+
+test('sensitivity holds the target fixed and distinguishes changing shares from reachability',()=>{
+  const run=context.TerrainGrid.sensitivity;
+  const result=run(3,1,new Float32Array([0,3,2]),new Uint8Array([1,1,1]),0);
+  assert.deepEqual([...result.one],[1,.75,0]);
+  assert.ok(Math.abs(result.two[1]-.9)<1e-12);
+  assert.ok(Math.abs(result.four[1]-81/82)<1e-12);
+  assert.equal(result.reaches[0],2);
+  assert.equal(result.examples[0],1);
+  const hole=new Uint8Array([1,0,1]);
+  const z=new Float32Array([3,2,1]);
+  assert.throws(()=>run(3,1,z,hole,1),/valid target/);
+  const isolated=run(3,1,z,hole,2);
+  assert.deepEqual([...isolated.totals],[1,1,1,1,1]);
+  assert.ok(isolated.warnings.every(flag=>flag===3));
+  assert.ok(isolated.reaches.every(n=>n===1));
+});
+
+test('reverse fractions match independent forward paths through splits, joins and nested targets',()=>{
+  const z=[9,8,7,6,5,4,3,2,1];
+  const trace=(i,t,p)=>{
+    if(i===t)return 1;
+    let sum=0,hit=0;
+    for(let j=i+1;j<9;j++){
+      const d=Math.hypot(j%3-i%3,Math.floor(j/3)-Math.floor(i/3));
+      if(d>1.5)continue;
+      const w=((z[i]-z[j])/d)**p;
+      hit+=w*trace(j,t,p);sum+=w;
+    }
+    return sum?hit/sum:0;
+  };
+  for(let t=0;t<9;t++){
+    const f=context.TerrainGrid.sensitivity(3,3,new Float32Array(z),new Uint8Array(9).fill(1),t);
+    [f.one,f.two,f.four].forEach((map,k)=>{
+      const expected=z.map((_,i)=>trace(i,t,[1,2,4][k]));
+      assert.equal(f.reaches[k],expected.filter(x=>x>0).length);
+      assert.ok(Math.abs(f.totals[k]-expected.reduce((a,b)=>a+b,0))<1e-12);
+      map.forEach((x,i)=>assert.ok(Math.abs(x-expected[i])<1e-12));
+    });
+  }
+});
+
+test('method comparison traces a rotated plane to an intermediate target with a split and rejoin',()=>{
+  const z=Float32Array.from({length:25},(_,i)=>20-2*(i%5)+Math.floor(i/5));
+  const v=new Uint8Array(25).fill(1),t=8;
+  const f=context.TerrainGrid.sensitivity(5,5,z,v,t);
+  // Eastward drop 2, northward drop 1. Two paths from (2,1) reach (1,3).
+  const ne=Math.atan(0.5)/(Math.PI/4);
+  assert.ok(Math.abs(f.dinf[11]-2*ne*(1-ne))<1e-12);
+  assert.equal(f.d8[11],0);
+  const d8=context.TerrainGrid.route(5,5,z,v);
+  for(let i=0;i<25;i++){
+    let j=i;
+    while(j>=0&&j!==t)j=d8.next[j];
+    assert.equal(f.d8[i],Number(j===t));
+  }
+  assert.equal(f.totals[3],d8.counts[t]);
+  assert.equal(f.reaches[3],d8.counts[t]);
+  assert.equal(f.reaches[4],f.dinf.filter(x=>x>0).length);
+  for(const map of [f.d8,f.dinf,f.one,f.two,f.four]){
+    assert.equal(map[t],1);
+    assert.ok(map.every(x=>x>=0&&x<=1+1e-12));
+  }
+});
+
+test('D-infinity recovers plane directions and angular shares in all eight sectors',()=>{
+  const mask=new Uint8Array(9).fill(1);
+  for(let k=0;k<8;k++)for(const t of [0,.25,.5,.75]){
+    const angle=(k+t)*Math.PI/4;
+    const z=Float32Array.from(mask,(_,i)=>(1-i%3)*Math.cos(angle)+(Math.floor(i/3)-1)*Math.sin(angle));
+    const f=context.TerrainGrid.split(3,3,z,mask,4,'dinf');
+    assert.ok(Math.abs(f.angle-angle)<1e-6);
+    assert.ok(Math.abs(f.shares[(10-k)%8]-(1-t))<1e-6);
+    assert.ok(Math.abs(f.shares[(9-k)%8]-t)<1e-6);
+    assert.equal(f.shares.filter(x=>x>0).length,t?2:1);
+  }
+});
+
+test('D-infinity handles ties, stops, edges and missing corners without inventing a receiver',()=>{
+  const v=new Uint8Array(9).fill(1),z=new Float32Array(9).fill(10);
+  const split=()=>context.TerrainGrid.split(3,3,z,v,4,'dinf');
+  assert.equal(split().angle,null);
+  z[1]=z[5]=8;
+  assert.equal(split().tied,true);
+  assert.equal(split().angle,Math.PI/2);
+  z[2]=7;
+  assert.equal(split().tied,true);
+  v[2]=0;
+  assert.equal(split().shares[2],0);
+  assert.equal(split().shares[0],1);
+  assert.equal(split().flags,2);
+  assert.equal(context.TerrainGrid.split(2,1,new Int16Array([3,2]),v,0,'dinf').angle,0);
+});
+
+test('D-infinity conserves contributions when the D8 winner is outside the steepest facet',()=>{
+  const v=new Uint8Array(9).fill(1),z=new Float32Array([12,5,12,12,10,6,12,12,2.5]);
+  // Southeast alone would win here. Raise it to leave north as D8 and tilt east-southeast.
+  z[8]=3;
+  const f=context.TerrainGrid.split(3,3,z,v,4,'dinf');
+  assert.equal(f.best,0);
+  assert.equal(f.tied,true);
+  z[1]=5.03;
+  const g=context.TerrainGrid.split(3,3,z,v,4,'dinf');
+  assert.equal(g.best,0);
+  assert.equal(g.shares[0],0);
+  assert.ok(g.shares[2]>0&&g.shares[3]>0);
+  const d8=context.TerrainGrid.route(3,3,z,v);
+  for(let i=0;i<9;i++){
+    const r=context.TerrainGrid.fractional(3,3,z,v,'dinf',context.TerrainGrid.split,i);
+    assert.deepEqual([...r.strict],[...d8.counts]);
+    assert.ok(Math.abs(r.total-9)<1e-12);
+    assert.equal(r.fraction[i],1);
+    assert.ok(Math.abs(r.fraction.reduce((a,b)=>a+b,0)-r.counts[i])<1e-12);
+  }
+});
+
+test('two gauges count nested contributions once in either order and keep separate branches',()=>{
+  const {sensitivity,gaugeBalance}=context.TerrainGrid;
+  const valid=new Uint8Array([1,1,1]);
+  const grid=z=>i=>sensitivity(3,1,new Float32Array(z),valid,i);
+  const chain=grid([3,2,1]),fork=grid([1,2,1]);
+  const a=chain(1),b=chain(2),left=fork(0),right=fork(2);
+  assert.throws(()=>gaugeBalance(a,a,0),/different/);
+  for(let k=0;k<5;k++){
+    const ab=gaugeBalance(a,b,k),ba=gaugeBalance(b,a,k);
+    assert.equal(ab.ab,1);
+    assert.equal(ba.ba,1);
+    assert.equal(ab.shared,2);
+    assert.equal(ab.combined,3);
+    assert.equal(ba.combined,ab.combined);
+    const apart=gaugeBalance(left,right,k);
+    assert.equal(apart.shared,0);
+    assert.equal(apart.combined,3);
+    assert.equal(apart.warning,1);
+    assert.equal(left.terminalTotals[k],3);
+  }
+});
+
+test('two-point area matches a forward trace absorbed at the first selected pixel',()=>{
+  const {sensitivity,gaugeBalance,split}=context.TerrainGrid;
+  const z=new Float32Array([11,9,8,7,6,5,4,2,0]),v=new Uint8Array(9).fill(1);
+  const maps=Array.from(z,(_,i)=>sensitivity(3,3,z,v,i));
+  for(const [k,p] of [1,2,4,'d8','dinf'].entries()){
+    const edges=Array.from(z,(_,i)=>split(3,3,z,v,i,p));
+    for(let a=0;a<8;a++)for(let b=a+1;b<9;b++){
+      // This fixture is already ordered from highest to lowest.
+      const mass=new Float64Array(9).fill(1);
+      for(let i=0;i<9;i++){
+        if(i===a||i===b)continue;
+        edges[i].shares.forEach((w,d)=>{if(w)mass[edges[i].targets[d]]+=mass[i]*w});
+      }
+      const result=gaugeBalance(maps[a],maps[b],k);
+      assert.ok(Math.abs(result.combined-mass[a]-mass[b])<1e-10);
+    }
+  }
+});
+
+test('direction experiment separates angular drift from spreading on a plane',()=>{
+  const trial=context.TerrainGrid.directionTrial;
+  const [d8,inf,mfd]=trial('plane',20,10,1).runs;
+  const rad=20*Math.PI/180,share=20/45;
+  assert.equal(d8.angle,0);
+  assert.equal(d8.spread,0);
+  assert.ok(Math.abs(d8.offset+10*Math.sin(rad))<1e-10);
+  // Ten east or northeast moves yield a binomial northward displacement.
+  assert.ok(Math.abs(inf.angle-Math.atan(share)*180/Math.PI)<1e-4);
+  assert.ok(Math.abs(inf.spread-Math.cos(rad)*Math.sqrt(10*share*(1-share)))<1e-5);
+  assert.ok(Math.abs(mfd.angle-20)<1e-4&&mfd.spread>inf.spread);
+  assert.equal(trial('plane',22,10,1).runs[0].angle,0);
+  assert.equal(trial('plane',23,10,1).runs[0].angle,45);
+  assert.throws(()=>trial('plane',20,11,1),/Invalid/);
+});
+
+test('rotating across the diagonal mirrors all pulse distributions and preserves mass',()=>{
+  const trial=context.TerrainGrid.directionTrial;
+  for(const shape of ['plane','cone','bowl'])for(const p of [1,2,4]){
+    const a=trial(shape,20,10,p),b=trial(shape,70,10,p);
+    a.runs.forEach((r,k)=>{
+      assert.ok(Math.abs(r.mass.reduce((s,v)=>s+v,0)-1)<1e-10);
+      assert.ok(Math.abs(r.offset+b.runs[k].offset)<1e-8);
+      assert.ok(Math.abs(r.spread-b.runs[k].spread)<1e-8);
+      r.mass.forEach((m,i)=>{
+        const j=(a.width-1-i%a.width)*a.width+a.width-1-Math.floor(i/a.width);
+        assert.ok(Math.abs(m-b.runs[k].mass[j])<1e-8);
+      });
+    });
+  }
+  const spread=shape=>trial(shape,20,10,1).runs[2].spread;
+  assert.ok(spread('cone')>spread('plane')&&spread('plane')>spread('bowl'));
+});
+
 const rasterHeader={width:256,height:256,bands:1,orientation:1,compression:1,bits:32,format:3,photo:1,
   rotated:false,extra:false,unit:'m',scaled:false,noData:'-9999\0',
   keys:{GTModelTypeGeoKey:1,GTRasterTypeGeoKey:1,ProjectedCSTypeGeoKey:32610,ProjLinearUnitsGeoKey:9001},

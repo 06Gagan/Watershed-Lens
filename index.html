@@ -370,6 +370,46 @@ main[hidden],#traceBox[hidden]{display:none}
 #demHeight{font:normal 34px Georgia,serif;display:block}
 #splitLab,#senseLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
 #biasLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
+#scenarioLab{background:white;border:1px solid #b8cec6;padding:12px;border-radius:12px;margin:12px 0}
+#searchStats{margin:10px 0;padding:10px;border:1px solid #b8cec6;border-radius:8px}
+#searchBar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0}
+#searchStats small{display:block;line-height:1.5}
+#searchStats small::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--key)}
+#searchStats small:nth-of-type(1),#searchBar i:first-child{--key:#146959}
+#searchStats small:nth-of-type(2),#searchBar i:nth-child(2){--key:#386ab1}
+#searchStats small:nth-of-type(3),#searchBar i:last-child{--key:#b46b1e}
+#searchBar i{background:var(--key)}
+#scenarioLab p{margin:8px 0;line-height:1.4}
+#scenarioLab button{font-size:14px;padding:7px 9px;margin:3px 0}
+#scenarioLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
+#variantTools{background:#eef4ef;border-radius:9px;margin:8px 0;padding:9px}
+#variantTools p{font-size:14px;margin:5px 0}
+#variantTools input{width:95px}
+#scenarioFeedback[data-pass="false"]{background:#fff2d9;border-left:3px solid #a7460a}
+#stabilityLab{padding:10px;border:1px solid #b8cec6;border-radius:10px;background:#f4f8f6;margin:10px 0}
+#stabilityLab summary{cursor:pointer;font-weight:bold}
+#decisionPanel{border:1px solid #b8cec6;border-radius:10px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+#decisionPanel table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;table-layout:fixed}
+#decisionPanel :is(th,td){border-bottom:1px solid #c5d4c8;padding:5px 2px}
+#decisionPanel th:first-child{text-align:left}
+#decisionPanel td.winner{background:#d3f1e3;font-weight:bold;color:#16483c}
+#decisionPanel summary{cursor:pointer}
+#scenarioBoard button.pivot{border:3px double #7439ac}
+#scenarioBoard button.origin.pivot{border-color:#ffda73}
+#scenarioLab label{display:block;margin:6px 0}
+#scenarioBoard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0}
+#scenarioBoard button{display:grid;place-content:center;min-height:68px;margin:0;padding:2px;background:#e6ede8;color:#153932;border:1px solid #98afa7;line-height:1.3;border-radius:7px;font-size:clamp(11px,3.2vw,14px);font-variant-numeric:tabular-nums}
+#scenarioBoard button:disabled{opacity:1;cursor:default}
+#scenarioBoard button.inner{background:#fff}
+#scenarioBoard button.route{background:#c3eaf5;border-color:#256c89}
+#scenarioBoard button.goal{background:#ffedba;border:2px dashed #885010}
+#scenarioBoard button.origin{background:#0e534e;color:white}
+#scenarioBoard button.chosen{box-shadow:inset 0 0 0 3px #be4b05}
+#scenarioBoard button span{font-weight:bold}
+#scenarioBoard button b{font-size:14px;min-height:18px}
+#scenarioBoard button:focus-visible{outline:3px solid #8e3400;outline-offset:1px}
+#scenarioCheck,#scenarioFeedback:not(:empty){padding:8px;background:#e5f2eb;border-radius:8px}
+#scenarioError:not(:empty){color:#852d0e}
 #biasLab p{margin:9px 0;line-height:1.4}
 #biasLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
 #biasLab input[type=range]{accent-color:#086457;padding:0;display:block;margin:5px 0 10px}
@@ -722,6 +762,106 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p id="demHelp">North is up. Click a pixel or use the arrow keys. Zoom centers on the selection. Gray marks NoData.</p>
 <p id="demCredit" hidden>Crater Lake, Oregon · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>. The lake surface is nearly level. This grid shows surface elevation, not lake depth.</p>
 </div>
+<details id="scenarioLab">
+<summary>Design a terrain challenge</summary>
+<p>Can you steer the drop to a different edge by changing one or two heights? Try a local 5 × 5 window. The full terrain stays unchanged.</p>
+<div id="scenarioAuthor">
+<button id="scenarioDemo">Crater Lake example</button>
+<button id="pairDemo">Two-cell example</button>
+<button id="scenarioCapture">Use selected pixel</button>
+<label>Click a cell to <select id="scenarioTool">
+<option value="goal">Choose an edge goal</option>
+<option value="start">Move the start</option>
+<option value="lock">Lock or unlock a cell</option>
+</select></label>
+<label>Cells to change <select id="scenarioLimit"><option value="2">One</option><option value="3">Up to two</option></select></label>
+<label>Total budget <select id="scenarioBudget"></select></label>
+<label>Accept <select id="scenarioGrade">
+<option value="reach">Any edit that reaches the goal</option>
+<option value="minimum">Only a minimum edit</option>
+</select></label>
+<details id="variantTools">
+<summary>Generate a solvable challenge</summary>
+<p>Choose a seed to select a start and goal. Keep the same heights, cell limit, budget and locks to repeat it.</p>
+<label>Seed <input id="variantSeed" type="number" min="1" max="999999" step="1" value="1"></label>
+<button id="variantMake">Generate pair</button>
+<button id="variantNext">Next pair</button>
+<p role="status" id="variantResult"></p>
+</details>
+</div>
+<p id="scenarioOrigin"></p>
+<div id="scenarioActive" hidden>
+<p id="scenarioTask"></p>
+<div id="scenarioBoard" role="group" aria-label="Terrain challenge"></div>
+<p id="scenarioRoute"></p>
+<div id="scenarioSetup">
+<p id="scenarioCheck" role="status"></p>
+<div id="searchStats" hidden>
+<strong id="searchSummary"></strong>
+<div id="searchBar" aria-hidden="true"><i></i><i></i><i></i></div>
+<small id="searchChecked"></small>
+<small id="searchRoute"></small>
+<small id="searchCost"></small>
+<details><summary>How can we skip plans?</summary>
+<p>Each first edit creates a branch. We trace it once. Raising a cell off that path cannot attract the drop. Lowering it can matter if it becomes a downhill neighbor.</p>
+<p>Once a plan works, its cost sets a bound. We skip more expensive pairs and keep possible ties. We test every single edit to see whether two cells are necessary.</p>
+</details>
+</div>
+<button class="primary" id="scenarioPlay">Try challenge</button>
+<button id="scenarioSave">Save challenge</button>
+<p>Files include the 25 original heights and rules. Coordinates, file names and solutions are excluded.</p>
+</div>
+<div id="scenarioTrial" hidden>
+<label>Change in height <select id="scenarioDelta"></select></label>
+<div id="pairControls" hidden>
+<label>Second cell <select id="secondCell"></select></label>
+<label>Second change <select id="secondDelta"></select></label>
+<p id="pairCost" role="status"></p>
+</div>
+<button id="scenarioApply" class="primary">Test edit</button>
+<button id="scenarioUndo">Reset attempt</button>
+<p id="scenarioFeedback" role="status"></p>
+<div id="decisionPanel" hidden>
+<strong id="decisionTitle"></strong>
+<p id="decisionReason"></p>
+<table><caption id="decisionCaption"></caption>
+<thead><tr><th scope="col">Step</th><th scope="col">Before</th><th scope="col">Trial</th></tr></thead>
+<tbody id="decisionRows"></tbody></table>
+<p id="decisionMath"></p>
+<details id="decisionDetails"><summary>Check all eight slopes</summary>
+<p>Divide the elevation drop by 1 for a straight step or √2 for a diagonal. Values are metres per cell width. Only positive slopes can win. D8 uses the full grid values before rounding.</p>
+<table><caption>Signed slopes clockwise from north</caption>
+<thead><tr><th scope="col">Step</th><th scope="col">Before</th><th scope="col">Trial</th></tr></thead>
+<tbody id="decisionAll"></tbody></table>
+</details>
+<div id="decisionAlone"></div>
+</div>
+<details id="stabilityLab" hidden>
+<summary>Will this route survive elevation errors?</summary>
+<label>Possible error per cell <select id="heightError">
+<option value="0">0 cm</option><option value="0.01">±1 cm</option>
+<option value="0.05" selected>±5 cm</option><option value="0.10">±10 cm</option>
+<option value="0.25">±25 cm</option><option value="0.50">±50 cm</option>
+<option value="1">±1 m</option>
+</select></label>
+<p>Each height can vary independently, including locked cells and the rim. These are practice ranges. The planned edits stay fixed.</p>
+<p id="stabilityResult" role="status"></p>
+<p id="stabilityExample"></p>
+<button id="findStable">Find minimum stable plan</button>
+<p>Compare plans up to 10 m with the same cell limit and locks. Your challenge budget and grade stay unchanged.</p>
+<div id="stablePlans" role="status"></div>
+</details>
+<button id="scenarioReveal">Show minimum edits</button>
+<div id="scenarioAnswers" hidden></div>
+<button id="scenarioEdit">Edit challenge</button>
+</div>
+</div>
+<p id="scenarioError" role="status"></p>
+<label>Open challenge JSON<input id="scenarioOpen" type="file" accept=".json,application/json"></label>
+<details><summary>Rules and limits</summary>
+<p>Rows A–E run downward. Columns 1–5 run right. The center of the window comes from the original grid, even if a filled layer is visible. Heights are shown in metres to one decimal. D8 uses the stored heights and chooses the steepest downhill slope, clockwise from north for ties.</p>
+<p>Only unlocked interior cells other than the start can change. Try a whole number of metres up or down. Each attempt starts fresh. The route ends at the first edge cell it touches or at an interior stop. This local exercise cannot establish a real outlet or recommend earthworks.</p></details>
+</details>
 <details id="biasLab">
 <summary>Does the grid steer flow?</summary>
 <p>Rotate a synthetic slope. Try 22° and then 23° on the plane. Watch the three directions below. Your elevation map stays unchanged.</p>
@@ -3005,6 +3145,286 @@ function cancelRouting(){
  el('demCancel').hidden=true;el('demRun').hidden=false;
  el('demRunStatus').textContent='Calculation canceled. The previous map is still available.';
 }
+let puzzle=null,puzzleCheck=null,playing=false,chosen=-1,trial=null,attempted=false,variantCount=0;
+const puzzleCells=Array.from({length:25},(_,i)=>{
+ const b=document.createElement('button');
+ b.onclick=()=>choosePuzzleCell(i);
+ el('scenarioBoard').append(b);return b;
+});
+for(let m=1;m<=10;m++)el('scenarioBudget').add(new Option(m+' m',m));
+function loadPuzzle(center){
+ try{
+  const c=Scenario.windowAt(dem.width,dem.height,dem.values,dem.valid,center);
+  setPuzzle(c,(sampleGrid?'Crater Lake':'Local grid')+' · original heights · center '+senseLocation(center),false);
+ }catch(e){el('scenarioError').textContent=e.message}
+}
+function setPuzzle(c,origin,play,variant=null){
+ puzzle=c;
+ el('heightError').value='0.05';
+ el('stabilityLab').open=false;
+ el('scenarioOrigin').textContent=origin;
+ el('scenarioLimit').value=c.version===3?'3':'2';
+ el('scenarioBudget').value=c.budget;
+ el('scenarioGrade').value=c.grading||'reach';
+ el('variantSeed').value=c.seed??1;
+ el('variantResult').textContent='';
+ variantCount=0;
+ if(c.seed){
+  const {index,count}=variant||Scenario.generate(c,c.seed);
+  variantCount=count;
+  el('variantResult').textContent='Pair '+(index+1)+' of '+count+' · '+address(c.start)+' → '+address(c.goal)+
+   (count===1?'. This is the only solvable pair.':'. Seeds repeat after '+count+' pairs.');
+ }
+ el('scenarioTool').value='goal';
+ preparePuzzle(play);
+}
+function preparePuzzle(play){
+ playing=play;chosen=-1;trial=null;attempted=false;
+ puzzleCheck=Scenario.solve(puzzle);
+ el('variantNext').disabled=!puzzle.seed||puzzle.seed===999999||variantCount<2;
+ el('scenarioError').textContent=el('scenarioFeedback').textContent='';
+ el('scenarioActive').hidden=false;
+ el('scenarioAuthor').hidden=el('scenarioSetup').hidden=play;
+ el('scenarioTrial').hidden=!play;
+ el('scenarioAnswers').hidden=true;el('scenarioAnswers').replaceChildren();
+ const delta=el('scenarioDelta');delta.replaceChildren();
+ for(let d=-puzzle.budget;d<=puzzle.budget;d++)if(d)delta.add(new Option((d>0?'+':'')+d+' m',d));
+ delta.value='-1';
+ el('pairControls').hidden=puzzle.version!==3;
+ el('secondDelta').replaceChildren(...Array.from(delta.options,o=>o.cloneNode(true)));
+ el('secondDelta').value='1';
+ el('secondCell').replaceChildren(new Option('None',''));
+ for(let i=0;i<25;i++)if(Scenario.editable(puzzle,i))el('secondCell').add(new Option(address(i),i));
+ const {checked,minimum,already}=puzzleCheck;
+ el('scenarioPlay').disabled=el('scenarioSave').disabled=minimum===null;
+ el('scenarioCheck').textContent=already?'The drop already reaches this goal. Choose another edge cell.':
+  (minimum===null?'No solution. Change the goal, locks or budget.':puzzleCheck.requiresPair?'Two cells required. No single edit reaches this goal.':'Solvable. Try it before revealing the answer.')+(puzzle.version===3?'':' Checked '+checked+' edits.');
+ const {total,byRoute,byCost}=puzzleCheck;
+ el('searchStats').hidden=puzzle.version!==3||total===0;
+ el('searchSummary').textContent='Search · '+checked+' of '+total+' plans traced';
+ el('searchChecked').textContent=checked+' traced with D8';
+ el('searchRoute').textContent=byRoute+' skipped · route cannot change';
+ el('searchCost').textContent=byCost+' skipped · above the best cost so far';
+ [...el('searchBar').children].forEach((bar,i)=>bar.style.width=100*[checked,byRoute,byCost][i]/(total||1)+'%');
+ paintPuzzle();
+}
+function secondEdit(){
+ return puzzle.version===3&&el('secondCell').value!==''?
+  {cell:Number(el('secondCell').value),delta:Number(el('secondDelta').value)}:undefined;
+}
+function describePlan({cell,delta,second}){
+ const format=(i,d)=>address(i)+' '+(d>0?'+':'')+d+' m';
+ return format(cell,delta)+(second?' and '+format(second.cell,second.delta):'');
+}
+ const puzzleDirs={[-5]:'↑',[-4]:'↗',1:'→',6:'↘',5:'↓',4:'↙',[-1]:'←',[-6]:'↖'};
+function showStability(){
+ el('stablePlans').replaceChildren();
+ el('stabilityLab').hidden=!trial?.success;
+ if(!trial?.success)return;
+ const error=Number(el('heightError').value);
+ const result=Scenario.stress(puzzle,trial,error);
+ const pathText=path=>path.map(address).join(' → ');
+ const status=el('stabilityResult'),example=el('stabilityExample');
+ if(result.stable){
+  status.textContent='Stable · '+pathText(trial.path)+'. Every step holds across this range.';
+  example.textContent='';
+ }else{
+  status.textContent='Route can change at '+address(result.at)+'. Instead of going to '+address(result.expected)+
+   (result.next===null?', the drop can stop here.':', it can go to '+address(result.next)+'.');
+  example.textContent='Example · '+pathText(result.example)+(result.stillReaches?' still reaches the goal.':' misses the goal.')+
+   ' Set '+address(result.expected)+(result.sourceSign>0?' and '+address(result.at):'')+
+   ' to the high end and all other heights to the low end.';
+ }
+}
+el('heightError').onchange=showStability;
+el('findStable').onclick=()=>{
+ const result=Scenario.robust({...puzzle,budget:10},Number(el('heightError').value));
+ const list=el('stablePlans');list.replaceChildren();
+ if(result.minimum===null){
+  list.textContent='No plan keeps every step stable within 10 m. A different path might still reach the same goal.';
+  return;
+ }
+ const extra=Math.max(0,result.minimum-puzzle.budget);
+ const heading=document.createElement('p');
+ heading.textContent='Minimum stable cost · '+result.minimum+' m. '+(extra?
+  extra+' m over budget. Use Edit challenge to raise the budget.':'Within budget. Select a plan to test it under the original grading rule.');
+ list.append(heading);
+ for(const plan of result.optimal){
+  const row=document.createElement(extra?'p':'button');
+  row.textContent=describePlan(plan)+' · '+plan.path.map(address).join(' → ');
+  if(!extra)row.onclick=()=>{applyPlan(plan);el('findStable').focus()};
+  list.append(row);
+ }
+};
+function showDecision(){
+ const panel=el('decisionPanel');
+ panel.hidden=!trial;
+ if(!trial)return;
+ const x=trial.explanation,at=address(x.at);
+ const step=j=>j===null?'stop':puzzleDirs[j-x.at]+' '+address(j);
+ el('decisionTitle').textContent=x.changed?'First change at '+at:'Same route · decision at '+at;
+ el('decisionReason').textContent=x.changed?'Before '+step(x.before.next)+' · Trial '+step(x.after.next):
+  !x.nearby?'Neither the path nor its immediate neighbors were edited.':
+  x.after.next===null?'The drop still has no downhill step.':'The drop still goes to '+step(x.after.next)+'.';
+ el('decisionCaption').textContent='Slope from '+at+' · ✓ chosen';
+ const focus=new Set([x.before.next,x.after.next,trial.cell,trial.second?.cell]);
+ function fillRows(id,rows){
+  const body=el(id);body.replaceChildren();
+  for(const row of rows){
+   const tr=body.insertRow(),th=document.createElement('th');
+   th.scope='row';th.textContent=step(row.target);tr.append(th);
+   for(const key of ['before','after']){
+    const td=tr.insertCell(),winner=x[key].next===row.target;
+    td.textContent=(winner?'✓ ':'')+row[key].slope.toFixed(3);
+    if(winner)td.className='winner';
+   }
+  }
+ }
+ const selected=x.neighbors.filter(r=>focus.has(r.target));
+ fillRows('decisionRows',selected.length?selected:x.neighbors);
+ fillRows('decisionAll',x.neighbors);
+ const winner=x.neighbors.find(r=>r.target===x.after.next);
+ const math=winner?'Trial to '+address(winner.target)+' · '+winner.after.drop.toFixed(3)+' m ÷ '+
+  (winner.distance===1?'1':'√2')+' ≈ '+winner.after.slope.toFixed(3)+' m per cell width.':'Trial stops here. No neighbor is lower.';
+ const ties=['before','after'].filter(key=>x[key].tied).map(key=>key==='before'?'original':'trial');
+ el('decisionMath').textContent=math+(ties.length?' Equal steepest slopes ('+ties.join(' and ')+'). D8 picks the first clockwise from north.':'');
+ el('decisionDetails').open=false;
+ const alone=el('decisionAlone');alone.replaceChildren();
+ if(x.alone.length){
+  const heading=document.createElement('p');
+  heading.textContent=trial.success&&x.alone.every(a=>!a.success)?'Only the combination reaches the goal among these trials.':'Each change on its own';
+  alone.append(heading);
+  for(const a of x.alone){
+   const p=document.createElement('p');
+   p.textContent=describePlan(a)+' alone · '+a.path.map(address).join(' → ')+(a.success?' ✓ goal':Scenario.rim(a.path.at(-1))?' · missed':' · stopped');
+   alone.append(p);
+  }
+ }
+}
+function paintPuzzle(){
+ const second=secondEdit();
+ const cost=(chosen<0?0:Math.abs(Number(el('scenarioDelta').value)))+Math.abs(second?.delta||0);
+ el('secondCell').disabled=chosen<0;
+ for(const opt of el('secondCell').options)opt.disabled=Number(opt.value)===chosen;
+ el('secondDelta').disabled=!second;
+ el('pairCost').textContent='Total change · '+cost+' / '+puzzle.budget+' m'+(cost>puzzle.budget?' · Reduce a change to stay within budget.':'');
+ const c=puzzle,tool=el('scenarioTool').value,path=trial?.path||puzzleCheck.before;
+ el('scenarioTask').textContent=(c.seed?'Seed '+c.seed+' · ':'')+address(c.start)+' → '+address(c.goal)+' · '+
+  (c.version===3?'Change up to two cells. Add the sizes of both changes, ignoring signs. Total budget ':'Change one unlocked interior height by at most ')+c.budget+' m. '+
+  (c.grading==='minimum'?'Use the smallest possible change. ':'Any change reaching the goal counts. ')+
+  (playing?'Select an interior cell, then test a change.':'Select a cell using the tool above.');
+ const dirs=puzzleDirs;
+ puzzleCells.forEach((b,i)=>{
+  const pos=path.indexOf(i),next=path[pos+1],locked=c.locked.includes(i);
+  const edit=trial?.cell===i?trial:trial?.second?.cell===i?trial.second:null;
+  const value=edit?Math.fround(c.heights[i]+edit.delta):c.heights[i];
+  const name=i===c.start?'Start':i===c.goal?'Goal':locked?'Lock':'';
+  const direction=pos>=0?(next===undefined?'●':dirs[next-i]):'';
+  b.className=[trial?.explanation.at===i&&'pivot',Scenario.inside(i)&&'inner',pos>=0&&'route',i===c.start&&'origin',i===c.goal&&'goal',(i===chosen||i===second?.cell)&&'chosen'].filter(Boolean).join(' ');
+  b.disabled=playing?!Scenario.editable(c,i):tool==='goal'?!Scenario.rim(i):!Scenario.inside(i)||(tool==='lock'?i===c.start:locked);
+  b.setAttribute('aria-label',[address(i),name,trial?.explanation.at===i?'explained step':'',value.toFixed(1)+' metres',pos<0?'':next===undefined?'end':'to '+address(next),chosen===i?'first selection':second?.cell===i?'second selection':''].filter(Boolean).join(' '));
+  const title=document.createElement('span'),mark=document.createElement('b');
+  title.textContent=address(i)+' '+direction;mark.textContent=name||(chosen===i?'1':second?.cell===i?'2':'');
+  b.replaceChildren(title,value.toFixed(1),mark);
+ });
+ const line=route=>route.map(address).join(' → ')+(Scenario.rim(route.at(-1))?'':' (interior stop)');
+ el('scenarioRoute').textContent='Original · '+line(puzzleCheck.before)+(trial?' | Trial · '+line(trial.path):'');
+ el('scenarioApply').disabled=chosen<0||cost>c.budget;
+ el('scenarioApply').textContent=chosen<0?'Test edit':'Test '+address(chosen)+(second?' + '+address(second.cell):'');
+ el('scenarioReveal').disabled=!attempted;
+ showDecision();
+ showStability();
+}
+function choosePuzzleCell(i){
+ if(playing){
+  if(secondEdit()?.cell===i)el('secondCell').value='';
+  chosen=i;trial=null;el('scenarioFeedback').textContent='';paintPuzzle();return;
+ }
+ clearVariant();
+ const tool=el('scenarioTool').value;
+ if(tool==='lock')puzzle.locked=puzzle.locked.includes(i)?puzzle.locked.filter(j=>j!==i):[...puzzle.locked,i];
+ else puzzle[tool]=i;
+ preparePuzzle(false);
+}
+function testPuzzle(){
+ const delta=Number(el('scenarioDelta').value);
+ trial=Scenario.grade(puzzle,chosen,delta,secondEdit());attempted=true;
+ el('scenarioFeedback').dataset.pass=String(trial.accepted);
+ el('scenarioFeedback').textContent=describePlan(trial)+' · '+
+  (!trial.success?'Goal missed. Try another change.':trial.optimal?
+  'Accepted. Goal reached with a minimum edit.':trial.accepted?'Accepted. Can you use a smaller change?':
+  'Goal reached. A smaller edit is required to pass.');
+ paintPuzzle();
+}
+function clearVariant(){
+ variantCount=0;
+ if(puzzle.version!==1)puzzle.seed=null;
+ el('variantResult').textContent='';
+}
+function makeVariant(seed){
+ if(!puzzle){el('scenarioError').textContent='Select a valid terrain window first.';return}
+ try{
+  const variant=Scenario.generate(puzzle,seed);
+  setPuzzle(variant.challenge,el('scenarioOrigin').textContent,false,variant);
+ }catch(e){
+  el('variantResult').textContent=e.message+' Current challenge unchanged.';
+ }
+}
+el('variantMake').onclick=()=>makeVariant(el('variantSeed').valueAsNumber);
+el('variantNext').onclick=()=>makeVariant(puzzle.seed+1);
+el('scenarioLimit').onchange=e=>{
+ if(!puzzle)return;
+ clearVariant();
+ puzzle={...puzzle,version:Number(e.target.value),grading:el('scenarioGrade').value,seed:null};
+ preparePuzzle(false);
+};
+el('scenarioGrade').onchange=e=>{
+ if(!puzzle)return;
+ puzzle={...puzzle,version:puzzle.version===3?3:2,grading:e.target.value,seed:puzzle.seed??null};
+ preparePuzzle(false);
+};
+el('scenarioLab').ontoggle=()=>{
+ if(el('scenarioLab').open&&!puzzle&&dem)loadPuzzle(sampleGrid?191*256+193:selectedPixel);
+};
+el('pairDemo').onclick=()=>{
+ const c=Scenario.windowAt(dem.width,dem.height,dem.values,dem.valid,191*256+193);
+ setPuzzle({...c,version:3,goal:14,budget:2,seed:null,grading:'minimum'},'Crater Lake · two-cell example · original heights · center '+senseLocation(191*256+193),false);
+};
+el('scenarioDemo').onclick=()=>loadPuzzle(191*256+193);
+el('scenarioCapture').onclick=()=>loadPuzzle(selectedPixel);
+el('scenarioBudget').onchange=e=>{if(puzzle){clearVariant();puzzle.budget=Number(e.target.value);preparePuzzle(false)}};
+el('scenarioTool').onchange=()=>{if(puzzle)paintPuzzle()};
+el('scenarioPlay').onclick=()=>{preparePuzzle(true);puzzleCells.find(b=>!b.disabled)?.focus()};
+el('scenarioEdit').onclick=()=>{preparePuzzle(false);el('scenarioTool').focus()};
+el('secondCell').onchange=el('secondDelta').onchange=el('scenarioDelta').onchange=()=>{trial=null;el('scenarioFeedback').textContent='';paintPuzzle()};
+el('scenarioApply').onclick=testPuzzle;
+el('scenarioUndo').onclick=()=>preparePuzzle(true);
+function applyPlan({cell,delta,second}){
+ chosen=cell;el('scenarioDelta').value=String(delta);
+ el('secondCell').value=second?.cell??'';
+ if(second)el('secondDelta').value=second.delta;
+ testPuzzle();
+}
+el('scenarioReveal').onclick=()=>{
+ const list=el('scenarioAnswers');list.hidden=false;list.replaceChildren();
+ const p=document.createElement('p');p.textContent='Minimum change · '+puzzleCheck.minimum+' m. Select a solution to trace it.';
+ list.append(p);
+ for(const {cell,delta,second} of puzzleCheck.optimal){
+  const b=document.createElement('button');
+  b.textContent=describePlan({cell,delta,second});
+  b.onclick=()=>applyPlan({cell,delta,second});
+  list.append(b);
+ }
+};
+el('scenarioSave').onclick=()=>downloadCase('terrain-challenge.json','application/json',JSON.stringify(puzzle));
+el('scenarioOpen').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  if(file.size>8192)throw new Error('Scenario exceeds 8 KiB.');
+  const c=Scenario.read(await file.text());
+  setPuzzle(c,'Imported challenge · local heights in metres',true);
+ }catch{el('scenarioError').textContent='Cannot open challenge. Use a valid, solvable 5 × 5 challenge up to 8 KiB.'}
+};
 const biasButtons=Array.from(el('biasMethods').children);
 let biasIndex=0;
 function drawBias(){
@@ -3694,6 +4114,10 @@ async function loadElevation(file){
   const g=await decodeElevation(buffer);
   if(ticket!==demTicket)return;
   dem=g;demZoom=1;viewX=viewY=0;resetFlow();flood=null;conditioned=false;depthView=false;sampleGrid=!file;
+  puzzle=null;el('scenarioDemo').hidden=el('pairDemo').hidden=!sampleGrid;
+  el('scenarioActive').hidden=true;el('scenarioAuthor').hidden=false;
+  el('scenarioOrigin').textContent=el('scenarioError').textContent='';
+  if(el('scenarioLab').open)loadPuzzle(sampleGrid?191*256+193:Math.floor(g.height/2)*g.width+Math.floor(g.width/2));
   el('filledView').hidden=el('depthView').hidden=el('deepest').hidden=true;
   pressed('fillEdges',false);pressed('fillProtect',false);
   fillHistory=[];el('fillStats').textContent='';

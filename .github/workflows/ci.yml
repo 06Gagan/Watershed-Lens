@@ -55,3 +55,9 @@ jobs:
 
       - name: Replay Chromium exports in offline Firefox
         run: npm run verify:replay
+
+      - name: Rehearse the first-use kit with synthetic entries
+        shell: bash
+        run: |
+          kit="$(python3 scripts/pilot.py)"
+          node tests/pilot.cjs "$kit"

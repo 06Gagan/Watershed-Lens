@@ -8,6 +8,11 @@ Watershed Lens is an offline lesson and investigation tool for reading drainage 
 
 **First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Codex Evidence Pack](docs/A11.md).
 
+**Guided demos in the source checkout** · Open [index.html](index.html) and look above the Twin Valleys map. The v0.7.0 ZIP predates these controls.
+
+- **Read an arrow** asks you to predict the first move from A1. Check the slopes, then choose **Inspect A1 in Analyze** and try **Algorithm**.
+- **Compare outlets** starts with B2 and a minimum count of nine. Move the radius slider from 2 to 3 with the arrow keys. Compare all three rules and toggle the sample A1 record. Close the demo with Escape to leave the case as it was. **Use B2 settings in Rules** replaces the search settings, keeps your own evidence and leaves the sample record behind.
+
 **Quick demonstration** · In Learn, reach the fourth challenge and compare **Narrow search** with **Widen search**. Check whether the proposed point still measures the same land. Then open [the eight-stage record](docs/A11.md#eight-stage-walkthrough) or [model and effort history](docs/A11.md#model-and-effort-record).
 
 [How the project owner shaped the design](docs/A11.md#project-owner-contributions)
@@ -308,6 +313,8 @@ Twin Valleys (5×5) and Junction (4×4) are synthetic height grids. Under the [D
 Learn and Terrain lab use synthetic grids. Elevation uses a bundled USGS sample or a supported local GeoTIFF. **Stations** reads published metadata separately. Lesson progress stays in the current page. Choosing **Save response** downloads a file that includes the learner's explanation and hint use. Keep personal information out of saved files. Watershed Lens does not verify real station coordinates or predict floods.
 
 ## Develop and verify
+
+Edit the six screens in [src/ui](src/ui), then run `npm run build:ui` and commit the rebuilt `index.html` with the source. The [page shell](src/ui/shell.html) lists the components in startup order. See [how the offline page is assembled](docs/DEVELOPMENT.md#edit-a-screen).
 
 Keep both scripts in `assets` with the HTML. Run `npm run build` after changing TypeScript, the bundled GeoTIFF or the pinned GeoTIFF.js package. The elevation script loads on demand and contains third-party notices.
 

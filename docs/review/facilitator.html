@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First-use observation · Watershed Lens</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ed;color:#173e38;font:16px/1.5 system-ui;margin:0 auto;padding:24px 16px;max-width:830px}
+h1,h2{font:normal 2.3rem/1.1 Georgia,serif;margin:12px 0}h2{font-size:1.65rem}
+small{font-weight:bold;letter-spacing:.1em}fieldset{background:white;border:1px solid #b1cabe;border-radius:16px;padding:18px;margin:20px 0;min-width:0}
+legend{font-weight:bold;background:#155a52;color:white;border-radius:8px;padding:5px 12px}
+label{display:block;margin:10px 0;font-weight:600}
+select,input,textarea,button{font:inherit;color:inherit;border:1px solid #70948b;border-radius:8px;padding:8px}
+textarea,select,input:not([type=checkbox]){width:100%;display:block;background:#fcfdf9}textarea{min-height:75px}
+button{background:#115850;color:white;cursor:pointer;margin:5px 4px 5px 0}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #b75218;outline-offset:3px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+blockquote{margin:14px 0;padding:12px 16px;background:#e7f2ea;border-left:4px solid #257569}
+details{background:#fff3db;padding:10px;margin:12px 0}summary{cursor:pointer;font-weight:bold}
+output{font-variant-numeric:tabular-nums;font-weight:bold}#message{font-weight:bold}
+@media print{button{display:none}fieldset{break-inside:avoid}}
+</style>
+<main>
+<small>WATERSHED LENS / FACILITATOR ONLY</small>
+<h1>First-use observation</h1>
+<p>One fresh sheet per person. Keep this window private. No autosave or uploads. Reloading clears the notes.</p>
+<form autocomplete="off">
+<div class="row">
+<label>Session code (e.g. L01)<input name="session" required pattern="[A-Z][0-9]{2}" maxlength="3"></label>
+<label>App build<input name="build" id="build" required placeholder="Commit or kit ID"></label>
+<label>Track<select name="track" id="track"><option value="learner">Learner</option><option value="analyst">Analyst</option></select></label>
+</div>
+<label>Prior experience, device and input method<input required name="context" placeholder="No identifying details"></label>
+<p>Ask permission for anonymous notes, timing and grouped reporting. Explain that they can skip or stop. No recording.</p>
+<label><input type="checkbox" id="consent" required> Permission given and first visit confirmed</label>
+<div id="tasks"></div>
+<h2>Debrief</h2>
+<label>Where did they hesitate? What label would they change?<textarea name="feedback"></textarea></label>
+<label>What would they check before trusting the result?<textarea name="trust"></textarea></label>
+<label>Facilitator interpretation and proposed retest<textarea name="followup"></textarea></label>
+<button id="save">Download private notes</button>
+<p role="status" id="message"></p>
+</form>
+</main>
+<template id="task">
+<fieldset>
+<legend></legend>
+<small>READ ALOUD</small>
+<blockquote></blockquote>
+<button type="button" class="start">Start timer</button>
+<button type="button" class="stop" disabled>Stop timer</button>
+<output>Not timed</output>
+<label>First action and initial answer<textarea name="first"></textarea></label>
+<label>Observed path, hesitation and final explanation<textarea name="observed"></textarea></label>
+<details><summary>Private scoring key and hint</summary><p></p></details>
+<div class="row">
+<label>Outcome<select required name="outcome"><option value="">Choose…</option><option>Unaided correct</option><option>Assisted correct</option><option>Incomplete or incorrect</option><option>Skipped</option></select></label>
+<label>Confidence<select name="confidence"><option>Not reported</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+</div>
+<label>Help given and what changed<input name="help"></label>
+</fieldset>
+</template>
+<script>
+const tracks={
+ learner:[
+  ['Find an interactive example that lets you predict how a drop moves from the top left square. Try it. Explain what the numbers mean.',
+   'Look for Read an arrow and a prediction before feedback. Numbers are heights. Record the initial choice separately. Hint — Look above the map for an example.'],
+  ['On the full map, find B3. Before checking the calculation, predict whether the drop travels east or southeast. Show how you would check and explain the result.',
+   'Observe whether they reach the inspector themselves. B4 wins east. The slope is 4 over one cell versus 5 over √2, about 3.54. Accept a clear explanation of the longer diagonal. Note if the arrow was already visible. Hint — Inspect the square and look for Slopes.']
+ ],
+ analyst:[
+  ['Find an interactive example where a gauge is reported at B2. Keep the minimum count at nine. Widen the search from two to three cell widths. Which sites do the three rules suggest, and why might they disagree?',
+   'Look for Compare outlets. At two there are no candidates. At three the nearest is C4, the largest is D4 and first along flow is E2. Distance, contributing area and path are distinct. Hint — Look above the map for an outlet example.'],
+  ['Use the full investigation for a new report at C3. Set radius √5 and minimum count nine. Water from A3 must pass the gauge. Which sites remain possible?',
+   'After A3 expect C4, D4 and E4. D5 drains through D4 then E4, bypassing C4. Only C4 fits both records. With D5 unknown restore all three. Require the explanation as well as the result. Hint — In Analyze, try Rules and Review evidence.']
+ ]
+};
+const form=document.querySelector('form'),track=document.querySelector('#track');
+const tasks=document.querySelector('#tasks'), consent=document.querySelector('#consent');
+const message=document.querySelector('#message');
+let running=false;
+function render(){
+ tasks.replaceChildren();
+ tracks[track.value].forEach(([prompt,key],i)=>{
+  const box=document.querySelector('#task').content.firstElementChild.cloneNode(true);
+  box.querySelector('legend').textContent=i?'2 · Transfer / 5 minutes':'1 · Discovery / 2 minutes';
+  box.querySelector('blockquote').textContent=prompt;
+  if(i && track.value==='analyst'){
+   const second=document.createElement('details');
+   second.innerHTML='<summary>After the first answer, read in two steps</summary><p>New record. Water from D5 must miss the gauge. Which sites fit now? Explain using a path.</p><p>After their answer, ask what they would report if the D5 record were unreliable.</p>';
+   box.querySelector('blockquote').after(second);
+  }
+  box.querySelector('details:last-of-type p').textContent=key;
+  for(const input of box.querySelectorAll('[name]'))input.name='task'+(i+1)+'_'+input.name;
+  const start=box.querySelector('.start'),stop=box.querySelector('.stop'),time=box.querySelector('output');
+  start.onclick=()=>{
+   if(running||!consent.checked){message.textContent='Confirm permission and stop any active timer first.';return}
+   message.textContent='';track.disabled=true;running=true;start.disabled=true;stop.disabled=false;
+   const began=performance.now();
+   const tick=()=>time.value=Math.floor((performance.now()-began)/1000)+' s';
+   tick();const timer=setInterval(tick,1000);
+   stop.onclick=()=>{clearInterval(timer);tick();running=false;stop.disabled=true};
+  };
+  tasks.append(box);
+ });
+}
+track.onchange=render;
+tasks.oninput=()=>{track.disabled=true};
+render();
+form.onsubmit=e=>{
+ e.preventDefault();
+ if(running){message.textContent='Stop the active timer before saving.';return}
+ const notes=Object.fromEntries(new FormData(form));
+ notes.track=track.value;
+ for(const [i,time] of [...tasks.querySelectorAll('output')].entries()){
+  const prefix='task'+(i+1)+'_';
+  notes[prefix+'time']=time.value;
+  if(notes[prefix+'outcome']==='Assisted correct'&&!notes[prefix+'help'].trim()){
+   message.textContent='Describe the help given for task '+(i+1)+'.';return;
+  }
+ }
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));
+ link.download='private-lens-'+notes.session+'.json';link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ message.textContent='Download requested. Check the file and move it to private storage before closing.';
+};
+</script>
+</html>

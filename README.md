@@ -12,6 +12,14 @@ Watershed Lens is an offline lesson and investigation tool for reading drainage 
 
 Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.
 
+Under the map, open **Design a terrain challenge → Try challenge**. Steer the drop from C3 to E4 by changing one interior height. To author a different challenge, choose **Edit challenge**, select a pixel on the main map and choose **Use selected pixel**. Set an edge goal, move the start or lock cells. [How the search and saved challenges work](docs/ELEVATION.md#one-cell-inverse-design).
+
+Choose **Two-cell example** to steer the same drop to C5. Test a change on the grid, then add a **Second cell**. Both changes share a 2 m budget. After testing, [inspect the first changed step](docs/ELEVATION.md#explain-a-trial) and expand **Check all eight slopes** to see why the arrow moved. [Compare the individual and combined routes](docs/ELEVATION.md#two-cell-inverse-design). Increase **Total budget** to 10 m to see [how the solver skips 4,826 of 5,200 plans](docs/ELEVATION.md#search-optimization).
+
+After reaching the goal, expand **Will this route survive elevation errors?** and compare ±1 cm with ±5 cm. [Find the cheapest stable route](docs/ELEVATION.md#stable-routes-under-elevation-errors) without changing the challenge grade.
+
+For a repeatable exercise, choose **Edit challenge → Generate a solvable challenge**. On the original Crater Lake example with a 3 m budget and no extra locks, enter seed **9** and choose **Generate pair**. Set **Accept** to **Only a minimum edit** to practice finding the smallest change that works.
+
 Select **Run D8** and then **Highest pixel**. Follow the orange route with **Next downhill**. Switch between **Heights** and **Accumulation**, or zoom around the selected cell. **Largest count** finds the pixel receiving the most contributing cells. Try **Middle pixel** to see why a flat can stop flow. The map counts cells including the selected one. The area uses their projected footprints.
 
 At **Highest pixel**, open **Compare D8 and split flow**. With slope power 1, the west arrow receives 20.3% in the split model. Choose it to compare the two contributing areas. Return to the highest pixel and try power 2. [How the split works](docs/ELEVATION.md#fractional-routing).

@@ -26,6 +26,86 @@ Rasterio 1.5.2 with GDAL 3.12.2 read bounds of 562400–582880 m east and 474430
 
 For zero-based row r and column c, the center is (west + (c + 0.5) × spacing, north − (r + 0.5) × spacing). The west and north edges belong to the grid. East and south are excluded. The model tests round-trip every center. As a crop check, the eight-connected component at or below 2000 m containing the middle pixel spans rows 73–179 and columns 71–190. This is a threshold check, not a delineated catchment.
 
+## One-cell inverse design
+
+Forward routing asks where a drop goes on a given surface. Inverse design starts with a desired destination and searches for an edit that produces it. In **Elevation → Design a terrain challenge**, the example uses the original Crater Lake heights around row 192, column 194. Within this 5 × 5 window letters run down and numbers run right. The starting route is C3 → D4 → E5. Try to reach E4 within a three-metre budget.
+
+**Author.** Use the example or select a pixel on the main map and choose **Use selected pixel**. The window must have 25 valid cells and always uses the original heights. Choose any interior start and any rim goal. Lock interior cells to protect them. The start and rim are always protected. Set a budget from one to ten metres.
+
+**Solve.** The [solver](../src/scenario.ts) tests every permitted cell at every positive and negative whole-metre change within the budget. With eight editable cells and a budget of three, that is 48 trials. Each trial copies or restores the original values. Strict D8 follows the steepest downhill slope, using the same diagonal correction and clockwise tie rule as the main grid. A trial succeeds when the first rim cell reached is the goal. An interior pit or flat can stop the path early. Heights are displayed to one decimal and calculated with Float32 grid values.
+
+**Generate.** Open **Generate a solvable challenge**, enter a seed from 1 to 999999 and choose **Generate pair**. The solver lists unlocked interior starts in row order. For each start it lists distinct reachable rim goals in row order, skipping the original destination. The seed selects a pair by counting from 1 and wrapping around. On the default window with no extra locks and a 3 m budget there are 12 pairs. Seeds 9 and 21 both select C3 → E4. **Next pair** advances through the list. Changing the budget, locks, start or goal clears the active seed.
+
+**Play.** Choose **Try challenge**, select an editable cell and a signed change, then choose **Test edit**. By default any edit reaching the goal passes. **Only a minimum edit** accepts every solution tied for the smallest absolute change. For example, lowering D3 by 3 m reaches E4 in the seed 9 exercise. Lowering D3 by 2 m or raising D4 by 2 m also works and both pass the minimum rule. After an attempt, **Show minimum edits** reveals the tied solutions. Optimality applies only to this discrete one-cell search. The first rim contact describes a local crossing. It says nothing about the final basin outlet or the feasibility of a physical change.
+
+**Share.** An already satisfied or impossible goal cannot be saved. **Save challenge** downloads a versioned JSON file containing the 25 heights in row-major order, zero-based start and goal indices, locked indices and budget. Share only heights you have permission to distribute. **Open challenge JSON** checks the rules and runs the solver again before starting a fresh trial. It leaves the main terrain unchanged. The file does not include answers or personal details. This is a practice activity with accessible solutions, unsuitable for secure grading.
+
+Version 2 also stores the grading rule and an optional seed. When a seed is present, opening the file verifies that it reproduces the saved pair. Version 1 challenges still accept any edit reaching the goal.
+
+## Two-cell inverse design
+
+Choose **Elevation → Design a terrain challenge → Two-cell example**. The Crater Lake window stays the same. This time the goal is C5. Select C4 on the grid, keep −1 m and test. Then select D4 under **Second cell**, choose +1 m and test again.
+
+| C4 | D4 | First rim contact along the D8 route | Total change |
+| --- | --- | --- | --- |
+| unchanged | unchanged | C3 → D4 → E5 | 0 m |
+| −1 m | unchanged | C3 → D4 → E5 | 1 m |
+| unchanged | +1 m | C3 → D4 → E5 | 1 m |
+| −1 m | +1 m | C3 → C4 → C5 | 2 m |
+
+C4 is a horizontal step from C3. D4 is a diagonal step, so divide its drop by √2. Lowering C4 increases its slope from about 2.38 to 3.38 metres per cell width. Raising D4 decreases its slope from about 4.06 to 3.35. Only together do they make C4 steeper. The model applies both changes to a fresh copy before tracing a drop. The total is the sum of absolute height changes, a classroom measure of effort that does not estimate excavation volume or construction cost.
+
+For a custom exercise choose **Up to two**. A single edit can still win. With eight editable cells and a 2 m budget there are 32 single edits and 28 distinct pairs of cells with four sign choices each. Of the 144 possible plans, 94 need a route calculation. Every single edit fails, so the example requires two cells. Even at the maximum 10 m budget the search stays within 5,200 plans per start. The minimum rule accepts all ties at the lowest total change, regardless of the number of cells.
+
+Version 3 files use the two-cell limit and retain the grading rule and optional seed. Seeds select from the solvable pairs for that limit. Switching limits clears the seed. Versions 1 and 2 keep their original one-cell rules.
+
+### Explain a trial
+
+After **Test**, look for the outlined decision cell. Follow the original and trial paths together until their next steps differ. This is the first place the edit changes the route. A stop counts as a decision. If the path stays the same, the panel inspects the first interior step at or beside an edit, or the start if both changes are distant.
+
+In the two-cell example the turn happens at C3. The horizontal drop to C4 grows from 2.382 to 3.382 m. The diagonal drop to D4 shrinks from 5.740 to 4.740 m. Divide that second drop by √2 and the trial scores are 3.382 toward C4 and 3.352 toward D4, in metres per cell width. The gap is about 0.030. Rounding the displayed heights before calculating can hide a close result.
+
+Expand **Check all eight slopes** to see the other candidates. Negative values point uphill, zero is level and a check mark identifies the D8 choice. The decision comes from the same full-precision routing calculation as the trace. If two steps tie for steepest descent, the first clockwise from north wins.
+
+For a pair, the panel also reruns each change separately against the original window. Compare their first rim contacts with the combined result. This tests whether either of those particular changes was enough. Proving that every single edit fails within budget requires the wider search.
+
+### Stable routes under elevation errors
+
+After a trial reaches its goal, expand **Will this route survive elevation errors?**. In the two-cell example, compare ±1 cm and ±5 cm for C4 −1 m and D4 +1 m. At ±5 cm, even raising the recorded height of C4 alone by 0.05 m reduces its score to about 3.332. D4 wins at 3.352 and the drop returns to E5.
+
+**Find minimum stable plan** searches up to 10 m while respecting the current cell limit and locks. It minimizes the sum of absolute edits among plans reaching the goal whose entire D8 path stays fixed. If an alternative fits your budget, select it to replay. Otherwise the panel shows the extra cost. Grading and saved challenge rules still use the recorded heights. The practice error range is local to this comparison.
+
+| Assumed error per cell | Cheapest stable changes | Route |
+| --- | --- | --- |
+| ±1 cm | C4 −1 m, D4 +1 m | C3 → C4 → C5 |
+| ±5 cm | C4 −1 m, D4 +2 m | C3 → C4 → C5 |
+| ±25 cm | D3 +1 m, D4 +4 m | C3 → C4 → C5 |
+| ±50 cm | B4 −5 m, D4 +1 m | C3 → B4 → C5 |
+
+**Error model.** Each edited grid height, including unmodified cells, can vary independently within the chosen interval. Endpoints are rounded to Float32. Multiple errors can occur together. Planned changes are fixed. Locked cells cannot be edited but still carry uncertainty. These ranges illustrate sensitivity and do not estimate actual survey accuracy or probabilities.
+
+**Worst case.** For each step, raise the intended neighbor to its upper limit and lower all competitors to their lower limits. Test both limits of the source height. The difference between two signed slopes is linear in the source height plus a constant, so its minimum occurs at an endpoint. The chosen step must also remain downhill. The normal D8 tie rule applies. A failure shows one reproducible route under the adverse heights. A changed path can still reach the same goal.
+
+**Pruning.** The cost bound uses only stable solutions. Once a single edit reaches the goal, even an off-path raise can protect that route against a competing slope. Those second edits stay in the search.
+
+### Search optimization
+
+Open **Two-cell example**, then change **Total budget**. Watch the search bar before choosing **Try challenge**. The counts cover candidate plans and exclude the original route.
+
+| Budget | Possible plans | Traced | Skipped by route | Skipped by cost |
+| --- | ---: | ---: | ---: | ---: |
+| 2 m | 144 | 94 | 50 | 0 |
+| 3 m | 384 | 156 | 96 | 132 |
+| 10 m | 5,200 | 374 | 174 | 4,652 |
+
+**Branch.** Trace each single change once. Each branch keeps that change and tries a second cell later in grid order. This avoids testing both orders of the same pair. At 10 m, lowering B4 by 5 m works alone. A solution using two cells still costs less.
+
+**Prune by route.** After lowering C4 by 1 m, the route is still C3 → D4 → E5. Raising B3 cannot make it more attractive at any step. Raising D4 can change the route because it is on the path. An off-path cut can matter only if it creates or improves a downhill option beside an interior step, including a final interior stop. The solver traces uncertain cases using the usual D8 tie rule.
+
+**Bound by cost.** A working plan gives an upper bound on the minimum. The sum of the first edit size and the smallest remaining second edit size gives a lower bound on that part of the branch. Skip the remaining pairs only when this lower bound strictly exceeds the best cost. Equal-cost plans remain eligible. The solver checks cost first, so the two skipped counts never overlap. For seed generation, a cheap route to one goal says nothing about another goal. Only route pruning applies there.
+
+These figures measure avoided D8 traces. Runtime also depends on path length and search overhead.
+
 ## Raw flow routing
 
 Each pixel has one index, row × width + column, using zero-based coordinates. The worker reads the eight valid neighbors clockwise from north. Among positive drops it maximizes twice the squared slope, omitting the common pixel width. A diagonal gets the squared drop and a cardinal step gets twice that value. Scores use JavaScript double precision on the stored heights with no rounding or tolerance. The first exactly equal maximum wins. Missing cells have receiver −2 and zero count. Valid stops have receiver −1.

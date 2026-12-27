@@ -368,6 +368,52 @@ main[hidden],#traceBox[hidden]{display:none}
 #elevation button:disabled{opacity:.6;cursor:default}
 #demReadout{background:#e0eee7;border-radius:14px;padding:15px;margin:12px 0}
 #demHeight{font:normal 34px Georgia,serif;display:block}
+#splitLab,#senseLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
+#biasLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
+#biasLab p{margin:9px 0;line-height:1.4}
+#biasLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
+#biasLab input[type=range]{accent-color:#086457;padding:0;display:block;margin:5px 0 10px}
+#biasSetup{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#biasSetup label{display:grid;gap:4px;flex:1}
+#biasMethods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#biasMethods button{margin:0;padding:7px 2px;font-size:14px}
+#biasMethods strong{display:block;font-size:17px}
+#biasCanvas{display:block;width:100%;max-width:414px;margin:10px auto;border-radius:10px}
+#biasStats{background:#e7f4ef;border-radius:8px;padding:9px}
+#senseLab p{margin:9px 0;line-height:1.4}
+#senseChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#senseChoices button{margin:0;padding:6px 1px;font-size:14px}
+#senseChoices strong{display:block;font-size:16px}
+#senseCompare{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+#senseCompare button{margin:0}
+#sensePower select{font:inherit;padding:5px}
+#senseReadout{background:#e7f4ef;padding:9px;border-radius:8px}
+#gaugePair{margin:10px 0;padding:10px;background:#f6f4eb;border-radius:10px}
+#gaugePair button{margin:2px;padding:6px 8px;font-size:14px}
+#pairMath{margin:8px 0;font-size:15px;font-variant-numeric:tabular-nums}
+#pairMath div{display:flex;justify-content:space-between;gap:6px;padding:4px 0}
+#pairMath dd{margin:0;text-align:right}
+#pairMath div:last-child{font-weight:bold;border-top:1px solid #9daca2;padding-top:7px}
+#gaugeLink{padding-left:8px;border-left:3px solid #b75313}
+#gaugeBar{display:flex;height:14px;border-radius:5px;overflow:hidden}
+#gaugeBar i:first-child{background:#12625b}
+#gaugeBar i:nth-child(2){background:repeating-linear-gradient(45deg,#a7460a 0 4px,#ffc47e 4px 7px)}
+#gaugeBar i:last-child{background:#335486}
+#gaugeParts{font-size:14px}
+#senseMap{display:block;width:100%;margin:10px 0;cursor:crosshair;touch-action:manipulation}
+#senseSource{border-left:3px solid #b75313;padding-left:8px}
+#splitLab p{margin:8px 0}
+#splitLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
+#splitGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
+#splitGrid>*{display:grid;place-content:center;text-align:center;min-height:65px;border-radius:8px;background:#f2f2eb;font-size:14px;line-height:1.3}
+#splitGrid button{background:linear-gradient(to right,#aeebda var(--share),#eef9f5 var(--share));color:#123c36;padding:3px;margin:0;border:1px solid #89ada2}
+#splitGrid .source{background:#124d48;color:white}
+#splitGrid button.winner{border:2px solid #145850}
+#splitGrid b{font-size:16px}
+#splitMethods{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+#splitMethods button{margin:0}
+#splitGrid .source svg{width:46px;height:46px;margin:auto;background:transparent}
+#facetNote{border-left:3px solid #117269;background:#e7f4ef;padding:8px}
 #demLookup{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 #demLookup button{margin:0}
 #demStatus:not(:empty){padding:9px;background:#fff2da;border-radius:8px}
@@ -676,6 +722,31 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p id="demHelp">North is up. Click a pixel or use the arrow keys. Zoom centers on the selection. Gray marks NoData.</p>
 <p id="demCredit" hidden>Crater Lake, Oregon · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>. The lake surface is nearly level. This grid shows surface elevation, not lake depth.</p>
 </div>
+<details id="biasLab">
+<summary>Does the grid steer flow?</summary>
+<p>Rotate a synthetic slope. Try 22° and then 23° on the plane. Watch the three directions below. Your elevation map stays unchanged.</p>
+<div id="biasSetup">
+<label>Terrain<select id="biasShape"><option value="plane">Plane</option><option value="cone">Cone</option><option value="bowl">Bowl</option></select></label>
+<label>MFD power<select id="biasPower"><option>1</option><option>2</option><option>4</option></select></label>
+</div>
+<label for="biasAngle">Downhill angle · <b id="biasDegrees"></b> north of east</label>
+<input id="biasAngle" type="range" min="0" max="90" value="20">
+<label for="biasSteps">Grid moves · <b id="biasCount"></b></label>
+<input id="biasSteps" type="range" min="1" max="10" value="10">
+<div id="biasMethods" role="group" aria-label="Direction from the start to the center of the final distribution">
+<button aria-pressed="true">D8<strong></strong></button>
+<button aria-pressed="false">D∞<strong></strong></button>
+<button aria-pressed="false">MFD<strong></strong></button>
+</div>
+<canvas id="biasCanvas" width="690" height="690" role="img" aria-label="Synthetic flow experiment" aria-describedby="biasStats biasKey"></canvas>
+<p id="biasKey">Dashed line · downhill reference. Solid line · center of the moving flow. Darker squares receive larger final shares.</p>
+<p id="biasStats" role="status"></p>
+<details><summary>How to read the experiment</summary>
+<p>One unit starts at the white dot. The angles on the buttons point from there to the weighted center after the selected moves. On a plane, D8 switches from east to northeast as the angle passes 22.5°.</p>
+<p>Offset measures how far that center lies to either side of the reference line. Spread measures how widely the final shares fan out around their center, perpendicular to the reference. Both use cell widths. A centered result can still be widely spread.</p>
+<p>A plane has parallel downhill paths. A cone slopes away from its peak and a bowl slopes toward its bottom. A move can cross a side or a diagonal, so equal moves need not cover equal distances. This experiment measures geometry, not travel time.</p>
+</details>
+</details>
 </section>
 <section>
 <button id="demSample">Load Crater Lake</button><button id="demDownload" hidden>Save sample TIFF</button>
@@ -684,6 +755,86 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <div id="demInfo" hidden>
 <small id="demSize"></small>
 <div id="demReadout" role="status"><strong id="demHeight"></strong><span id="demCell"></span><br><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
+<details id="splitLab">
+<summary>Compare D8 and split flow</summary>
+<p>Try <strong>Highest pixel</strong>. D8 sends everything one way. Switch methods to see how the same terrain can split flow.</p>
+<div id="splitMethods" role="group" aria-label="Split flow method">
+<button id="useMfd" aria-pressed="true">MFD · slope power</button>
+<button id="useDinf" aria-pressed="false">D∞ · angle</button>
+</div>
+<label id="powerLabel">Slope power <select id="splitPower"><option value="1">1 · proportional</option><option value="2">2 · squared</option><option value="4">4 · steeper paths favored</option></select></label>
+<p id="splitCaption"></p>
+<div id="splitGrid"></div>
+<p id="facetNote" hidden></p>
+<p id="splitResult" role="status"></p>
+<details><summary>How are shares calculated?</summary>
+<p><strong>MFD</strong> (multiple flow direction) divides each positive drop by the distance to its neighbor. Diagonals travel √2 times as far. Raise each slope to the selected power, then divide by the sum of those weights.</p>
+<p><strong>D∞</strong> (D-infinity) tests eight triangles, each joining the center, a side and an adjacent diagonal. The steepest downhill direction can fall between two arrows. Split the 45° sector by angle. An exact arrow receives everything. At edges or gaps only valid triangles and downhill edges compete. Displayed percentages are rounded.</p>
+<p>Each valid pixel adds one unit. Only downhill steps count here, even when Resolve flats is on. Equal heights and missing pixels receive no share. A stop keeps its total. Shares describe modeled contributions, not probabilities or measured discharge.</p>
+<p id="splitBalance"></p>
+</details>
+</details>
+<details id="senseLab">
+<summary>How sensitive is this watershed?</summary>
+<p>Keep one target fixed. Compare how much of each upstream pixel reaches it under different assumptions.</p>
+<button id="senseDemo">Try lake example</button>
+<div id="senseCompare" role="group" aria-label="What to compare">
+<button id="byPower" aria-pressed="true">Slope powers</button>
+<button id="byMethod" aria-pressed="false">Routing methods</button>
+</div>
+<div id="sensePower" hidden><label>MFD power <select id="methodPower"><option>1</option><option>2</option><option>4</option></select></label></div>
+<p id="senseStatus" role="status"></p>
+<div id="senseReport" hidden>
+<div id="senseChoices">
+<button aria-pressed="true"><span></span><strong></strong></button>
+<button aria-pressed="false"><span></span><strong></strong></button>
+<button aria-pressed="false"><span></span><strong></strong></button>
+</div>
+<p id="senseReadout" role="status"></p>
+<p id="senseRange"></p>
+<details id="gaugePair">
+<summary>Are we counting flow twice?</summary>
+<p>Pin the current pixel as A, then select B on the main map. Or compare this pixel with its next strict D8 neighbor in one step.</p>
+<button id="gaugePin">Pin A</button>
+<button id="gaugeNext">Compare next D8 cell</button>
+<button id="gaugeClear" hidden>Clear A</button>
+<p id="gaugeHint"></p>
+<div id="gaugeResult" hidden aria-live="polite">
+<p id="gaugeLink"></p>
+<div id="gaugeBar" aria-hidden="true"><i></i><i></i><i></i></div>
+<p id="gaugeParts"></p>
+<dl id="pairMath">
+<div><dt>A</dt><dd id="gaugeFirst"></dd></div>
+<div><dt>B</dt><dd id="gaugeSecond"></dd></div>
+<div><dt>Subtract shared flow</dt><dd id="gaugeShared"></dd></div>
+<div><dt>Counted once</dt><dd id="gaugeCombined"></dd></div>
+</dl>
+<p id="gaugeArea"></p>
+</div>
+<details><summary>Check the whole grid</summary>
+<p id="gaugeMass"></p>
+<p>Each valid pixel adds one unit. Add the totals at all final stops to check the balance. Adding intermediate readings can count the same contribution repeatedly. These units represent modeled area, not measured discharge.</p>
+</details>
+</details>
+<button id="senseZoom" aria-pressed="false">Target close-up</button>
+<canvas id="senseMap" tabindex="0" aria-label="Upstream shares. Use arrow keys to inspect a source without moving the target." aria-describedby="senseLegend"></canvas>
+<p id="senseLegend">Darker teal means a larger share, up to 100%. Cream means zero, gray means missing. The black cross marks the target. Click or use arrow keys to move the orange source ring.</p>
+<p id="senseSource" role="status"></p>
+<button id="senseMax">Largest share change</button>
+<details id="shareExports">
+<summary>Export the comparison</summary>
+<p>Save the selected model’s full grid of shares from 0 to 1. The CSV compares all five settings at this target and includes a pinned pair when available.</p>
+<button id="saveShare">Share GeoTIFF</button>
+<button id="saveComparison">Comparison CSV</button>
+<p id="shareStatus" role="status"></p>
+</details>
+<details><summary>Why does the area change?</summary>
+<p>Each pixel contributes its area multiplied by the fraction that reaches the target. These fractions can change even when the same pixels have downhill paths. Increasing the power favors steeper paths, which may lead elsewhere.</p>
+<p>D8 sends everything to one neighbor. D∞ follows an angle to one or two neighbors. MFD shares flow among all lower neighbors. For each source we add its contributions along every path to the target. A path that carries 60% and then 50% delivers 30% of the original unit.</p>
+<p>All comparisons use the same heights and exclude equal-height crossings. The main map and its basin mask still use D8. The spread measures sensitivity to these settings, not a confidence interval.</p>
+</details>
+</div>
+</details>
 <div id="fillTools">
 <small>PRIORITY-FLOOD · WHAT IF?</small>
 <p id="fillPrompt"></p>
@@ -1740,6 +1891,8 @@ function clearJunction(){
 function switchMap(open){
  if(!el('elevation').hidden){
   cancelRouting();
+  el('splitLab').open=false;stopSplit();
+  el('senseLab').open=false;stopSense();
   el('elevation').hidden=true;el('valleys').hidden=false;
   document.querySelector('footer').hidden=false;
   pressed('openElevation',false);pressed('learn',!analyzing);pressed('analyze',analyzing);
@@ -2852,21 +3005,321 @@ function cancelRouting(){
  el('demCancel').hidden=true;el('demRun').hidden=false;
  el('demRunStatus').textContent='Calculation canceled. The previous map is still available.';
 }
-function launchRouting(g,anchor=null,flats=false){
+const biasButtons=Array.from(el('biasMethods').children);
+let biasIndex=0;
+function drawBias(){
+ const angle=Number(el('biasAngle').value),moves=Number(el('biasSteps').value);
+ const trial=TerrainGrid.directionTrial(el('biasShape').value,angle,moves,Number(el('biasPower').value));
+ const run=trial.runs[biasIndex],canvas=el('biasCanvas'),ctx=canvas.getContext('2d');
+ const size=canvas.width/trial.width,mid=canvas.width/2;
+ el('biasDegrees').textContent=angle+'°';el('biasCount').textContent=moves;
+ const fmt=n=>(Math.abs(n)<.005?0:n).toFixed(2);
+ biasButtons.forEach((button,k)=>{
+  button.setAttribute('aria-pressed',String(k===biasIndex));
+  button.querySelector('strong').textContent=fmt(trial.runs[k].angle)+'°';
+ });
+ ctx.fillStyle='#d7ddd5';ctx.fillRect(0,0,canvas.width,canvas.height);
+ run.mass.forEach((part,i)=>{
+  const t=part**.35;
+  ctx.fillStyle='rgb('+(249-236*t)+','+(248-172*t)+','+(239-167*t)+')';
+  ctx.fillRect((i%trial.width)*size,Math.floor(i/trial.width)*size,size-1,size-1);
+ });
+ ctx.save();ctx.translate(mid,mid);
+ ctx.strokeStyle='#984212';ctx.lineWidth=5;ctx.setLineDash([11,9]);
+ const length=mid/Math.max(trial.east,trial.north);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(length*trial.east,-length*trial.north);ctx.stroke();
+ ctx.setLineDash([]);ctx.strokeStyle='#123957';ctx.lineWidth=4;
+ ctx.beginPath();for(const pt of run.path)ctx.lineTo(size*pt.x,-size*pt.y);
+ ctx.stroke();
+ for(const pt of [run.path[0],run.path[moves]]){
+  ctx.beginPath();ctx.arc(size*pt.x,-size*pt.y,9,0,Math.PI*2);
+  ctx.fillStyle=pt===run.path[0]?'white':'#f4b04d';ctx.fill();ctx.stroke();
+ }
+ ctx.restore();
+ const side=Math.abs(run.offset)<.005?'':run.offset>0?' left':' right';
+ el('biasStats').textContent=['D8','D∞','MFD'][biasIndex]+' · Offset '+fmt(Math.abs(run.offset))+side+
+  ' · Spread '+fmt(run.spread)+' (cell widths).';
+}
+el('biasLab').ontoggle=()=>{if(el('biasLab').open)drawBias()};
+for(const id of ['biasShape','biasPower','biasAngle','biasSteps'])el(id).oninput=drawBias;
+biasButtons.forEach((b,k)=>b.onclick=()=>{biasIndex=k;drawBias()});
+function launchRouting(g,anchor=null,flats=false,power=0,target=-1){
  // Copy only the inputs so transfer leaves the interactive elevation map intact.
- const fn=anchor===null?TerrainGrid.route:TerrainGrid.priorityFlood;
- const source='const compute='+fn.toString()+'; onmessage=({data:g})=>{'+
-  'const start=performance.now();const result=compute(g.width,g.height,g.values,g.valid,g.anchor===null?g.flats:g.size,g.anchor);'+
+ const compare=target>=0;
+ const fn=compare?TerrainGrid.sensitivity:power?TerrainGrid.fractional:anchor===null?TerrainGrid.route:TerrainGrid.priorityFlood;
+ const source=(power||compare?'const split='+TerrainGrid.split.toString()+';':'')+
+  (compare?'const fractional='+TerrainGrid.fractional.toString()+';':'')+
+  'const compute='+fn.toString()+'; onmessage=({data:g})=>{'+
+  'const start=performance.now();const result=compute(g.width,g.height,g.values,g.valid,'+
+  (compare?'g.target,fractional,split':power?'g.power,split':'g.anchor===null?g.flats:g.size,g.anchor')+');'+
   'postMessage({...result,elapsed:performance.now()-start},Object.values(result).filter(ArrayBuffer.isView).map(v=>v.buffer));};';
  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
  let worker;
  try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
  try{
   const values=g.values.slice(),valid=g.valid.slice();
-  worker.postMessage({values,valid,width:g.width,height:g.height,size:g.size,anchor,flats},[values.buffer,valid.buffer]);
+  worker.postMessage({values,valid,width:g.width,height:g.height,size:g.size,anchor,flats,power,target},[values.buffer,valid.buffer]);
   return worker;
  }catch(error){worker.terminate();throw error}
 }
+let senseJob=null,senseData=null,senseTimer,senseTarget=-1,senseMode=0,senseSource=0,byMethod=false;
+let pinnedGauge=null;
+function nextGauge(){
+ const z=conditioned?flood.filled:dem.values;
+ const {best,targets}=TerrainGrid.split(dem.width,dem.height,z,dem.valid,senseData.target,'d8');
+ return best<0?-1:targets[best];
+}
+function showGauges(){
+ const f=senseData;if(!f||!el('gaugePair').open)return;
+ const k=f.indices[senseMode],label=f.labels[senseMode],a=pinnedGauge;
+ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+ el('gaugeNext').disabled=nextGauge()<0;
+ el('gaugeClear').hidden=!a;
+ el('gaugePin').disabled=a?.target===f.target;
+ el('gaugePin').textContent=a?'Replace A':'Pin A';
+ el('gaugeMass').textContent=label+' · '+fmt(f.cells)+' units in · '+fmt(f.terminalTotals[k])+
+  ' units across '+fmt(f.stops)+' final stops. Balance verified within one part per billion.';
+ el('gaugeHint').textContent=a?'A · '+senseLocation(a.target)+(f.target===a.target?
+  '. Choose a different pixel for B.':' · B · '+senseLocation(f.target)):
+  (el('gaugeNext').disabled?'This pixel has no lower neighbor. Pin it and select another pixel.':'');
+ el('gaugeResult').hidden=!a||f.target===a.target;
+ if(el('gaugeResult').hidden)return;
+ const {first,second,ab,ba,shared,combined,warning}=TerrainGrid.gaugeBalance(a,f,k);
+ const percent=100*Math.max(ab,ba);
+ const share=percent<.001?'<0.001%':fmt(percent)+'%';
+ el('gaugeLink').textContent=label+' · '+(percent>0?(ab?'A → B':'B → A')+' · '+share+
+  ' of the upstream reading reaches the other point.':'Neither point sends flow to the other.')+
+  ' Values in cell equivalents.';
+ const parts=[Math.max(0,first-shared),shared,Math.max(0,second-shared)];
+ const partName=['A only','Both','B only'];
+ el('gaugeParts').textContent=parts.map((value,i)=>{
+  el('gaugeBar').children[i].style.width=value/combined*100+'%';
+  return partName[i]+' '+(value>0&&value<.0005?'<0.001':fmt(value));
+ }).join(' · ');
+ el('gaugeFirst').textContent=fmt(first);
+ el('gaugeSecond').textContent=fmt(second);
+ el('gaugeShared').textContent=shared>0&&shared<.0005?'<0.001':fmt(shared);
+ el('gaugeCombined').textContent=fmt(combined);
+ el('gaugeArea').textContent='Effective area reaching either point ≈ '+
+  (combined*dem.size*dem.size/1e6).toLocaleString('en-US',{maximumSignificantDigits:5})+' km².'+
+  (warning?' Upstream land may be missing at an edge or gap.':'');
+}
+el('gaugePair').ontoggle=showGauges;
+el('gaugePin').onclick=()=>{pinnedGauge=senseData;showGauges()};
+el('gaugeClear').onclick=()=>{pinnedGauge=null;showGauges()};
+el('gaugeNext').onclick=()=>{
+ const next=nextGauge();if(next<0)return;
+ pinnedGauge=senseData;selectPixel(next,true);
+};
+const senseButtons=Array.from(el('senseChoices').children);
+function stopSense(){
+ clearTimeout(senseTimer);senseJob?.terminate();senseJob=null;senseData=null;senseTarget=-1;
+ el('senseReport').hidden=true;
+}
+function senseLocation(i){
+ return 'row '+(Math.floor(i/dem.width)+1)+', column '+(i%dem.width+1);
+}
+function requestSense(){
+ if(!dem||!el('senseLab').open||senseTarget===selectedPixel)return;
+ stopSense();
+ const target=senseTarget=selectedPixel,status=el('senseStatus');
+ el('senseDemo').hidden=!sampleGrid||conditioned;
+ const label=(conditioned?'Filled':'Original')+' heights · target '+senseLocation(target);
+ if(!dem.valid[target]){status.textContent='NoData. Choose a valid target on the main map.';return}
+ status.textContent=label+' · Calculating upstream shares…';
+ function fail(){stopSense();status.textContent='Comparison failed. Reopen to retry.'}
+ senseTimer=setTimeout(()=>{
+  try{
+   const job=senseJob=launchRouting(conditioned?{...dem,values:flood.filled}:dem,null,false,0,target);
+   job.onerror=job.onmessageerror=()=>{if(senseJob===job)fail()};
+   job.onmessage=e=>{
+    if(senseJob!==job)return;
+    job.terminate();senseJob=null;
+    const f=senseData=e.data;
+    f.label=label;f.full={x:f.x,y:f.y,w:f.w,h:f.h};
+    pressed('senseZoom',false);el('senseZoom').hidden=Math.max(f.w,f.h)<=21;
+    el('senseReport').hidden=false;configureSense(true);
+   };
+  }catch{fail()}
+ },120);
+}
+function configureSense(resetSource=false){
+ pressed('byPower',!byMethod);pressed('byMethod',byMethod);
+ el('sensePower').hidden=!byMethod;
+ const f=senseData;if(!f)return;
+ const power=el('methodPower'),k=power.selectedIndex;
+ f.indices=byMethod?[3,4,k]:[0,1,2];
+ f.labels=byMethod?['D8','D∞','MFD p='+power.value]:['p = 1','p = 2','p = 4'];
+ f.example=f.examples[byMethod?k+1:0];
+ if(resetSource)senseSource=f.example;
+ el('senseMax').hidden=f.example===f.target;
+ const areas=f.indices.map(j=>f.totals[j]*dem.size*dem.size);
+ const unit=Math.max(...areas)>=100000?'km²':'m²';
+ const fmt=x=>(x/(unit==='km²'?1e6:1)).toLocaleString('en-US',{maximumSignificantDigits:4})+' '+unit;
+ senseButtons.forEach((b,j)=>{
+  b.querySelector('span').textContent=f.labels[j];
+  b.querySelector('strong').textContent=fmt(areas[j]);
+ });
+ const spread=Math.max(...areas)-Math.min(...areas);
+ el('senseRange').textContent=spread<=1e-12*Math.max(...areas)?
+  (byMethod?'Same effective area for all three methods.':'Same effective area at all three powers.'):
+  'Effective area varies by '+fmt(spread)+' from lowest to highest.';
+ drawSense();
+}
+function drawSense(){
+ const f=senseData;if(!f)return;
+ el('shareStatus').textContent='';
+ const all=[f.one,f.two,f.four,f.d8,f.dinf],index=f.indices[senseMode];
+ const maps=f.indices.map(j=>all[j]),canvas=el('senseMap');
+ const reach=f.reaches[index];
+ el('senseStatus').textContent=f.label+' · '+reach.toLocaleString('en-US')+' reachable '+(reach===1?'cell':'cells')+
+  ' including the target.'+(f.warnings[index]?' Area may be incomplete at an upstream edge or gap.':'');
+ el('senseReadout').textContent=f.labels[senseMode]+' · Contributions add up to '+f.totals[index].toLocaleString('en-US',{maximumFractionDigits:3})+
+  (f.totals[index]===1?' cell equivalent.':' cell equivalents.')+' Each cell covers '+(dem.size*dem.size).toLocaleString('en-US',{maximumSignificantDigits:6})+' m².';
+ senseButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===senseMode)));
+ showGauges();
+ const scale=Math.min(100,Math.max(1,Math.floor(800/Math.max(f.w,f.h))));
+ canvas.width=f.w*scale;canvas.height=f.h*scale;
+ canvas.style.width=Math.min(100,100*f.w/f.h)+'%';
+ const ctx=canvas.getContext('2d');
+ if(f.layer!==index){
+  const layer=document.createElement('canvas');layer.width=f.w;layer.height=f.h;
+  const g=layer.getContext('2d'),img=g.createImageData(f.w,f.h);
+  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++){
+   const i=(y+f.y)*dem.width+x+f.x,s=maps[senseMode][i],t=Math.sqrt(s);
+   img.data.set(!dem.valid[i]?[164,164,164,255]:!s?[244,241,226,255]:
+    [169-162*t,230-151*t,216-138*t,255],4*(y*f.w+x));
+  }
+  g.putImageData(img,0,0);f.image=layer;f.layer=index;
+ }
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(f.image,0,0,canvas.width,canvas.height);
+ const X=i=>(i%dem.width-f.x+.5)*scale,Y=i=>(Math.floor(i/dem.width)-f.y+.5)*scale;
+ const r=Math.max(4,Math.max(canvas.width,canvas.height)/75);
+ for(const halo of [true,false]){
+  const x=X(f.target),y=Y(f.target);
+  ctx.lineWidth=r*(halo ? .65 : .32);ctx.strokeStyle=halo?'white':'#111';
+  ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
+  ctx.strokeStyle=halo?'white':'#bd4704';ctx.beginPath();ctx.arc(X(senseSource),Y(senseSource),1.35*r,0,2*Math.PI);ctx.stroke();
+ }
+ const share=s=>s>0&&s<.0005?'<0.1%':(100*s).toFixed(1)+'%';
+ el('senseSource').textContent='Source '+senseLocation(senseSource)+' · '+(dem.valid[senseSource]?
+  maps.map((map,k)=>f.labels[k]+' gives '+share(map[senseSource])).join(' · '):'NoData');
+}
+el('byPower').onclick=()=>{byMethod=false;senseMode=el('methodPower').selectedIndex;configureSense()};
+el('byMethod').onclick=()=>{byMethod=true;senseMode=1;configureSense()};
+el('methodPower').onchange=()=>{senseMode=2;configureSense()};
+el('senseLab').ontoggle=()=>{pinnedGauge=null;stopSense();requestSense()};
+el('senseDemo').onclick=()=>selectPixel(192*256+198,true);
+function inSenseView(i){
+ const f=senseData,x=i%dem.width,y=Math.floor(i/dem.width);
+ return x>=f.x&&x<f.x+f.w&&y>=f.y&&y<f.y+f.h;
+}
+function zoomSense(close){
+ const f=senseData;
+ Object.assign(f,f.full);
+ if(close){
+  f.w=Math.min(21,f.w);f.h=Math.min(21,f.h);
+  f.x=Math.max(f.x,Math.min(f.full.x+f.full.w-f.w,f.target%dem.width-10));
+  f.y=Math.max(f.y,Math.min(f.full.y+f.full.h-f.h,Math.floor(f.target/dem.width)-10));
+  if(!inSenseView(senseSource))senseSource=f.target;
+ }
+ pressed('senseZoom',close);f.layer=-1;drawSense();
+}
+el('senseZoom').onclick=()=>zoomSense(el('senseZoom').getAttribute('aria-pressed')!=='true');
+el('senseMax').onclick=()=>{
+ senseSource=senseData.example;
+ if(inSenseView(senseSource))drawSense();else zoomSense(false);
+};
+senseButtons.forEach((b,k)=>b.onclick=()=>{senseMode=k;drawSense()});
+el('senseMap').onclick=e=>{
+ const f=senseData,box=e.currentTarget.getBoundingClientRect();
+ const x=Math.min(f.w-1,Math.floor((e.clientX-box.left)*f.w/box.width));
+ const y=Math.min(f.h-1,Math.floor((e.clientY-box.top)*f.h/box.height));
+ senseSource=(f.y+y)*dem.width+f.x+x;drawSense();
+};
+el('senseMap').onkeydown=e=>{
+ const f=senseData,d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
+ if(!d||!f)return;
+ e.preventDefault();e.stopPropagation();
+ const x=senseSource%dem.width+d[0],y=Math.floor(senseSource/dem.width)+d[1];
+ if(x>=f.x&&x<f.x+f.w&&y>=f.y&&y<f.y+f.h){senseSource=y*dem.width+x;drawSense()}
+};
+let splitJob=null,splitData=null,useAngle=false;
+function stopSplit(){
+ splitJob?.terminate();splitJob=null;splitData=null;
+}
+function showSplit(keepTiles=false){
+ if(!dem||!el('splitLab').open)return;
+ const i=selectedPixel,p=useAngle?'dinf':Number(el('splitPower').value),z=conditioned?flood.filled:dem.values;
+ const grid=el('splitGrid'),out=el('splitResult'),balance=el('splitBalance');
+ if(!keepTiles)grid.replaceChildren();
+ balance.textContent='';
+ el('splitCaption').textContent=(conditioned?'Filled':'Original')+' heights · Select an arrow to follow a share. The main map stays in D8.';
+ const note=el('facetNote');
+ note.hidden=true;
+ if(!dem.valid[i]){out.textContent='NoData. Select a valid pixel.';return}
+ const {shares,targets,best,angle,flags,tied}=TerrainGrid.split(dem.width,dem.height,z,dem.valid,i,p);
+ const arrows=['↑','↗','→','↘','↓','↙','←','↖'],names=['North','Northeast','East','Southeast','South','Southwest','West','Northwest'];
+ if(useAngle&&angle!==null){
+  note.hidden=false;
+  const diagonal=shares.findIndex((s,k)=>s>0&&k%2===1),side=shares.findIndex((s,k)=>s>0&&k%2===0);
+  note.textContent='D∞ · '+(angle*180/Math.PI).toFixed(1)+'° counterclockwise from east. ';
+  if(side>=0&&diagonal>=0){
+   const part=shares[diagonal];
+   note.textContent+='From '+names[side].toLowerCase()+' toward '+names[diagonal].toLowerCase()+
+    ', '+(part*45).toFixed(1)+'° ÷ 45° ≈ '+(part*100).toFixed(1)+'% to '+names[diagonal].toLowerCase()+'.';
+  }else note.textContent+='Aligned with one neighbor. All flow goes '+names[Math.max(side,diagonal)].toLowerCase()+'.';
+  if(flags)note.textContent+=' Incomplete neighborhood. Only available slopes were compared.';
+  if(tied)note.textContent+=' Equal steepest slopes. Lens prefers a tied D8 edge, then uses clockwise order from north.';
+ }
+ if(!keepTiles)for(const k of [7,0,1,6,-1,2,5,4,3]){
+  const j=targets[k],tile=document.createElement(shares[k]>0?'button':'span');
+  if(k===-1){
+   tile.className='source';
+   if(angle===null)tile.textContent=best<0?'Stop':'Start';
+   else{
+    tile.innerHTML='<svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21" stroke="#83bfb2" fill="none"/><path d="M-15 0 H16 M8 -7 L16 0 L8 7" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+    tile.firstChild.style.transform='rotate('+(-angle)+'rad)';
+   }
+  }else if(shares[k]>0){
+   const label=shares[k]<.0005?'<0.1%':(shares[k]*100).toFixed(1)+'%';
+   tile.style.setProperty('--share',shares[k]*100+'%');
+   tile.classList.toggle('winner',best===k);
+   tile.setAttribute('aria-label',names[k]+' '+label+(best===k?' · D8 choice':''));
+   const arrow=document.createElement('b');arrow.textContent=arrows[k]+(best===k?' D8':'');
+   tile.append(arrow,label);
+   tile.onclick=()=>{selectPixel(j,true);el('splitLab').querySelector('summary').focus({preventScroll:true})};
+  }else tile.textContent=k===best?arrows[k]+' D8 only':'—';
+  grid.append(tile);
+ }
+ const local=best<0?'No lower neighbor. Both models stop here.':'D8 sends 100% '+names[best].toLowerCase()+'.';
+ if(splitData){
+  const f=splitData,fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+  out.textContent=local+' Contributing area in cell equivalents · D8 '+fmt(f.strict[i])+(useAngle?' · D∞ ':' · MFD ')+fmt(f.counts[i])+
+   (f.boundary[i]?'. Area may be incomplete near an upstream edge or gap.':'');
+  balance.textContent='Whole grid · '+fmt(f.cells)+' input units · '+fmt(f.total)+' units at '+fmt(f.stops)+' stops.';
+  return;
+ }
+ out.textContent=local+' Computing contributing areas…';
+ if(splitJob)return;
+ function failed(){stopSplit();out.textContent=local+' Could not compute areas. Reopen to retry.'}
+ try{
+  const job=splitJob=launchRouting({...dem,values:z},null,false,p);
+  job.onmessage=e=>{
+   if(job!==splitJob)return;
+   job.terminate();splitJob=null;splitData=e.data;showSplit(true);
+  };
+  job.onerror=job.onmessageerror=()=>{if(job===splitJob)failed()};
+ }catch{failed()}
+}
+el('splitLab').ontoggle=()=>{stopSplit();showSplit()};
+el('splitPower').onchange=()=>{stopSplit();showSplit()};
+for(const id of ['useMfd','useDinf'])el(id).onclick=()=>{
+ useAngle=id==='useDinf';
+ pressed('useMfd',!useAngle);pressed('useDinf',useAngle);
+ el('powerLabel').hidden=useAngle;
+ stopSplit();showSplit();
+};
 function startRouting(anchor=null,flats=false){
  cancelRouting();
  const grid=dem,ticket=demTicket,started=performance.now();
@@ -2908,6 +3361,9 @@ function startRouting(anchor=null,flats=false){
  };
 }
 function resetFlow(){
+ pinnedGauge=null;
+ stopSense();
+ stopSplit();
  demFlow=null;flatView=false;
  el('flatReport').hidden=el('flatLayer').hidden=true;
  el('demMost').hidden=el('demNext').hidden=true;
@@ -2977,6 +3433,32 @@ function basinMask(g,flow,outlet){
  if(end!==queue.length)throw new Error('Upstream mask disagrees with accumulation.');
  return mask;
 }
+function exportShares(asRaster){
+ const f=senseData,g=dem,k=f.indices[senseMode];
+ const row=j=>Math.floor(j/g.width)+1,col=j=>j%g.width+1;
+ const surface=!conditioned?'raw':flood.anchor<0?'edges':'keep-r'+row(flood.anchor)+'-c'+col(flood.anchor);
+ const models=['mfd-p1','mfd-p2','mfd-p4','d8','dinf'];
+ const id=surface+'-r'+row(f.target)+'-c'+col(f.target);
+ if(asRaster){
+  const shares=[f.one,f.two,f.four,f.d8,f.dinf][k];
+  const data=Float32Array.from(shares,(s,i)=>g.valid[i]?s:-1);
+  const bytes=GeoTIFF.writeArrayBuffer(data,{width:g.width,height:g.height,ModelPixelScale:[g.size,g.size,0],
+   ModelTiepoint:[0,0,0,g.west,g.north,0],GTModelTypeGeoKey:1,GTRasterTypeGeoKey:1,
+   ProjectedCSTypeGeoKey:g.epsg,GDAL_NODATA:'-1\0'});
+  return downloadCase('shares-'+models[k]+'-'+id+'.tif','image/tiff',bytes);
+ }
+ const rows=['surface,model,epsg,west_m,north_m,cell_m,target_row,target_col,reachable,equivalent_cells,area_m2,boundary,inputs,stops,terminal_total,pin_row,pin_col,pin_cells,pin_boundary,pin_to_target,target_to_pin,shared_cells,combined_cells'];
+ for(const [j,model] of models.entries()){
+  const a=pinnedGauge,b=a&&a.target!==f.target?TerrainGrid.gaugeBalance(a,f,j):null;
+  const pair=b?[row(a.target),col(a.target),b.first,a.warnings[j],b.ab,b.ba,b.shared,b.combined]:Array(8).fill('');
+  rows.push([surface,model,g.epsg,g.west,g.north,g.size,row(f.target),col(f.target),f.reaches[j],f.totals[j],
+   f.totals[j]*g.size*g.size,f.warnings[j],f.cells,f.stops,f.terminalTotals[j],...pair].join(','));
+ }
+ downloadCase('comparison-'+id+'.csv','text/csv',rows.join('\r\n')+'\r\n');
+}
+for(const id of ['saveShare','saveComparison'])el(id).onclick=()=>{
+ try{exportShares(id==='saveShare')}catch(error){el('shareStatus').textContent='Export failed. '+error.message}
+};
 function exportGrid(kind){
  const g=dem,f=demFlow,i=selectedPixel,w=g.width;
  const row=j=>Math.floor(j/w)+1,col=j=>j%w+1;
@@ -3189,6 +3671,8 @@ function selectPixel(i,center=false){
  selectedPixel=i;
  const col=i%dem.width,row=Math.floor(i/dem.width),{x,y}=TerrainGrid.center(dem,row,col);
  drawViewport(col,row,center);
+ showSplit();
+ requestSense();
  const unknown=flood&&Number.isNaN(flood.depth[i]);
  el('demHeight').textContent=!dem.valid[i]?'NoData':depthView?(unknown?'Isolated':metres(flood.depth[i])+' fill'):
   conditioned?metres(flood.filled[i])+' filled':metres(dem.values[i]);

@@ -94,4 +94,50 @@ async function open(page,buffer){
     }
   });
   console.log('PASS Chromium to Firefox offline replay, CSV, print layout, drift and invalid imports');
+  await run(firefox,async p=>{
+    await p.click('#openElevation');
+    await p.waitForSelector('#demInfo:visible');
+    await p.click('#senseLab > summary');
+    await p.click('#senseDemo');
+    await p.waitForSelector('#senseReport:visible');
+    await p.click('#byMethod');
+    assert.match(await p.innerText('#senseReadout'),/9.519 cell equivalents/);
+    await p.click('#gaugePair > summary');
+    await p.click('#gaugeNext');
+    await p.waitForSelector('#gaugeResult:visible');
+    await p.click('#shareExports > summary');
+    const table=(await download(p,'#saveComparison')).toString();
+    assert.match(table,/raw,dinf,32610,.*?,194,199,/);
+    assert.match(table,/,193,199,9\.518/);
+    assert.ok((await download(p,'#saveShare')).length>256*256*4);
+    await p.click('#fillProtect');
+    await p.waitForSelector('#fillProtect[aria-pressed=true]');
+    await p.waitForSelector('#senseReport:visible');
+    assert.ok(await p.isHidden('#gaugeResult'));
+    assert.match(await p.innerText('#senseStatus'),/Filled heights/);
+    assert.match((await download(p,'#saveComparison')).toString(),/keep-r129-c129,dinf,/);
+    await p.click('#demSurface');
+    await p.waitForSelector('#senseReport:visible');
+    assert.match(await p.innerText('#senseStatus'),/Original heights/);
+    await p.evaluate(()=>{ // Simulate a late worker reply after another target took over.
+      const real=window.Worker;
+      window.Worker=class extends real {
+        postMessage(...args){
+          window.pendingTestJob=this;
+          // Delay the first job until after the selection changes.
+          window.Worker=real;
+        }
+      };
+      selectPixel(0,true);
+    });
+    await p.waitForFunction(()=>window.pendingTestJob?.onmessage!=null);
+    await p.evaluate(()=>{
+      selectPixel(dem.peak,true);
+      window.pendingTestJob.onmessage({data:{target:0}});
+      if(senseData)throw Error('Stale sensitivity result was accepted');
+    });
+    await p.waitForSelector('#senseReport:visible');
+    assert.match(await p.innerText('#senseStatus'),/151, column 224 · 1 reachable cell/);
+  });
+  console.log('PASS Firefox fractional exports, surface isolation and late comparison replies');
 })().catch(e=>{console.error(e);process.exitCode=1});

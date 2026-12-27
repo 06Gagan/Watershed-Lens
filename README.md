@@ -4,15 +4,23 @@
 
 Watershed Lens is an offline lesson and investigation tool for reading drainage maps. Follow a raindrop, compare watersheds and test a suggested gauge against upstream observations. In **Terrain lab**, change one height and see which routes switch. In **Cases**, explain your prediction and save it for review.
 
-[Download the v0.5.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.5.0/Watershed-Lens-v0.5.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.5.0)
+[Download the v0.6.0 offline ZIP](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.6.0/Watershed-Lens-v0.6.0.zip) · [Release notes and checksum](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.6.0)
 
-**First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Evidence by stage](docs/A11.md).
+**First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Codex Evidence Pack](docs/A11.md).
 
 ## Inspect a real elevation grid
 
 Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.
 
 Select **Run D8** and then **Highest pixel**. Follow the orange route with **Next downhill**. Switch between **Heights** and **Accumulation**, or zoom around the selected cell. **Largest count** finds the pixel receiving the most contributing cells. Try **Middle pixel** to see why a flat can stop flow. The map counts cells including the selected one. The area uses their projected footprints.
+
+At **Highest pixel**, open **Compare D8 and split flow**. With slope power 1, the west arrow receives 20.3% in the split model. Choose it to compare the two contributing areas. Return to the highest pixel and try power 2. [How the split works](docs/ELEVATION.md#fractional-routing).
+
+At the same peak, choose **D∞ · angle**. The arrow points between west and northwest. Follow either branch and compare its upstream total with D8. [Why the angle gives a 72/28 split](docs/ELEVATION.md#d-infinity).
+
+On the original surface, open **How sensitive is this watershed? → Try lake example**. Compare the three powers. Click the small map to inspect a source while keeping the target fixed. The large elevation map changes the target. [Read the sensitivity example](docs/ELEVATION.md#sensitivity-to-slope-power).
+
+Choose **Routing methods → Target close-up**. Switch between D8, D∞ and MFD. At the example target, 71 pixels can contribute under D∞. Their combined shares amount to 9.519 full pixels. [Compare the three upstream maps](docs/ELEVATION.md#upstream-contribution-by-method).
 
 Try **Middle pixel → Preserve lake → Fill to grid edges**. Compare the two columns and switch between **Heights**, **Filled heights** and **Fill depth**. Each scenario starts from the original grid. **Run D8** uses the original surface in Heights and the filled copy in either fill view. The fill-depth layer shows the elevation added to the model. It does not predict lake depth or flooding.
 
@@ -21,6 +29,12 @@ Try **Heights → Middle pixel → Resolve flats**. The original lake stays clos
 Open **Export this pixel’s watershed** after routing to save the upstream mask, grid CSV or downstream GeoJSON. At the edge-filled middle pixel, **Resolve flats → How does pysheds compare here?** shows how two routes can reach the same stop with very different upstream areas. See the [independent GIS comparison](docs/ELEVATION.md#independent-gis-comparison).
 
 **Save sample TIFF** exports the original bundled GeoTIFF. **Open a local elevation GeoTIFF** reads compatible files offline. For an imported grid, **Preserve selected pixel** treats one valid pixel as an additional endpoint. This choice needs independent evidence. The Oregon grid is independent of the Indian gauges. See [data source, GIS checks, benchmarks and supported inputs](docs/ELEVATION.md).
+
+From the same example, open **Are we counting flow twice? → Compare next D8 cell**. Switch between the three routing methods. Watch how much passes through both points and how much reaches either point when counted once. [Check the calculation](docs/ELEVATION.md#counting-two-points-once).
+
+Use **Export the comparison** for a projected share GeoTIFF and a five-model CSV with balance checks and optional two-point results. [Inspect the exported fields and validation](docs/ELEVATION.md#export-and-verify-a-fractional-comparison).
+
+Under the elevation map, open **Does the grid steer flow?** Rotate a synthetic plane from 22° to 23° north of east. Compare the final direction and sideways spread under D8, D∞ and MFD. Switch to a cone or bowl to see how diverging and converging slopes change the result. [Experiment and limits](docs/ELEVATION.md#directional-bias).
 
 ## Inspect published river station records
 

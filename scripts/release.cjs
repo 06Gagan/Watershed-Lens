@@ -59,9 +59,9 @@ function build(tmp) {
   save(path.join(dir,'manifest.json'),Buffer.from(JSON.stringify({
     version,commit,archive:path.basename(dest),sha256:digest,files,
     checks:['npm run verify','extracted files match Git','offline Chromium on extracted ZIP',
-      ...(process.env.GIS_PYTHON?['pysheds 0.5 comparison and GIS exports on extracted ZIP']:[]),
+      ...(process.env.GIS_PYTHON?['pysheds 0.5 directions, NumPy share grids and GIS exports on extracted ZIP']:[]),
       ...(process.env.GHI_TABLE?['GHI v2301 table audit and scripted station reviews on extracted ZIP']:[]),
-      'offline Chromium to Firefox replay on extracted ZIP']
+      'offline Chromium to Firefox replay, fractional exports and stale reply checks on extracted ZIP']
   },null,2)+'\n'));
   console.log('PASS',dest,'\nSource',commit,'\nSHA-256',digest);
 }

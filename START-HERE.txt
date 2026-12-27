@@ -1,10 +1,26 @@
-Watershed Lens v0.5.0
+Watershed Lens v0.6.0
 Offline elevation analysis, station review and teaching cases
 
 Extract the entire ZIP. Open index.html in your browser and keep the assets
 folder beside it. The lesson needs no account, installation or internet.
 
-New in 0.5 · Elevation
+New in 0.6 · Compare flow models
+
+Open Elevation > Highest pixel > Compare D8 and split flow. Select
+D∞ · angle to see the west and northwest split. Try MFD for a wider fan.
+
+Open How sensitive is this watershed? > Try lake example > Routing methods.
+Compare the same target across D8, D∞ and MFD. Select Target close-up.
+Open Are we counting flow twice? > Compare next D8 cell to see what the
+two readings share. Export the comparison saves a share GeoTIFF or CSV.
+
+Under the main map, open Does the grid steer flow? Change the plane from
+22° to 23° and follow the direction of the moving flow.
+
+These comparisons are strict downhill models. They show the effects of
+assumptions. Field observations would be needed to choose a model.
+
+Elevation
 
 Open Elevation and choose Middle pixel > Resolve flats. The original
 Crater Lake surface stays closed. Try Fill to grid edges > Resolve flats.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check Watershed Lens routing"
+  short_description: "Check D8 arrows and contributing areas"
+  default_prompt: "Use $lens-check-routing to check whether correct outlet totals hide incorrect arrows."

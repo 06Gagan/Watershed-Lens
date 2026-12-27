@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate a terrain edit"
+  short_description: "Explain a terrain edit and test its stability"
+  default_prompt: "Use $lens-investigate-terrain to compare minimum and stable edits at Crater Lake."

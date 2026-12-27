@@ -1,0 +1,4 @@
+interface:
+  display_name: "Audit a Watershed Lens release"
+  short_description: "Match an offline ZIP to its manifest and Git source"
+  default_prompt: "Use $lens-audit-release to check the most recent offline package without publishing it."

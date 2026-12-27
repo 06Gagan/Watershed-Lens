@@ -334,6 +334,8 @@ The [A05 tests](tests/a05.test.cjs) independently trace every source on seven te
 - [A09 · Keyboard, prediction and map review](docs/A09.md)
 - [A10 · Repeatable offline verification](docs/A10.md)
 - [A11 · Codex Evidence Pack](docs/A11.md)
+- [Codex skill examples](docs/DEVELOPMENT.md#use-a-repository-skill)
+- [Optional headless skill checks and review](docs/DEVELOPMENT.md#headless-skill-checks-and-review)
 - [Development evidence guide](docs/DEVELOPMENT.md)
 - [A12 · Package and check the offline ZIP](docs/A12.md)
 - [Contribution and evidence guidelines](AGENTS.md)

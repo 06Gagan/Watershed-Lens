@@ -4,6 +4,40 @@ Use the task ID throughout the work. Record a choice when it happens and link th
 
 Run the commands from the repository root with Node.js 24 and Git. Replace the example ID and descriptions with your own. The commands below are examples, not a record of completed work.
 
+## Use a repository skill
+
+Open the Watershed Lens repository in Codex. Type a prompt below in the chat. The dollar-prefixed name selects a skill. To reproduce the calculations in a terminal, use the commands inside its linked instructions from the project root after [setup](../README.md#develop-and-verify).
+
+| Example prompt | What to look for |
+| --- | --- |
+| `$lens-check-routing Can both terminal basins be right while the arrows are wrong?` | [Routing check](../.agents/skills/lens-check-routing/SKILL.md) compares individual receivers and independent walks. |
+| `$lens-investigate-terrain Compare the Crater Lake challenge at ±1 cm and ±5 cm.` | [Terrain investigation](../.agents/skills/lens-investigate-terrain/SKILL.md) gives the first changed step, an adverse route when one exists and the cost of a stable plan. |
+| `$lens-audit-release Does my local v0.7.0 download match its Git commit?` | [Package audit](../.agents/skills/lens-audit-release/SKILL.md) needs the ZIP, checksum and manifest together, a ZIP-capable tar and the referenced commit locally. |
+
+Each skill has a description for discovery and instructions for the task. Two include Node helpers. Use `node --test tests/skills.test.cjs` for helper regressions. Record the specific case, what the skill did and what you checked. Distinguish discovery, executing a helper and actually using a skill in a conversation.
+
+## Headless skill checks and review
+
+`codex exec` sends a prompt from a terminal without opening an interactive chat. Use the [local driver](../scripts/codex-check.cjs) for repeatable examples. These are opt-in commands that use the signed-in Codex account and its allowance. Run only from a trusted checkout. Inspect the selected inputs before sending them. Normal verification and CI run [offline driver tests](../tests/codex-check.test.cjs) without invoking a model.
+
+Install project dependencies, check `codex --version` and `codex login status`, then replace MODEL with an available model that supports the requested effort. Each command starts one fresh session. For the last skill, provide the folder containing the three local release artifacts.
+
+```sh
+npm run codex:check -- routing MODEL
+npm run codex:check -- terrain MODEL
+npm run codex:check -- release MODEL "PACKAGE_DIRECTORY"
+npm run codex:check -- review MODEL
+```
+
+On Windows, use `npm.cmd` if required. The driver invokes the native Codex executable and needs support for the flags in the script. It requests medium effort for the focused examples and high effort for the cross-file review. These are requested settings. A successful response does not prove that one effort level outperforms another.
+
+1. **Prepare evidence locally.** The routing check runs the fixture and mutation tests. The terrain check evaluates Crater Lake at two bounds. The release check reads the manifest and archive and compares the files with local Git. The driver sends the relevant skill instructions and selected results. It omits the archive path and manifest notes.
+2. **Start a fresh session.** The driver uses a read-only sandbox, disables web search, memory reads and subagents, requests an ephemeral session and passes the prompt over standard input. The checks run in the parent process. This tests explicit skill interpretation. It does not test automatic selection or independent command execution inside the session.
+3. **Inspect the answer.** The driver checks the process status, completion events, revision and structured facts. It rejects unexpected tool activity in the event stream. This is an after-the-fact check, not a security boundary. Read the explanation in the Git-ignored report under `private/codex-runs/`. Reports include hashes of the input and session ID. Keep them local. A matching answer can still contain a misleading explanation.
+4. **Evaluate findings.** Review mode sends a fixed snapshot of the three skill instructions, two helpers, the driver and their focused tests. It excludes earlier review outputs. Read the selected files before running, especially if they contain uncommitted changes. A successful review command means a response was received. Reproduce any finding, fix confirmed problems and rerun the relevant checks.
+
+For a broader review on a machine with working sandboxed shell access, `codex exec --sandbox read-only --no-read-memories --ephemeral review --uncommitted` reviews pending changes. This separate command can inspect untracked files. Check the scope before using it. Keep CLI access out of public pull request workflows.
+
 ## Start and record settings
 
 ```sh

@@ -38,6 +38,12 @@ test('reject broken fragments and declarations that clash only when combined', t
   assert.throws(() => assemble(root), /already been declared/);
 });
 
+test('the offline page includes the original code license once', () => {
+  const license = fs.readFileSync(path.resolve(__dirname,'../LICENSE'),'utf8').replace(/\r\n/g,'\n').trim();
+  assert.match(license, /^MIT License\n\nCopyright \(c\) 2026 06Gagan/);
+  assert.equal(assemble().split(license).length, 2);
+});
+
 test('stale page fails verification without being repaired', t => {
   const {root, write} = fixture(t);
   const page = path.join(root, 'index.html');

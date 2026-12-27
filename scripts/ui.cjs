@@ -13,6 +13,7 @@ function assemble(root = source) {
     .map(entry => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')));
   unused.delete('shell.html');
   const page = read(path.join(root, 'shell.html')).replace(/^\{\{(.+?)\}\}\n/gm, (_, name) => {
+    if (name === 'LICENSE') return read(path.resolve(__dirname, '../LICENSE'));
     if (!unused.delete(name)) throw new Error('Missing or repeated UI source: ' + name);
     const text = read(path.join(root, name));
     if (!text.endsWith('\n')) throw new Error('Missing final newline in ' + name);

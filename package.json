@@ -2,6 +2,7 @@
   "name": "watershed-lens",
   "version": "0.7.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "evidence": "node scripts/evidence.cjs",
     "codex:check": "node scripts/codex-check.cjs",

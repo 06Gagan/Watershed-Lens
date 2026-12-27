@@ -9,6 +9,7 @@
 {{teaching/style.css}}
 {{stations/style.css}}
 {{elevation/style.css}}
+{{guide/style.css}}
 </style>
 <header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
 <dialog id="revealDialog" aria-labelledby="revealTitle">
@@ -16,6 +17,7 @@
 <p id="revealText">Analyze shows the complete map. You can return to your unanswered prediction in Learn.</p>
 <button id="stay" autofocus>Keep predicting</button><button id="revealAnalysis" class="primary">Show full map</button>
 </dialog>
+{{guide/dialog.html}}
 {{valleys/view.html}}
 {{lab/view.html}}
 {{elevation/view.html}}
@@ -46,5 +48,6 @@
 {{elevation/split.js}}
 {{elevation/routing.js}}
 {{elevation/viewport.js}}
+{{guide/controller.js}}
 start(0,false);
 </script></html>

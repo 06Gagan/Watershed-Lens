@@ -46,6 +46,7 @@ function drawQueue(){
  el('legend').textContent='Large number = area counted so far. Wait = inputs still missing. Blue marks the last cell processed. Brown marks its receiver.';
 }
 function setQueue(open){
+ el('guides').hidden=open;
  for(const id of ['panel','tools','targets'])el(id).hidden=open;
  el('queuePanel').hidden=!open;
  el('toggleQueue').textContent=open?(analyzing?'Return to analysis':'Return to lesson'):'Flow queue';

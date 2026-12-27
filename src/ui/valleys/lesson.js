@@ -123,10 +123,12 @@ function mode(analyze){
  setView(view);
 }
 el('learn').onclick=()=>mode(false);
-function requestMap(name,open){
+function requestMap(name,open,demo=false){
  if(!predicting()||!el('queuePanel').hidden||el('valleys').hidden){open();return}
- el('revealTitle').textContent='See the answer in '+name+'?';
- el('revealText').textContent=name+' shows the complete map. You can return to your unanswered prediction in Learn.';
+ el('revealTitle').textContent=demo?'Open the demo before predicting?':'See the answer in '+name+'?';
+ el('revealAnalysis').textContent=demo?'Open demo':'Show full map';
+ const warning=demo?'This demo may give you a hint.':name+' shows the complete map.';
+ el('revealText').textContent=warning+' You can return to your unanswered prediction in Learn.';
  el('revealAnalysis').onclick=()=>{el('revealDialog').close();open()};
  el('revealDialog').showModal();
 }

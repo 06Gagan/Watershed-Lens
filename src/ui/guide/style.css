@@ -1,0 +1,45 @@
+#guides:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:8px 10px;background:#e1ede4;border-radius:14px;margin-bottom:12px}
+#guides>span{font-size:13px;font-weight:700;color:#225449}
+#guides button{font-size:14px;padding:7px 10px;margin:0;border-color:#acc6b8;border-radius:9px}
+#guides button span{color:#11675d;font-size:16px}
+#guide{box-sizing:border-box;color:#143d3a;background:#fcfcf6;border:0;border-radius:22px;box-shadow:0 22px 75px #07292444;padding:clamp(15px,3vw,30px);width:min(94vw,800px);max-height:92dvh;overscroll-behavior:contain}
+#guide::backdrop{background:#092f31a6}
+.guideTop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.guideTop small{color:#11675d;letter-spacing:1.4px}
+#guideClose{font-size:14px;padding:7px 11px;white-space:nowrap;margin:0}
+#guide h2{font:normal clamp(28px,4vw,42px)/1.1 Georgia,serif;letter-spacing:-1px;margin:14px 0 22px}
+.guideLayout{display:grid;grid-template-columns:0.9fr 1.12fr;gap:26px;align-items:start;font-size:16px}
+.guideLayout>*{min-width:0}
+#guideMap{background:#dae6d9;border-radius:15px;aspect-ratio:1;max-width:310px;margin:auto}
+#guideKey,.guideNote{font-size:14px;color:#405e55;margin:10px 0 0}
+#guide p:first-child{margin-top:0}
+#guide button{font-size:15px}
+#guideResult:not(:empty),#guideSummary{margin:12px 0;padding:10px 13px;background:#e1eee4;border-left:4px solid #18766c;font-size:15px}
+#guideSlopes{white-space:pre-wrap;font:16px/1.8 monospace}
+.guideWinner{font-weight:bold;color:#115850}
+#guideRadius{display:block;width:100%;margin:3px 0;height:28px;accent-color:#115850}
+#guideTicks,#guidePicks{display:flex;justify-content:space-between;font-size:14px;gap:5px}
+#guideTicks{margin:0 3px 12px}
+#guidePicks button{font-size:14px;flex:1 1 auto;margin:0;padding:7px 4px;line-height:1.3}
+#guidePicks b{display:block;font-size:17px}
+#guideEvidence{display:block;font-size:15px;margin:10px 0}
+#guideFact{width:17px;height:17px;vertical-align:middle;accent-color:#115850}
+@media(max-width:930px){
+ #guides>span{width:100%}
+ #guides button{flex:1;padding:6px;font-size:13px}
+}
+@media(max-width:650px){
+ .guideLayout{grid-template-columns:1fr;gap:12px;font-size:15px}
+ #guideMap{max-width: min(64vw,235px)}
+ #guideKey{text-align:center;font-size:13px}
+ #guide h2{margin:10px 0 14px}
+ #guide small{font-size:10px}
+ #guidePicks button{font-size:13px}
+}
+@media(max-width:380px){#guides button span{display:none}#guides button{padding:7px 2px}}
+@media(max-width:650px){
+ #guide{max-width:97vw;padding:12px}
+ #guideMap{max-width:min(65vw,210px)}
+ #guide .guideTop{position:sticky;top:-12px;background:#fcfcf6;padding:5px 0;z-index:1}
+ #guide :is(button,input){scroll-margin-top:55px}
+}

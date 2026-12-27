@@ -34,6 +34,55 @@ async function review(browser) {
   }
 
   await audit('Learn');
+  await press('Read an arrow');
+  assert.equal(await page.isVisible('#guideMath'),false);
+  await press('↘ Southeast');
+  assert.match(await page.textContent('#guideSlopes'),/5 ÷ √2 ≈ 3.54/);
+  assert.match(await page.textContent('#guideResult'),/A1 → A2 wins/);
+  await audit('Guided slope comparison');
+  await key('Escape');
+  assert.equal(await active(),'guideLearn');
+  await press('Analyze');
+  await page.selectOption('#source','7');
+  await press('Read an arrow');
+  assert.equal(await page.isVisible('#guideMath'),false);
+  await press('→ East');
+  await press('Inspect A1 in Analyze →');
+  assert.equal(await page.inputValue('#cell'),'0');
+  assert.equal(await page.inputValue('#source'),'7');
+  assert.equal(await active(),'mathDepth');
+  await page.click('#caseTools summary');
+  await page.fill('#caseNotes','Keep this note');
+  await page.fill('#ref0','Site log');
+  const original = await page.evaluate(()=>currentSnapshot());
+  await press('Compare outlets');
+  await page.locator('#guideRadius').focus();
+  for(const expected of [['None','None','None'],['C4','C4','None'],['C4','D4','None'],['C4','D4','E2']]){
+    assert.deepEqual(await page.locator('#guidePicks b').allTextContents(),expected);
+    await key('ArrowRight');
+  }
+  await page.click('#guideLargest');
+  await page.check('#guideFact');
+  assert.match(await page.textContent('#guideSummary'),/D4 .*off the B2 path.*E2\./);
+  await page.setViewportSize({width:320,height:680});
+  await audit('Outlet demo with trial evidence');
+  assert.ok(await page.locator('#guide').evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await page.setViewportSize({width:360,height:780});
+  await press('Close demo');
+  assert.deepEqual(await page.evaluate(()=>currentSnapshot()),original);
+  await press('Compare outlets');
+  assert.equal(await page.isChecked('#guideFact'),false);
+  await page.locator('#guideRadius').press('End');
+  await page.click('#guideLargest');
+  await page.check('#guideFact');
+  await press('Use B2 settings in Rules →');
+  assert.equal(await page.inputValue('#pin'),'6');
+  assert.equal(await page.inputValue('#limit'),'9');
+  assert.equal(await page.getAttribute('#largest','aria-pressed'),'true');
+  assert.equal(await page.inputValue('#fact0'),'unknown');
+  assert.equal(await page.inputValue('#ref0'),'Site log');
+  assert.equal(await page.inputValue('#caseNotes'),'Keep this note');
+  await press('Start over');
   await page.click('#inspection summary');
   await page.locator('#arrowStory:not(:empty)').waitFor();
   assert.match(await page.textContent('#arrowStory'),/B3 → B4/);
@@ -299,6 +348,19 @@ async function review(browser) {
     await press('Next challenge →');
     assert.equal(await active(),'question');
   }
+  for (const demo of ['Read an arrow','Compare outlets']) {
+    await press(demo);
+    assert.ok(await page.isVisible('#revealDialog'));
+    assert.equal(await page.isVisible('#guide'),false);
+    await press('Keep predicting');
+    assert.equal(await page.isVisible('#guide'),false);
+  }
+  await press('Read an arrow');
+  await press('Open demo');
+  assert.ok(await page.isVisible('#guideArrow'));
+  await key('Escape');
+  assert.equal(await page.isVisible('#equation'),false);
+  console.log('PASS Guided demos respect unanswered predictions');
   await press('Analyze');
   assert.ok(await page.isVisible('#revealDialog'));
   await press('Keep predicting');

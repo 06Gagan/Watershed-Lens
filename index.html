@@ -458,6 +458,51 @@ main[hidden],#traceBox[hidden]{display:none}
 #demLookup button{margin:0}
 #demStatus:not(:empty){padding:9px;background:#fff2da;border-radius:8px}
 #elevation a{color:#115850}
+#guides:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:8px 10px;background:#e1ede4;border-radius:14px;margin-bottom:12px}
+#guides>span{font-size:13px;font-weight:700;color:#225449}
+#guides button{font-size:14px;padding:7px 10px;margin:0;border-color:#acc6b8;border-radius:9px}
+#guides button span{color:#11675d;font-size:16px}
+#guide{box-sizing:border-box;color:#143d3a;background:#fcfcf6;border:0;border-radius:22px;box-shadow:0 22px 75px #07292444;padding:clamp(15px,3vw,30px);width:min(94vw,800px);max-height:92dvh;overscroll-behavior:contain}
+#guide::backdrop{background:#092f31a6}
+.guideTop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.guideTop small{color:#11675d;letter-spacing:1.4px}
+#guideClose{font-size:14px;padding:7px 11px;white-space:nowrap;margin:0}
+#guide h2{font:normal clamp(28px,4vw,42px)/1.1 Georgia,serif;letter-spacing:-1px;margin:14px 0 22px}
+.guideLayout{display:grid;grid-template-columns:0.9fr 1.12fr;gap:26px;align-items:start;font-size:16px}
+.guideLayout>*{min-width:0}
+#guideMap{background:#dae6d9;border-radius:15px;aspect-ratio:1;max-width:310px;margin:auto}
+#guideKey,.guideNote{font-size:14px;color:#405e55;margin:10px 0 0}
+#guide p:first-child{margin-top:0}
+#guide button{font-size:15px}
+#guideResult:not(:empty),#guideSummary{margin:12px 0;padding:10px 13px;background:#e1eee4;border-left:4px solid #18766c;font-size:15px}
+#guideSlopes{white-space:pre-wrap;font:16px/1.8 monospace}
+.guideWinner{font-weight:bold;color:#115850}
+#guideRadius{display:block;width:100%;margin:3px 0;height:28px;accent-color:#115850}
+#guideTicks,#guidePicks{display:flex;justify-content:space-between;font-size:14px;gap:5px}
+#guideTicks{margin:0 3px 12px}
+#guidePicks button{font-size:14px;flex:1 1 auto;margin:0;padding:7px 4px;line-height:1.3}
+#guidePicks b{display:block;font-size:17px}
+#guideEvidence{display:block;font-size:15px;margin:10px 0}
+#guideFact{width:17px;height:17px;vertical-align:middle;accent-color:#115850}
+@media(max-width:930px){
+ #guides>span{width:100%}
+ #guides button{flex:1;padding:6px;font-size:13px}
+}
+@media(max-width:650px){
+ .guideLayout{grid-template-columns:1fr;gap:12px;font-size:15px}
+ #guideMap{max-width: min(64vw,235px)}
+ #guideKey{text-align:center;font-size:13px}
+ #guide h2{margin:10px 0 14px}
+ #guide small{font-size:10px}
+ #guidePicks button{font-size:13px}
+}
+@media(max-width:380px){#guides button span{display:none}#guides button{padding:7px 2px}}
+@media(max-width:650px){
+ #guide{max-width:97vw;padding:12px}
+ #guideMap{max-width:min(65vw,210px)}
+ #guide .guideTop{position:sticky;top:-12px;background:#fcfcf6;padding:5px 0;z-index:1}
+ #guide :is(button,input){scroll-margin-top:55px}
+}
 </style>
 <header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
 <dialog id="revealDialog" aria-labelledby="revealTitle">
@@ -465,8 +510,51 @@ main[hidden],#traceBox[hidden]{display:none}
 <p id="revealText">Analyze shows the complete map. You can return to your unanswered prediction in Learn.</p>
 <button id="stay" autofocus>Keep predicting</button><button id="revealAnalysis" class="primary">Show full map</button>
 </dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="guideTop"><small id="guideTopic"></small><button id="guideClose" autofocus>Close demo</button></div>
+<h2 id="guideTitle"></h2>
+<div class="guideLayout">
+<div>
+<svg id="guideMap" role="img" aria-labelledby="guideMapTitle" viewBox="0 0 300 300"></svg>
+<div id="guideKey"></div>
+</div>
+<div id="guideArrow">
+<p>Rain lands on the top left square. Which way is steeper? Compare a short step east with a longer diagonal.</p>
+<div id="guideOptions" role="group" aria-label="Predict the steeper slope">
+<button id="guideEast">→ East</button><button id="guideDiagonal">↘ Southeast</button>
+</div>
+<div role="status" id="guideResult"></div>
+<div id="guideMath" hidden>
+<div id="guideSlopes"></div>
+<p>D8 checks up to eight neighbors. Divide each downhill drop by the distance and follow the steepest slope.</p>
+<button class="primary" id="guideInspect">Inspect A1 in Analyze →</button>
+<p class="guideNote">Try Algorithm to step through the neighbors. Your drop source stays where it was.</p>
+</div>
+</div>
+<div id="guideCompare">
+<p>Reported gauge <b>B2</b> · Minimum <b>9</b> contributing cells. Widen the circle and watch which rule changes.</p>
+<label for="guideRadius">Search radius in cell widths</label>
+<input id="guideRadius" type="range" min="0" max="3" step="1" value="0">
+<div id="guideTicks" aria-hidden="true"><span>2</span><span>√5</span><span>√8</span><span>3</span></div>
+<div id="guidePicks" role="group" aria-label="Highlight a rule">
+<button id="guideNearest">Nearest<b></b></button>
+<button id="guideLargest">Largest<b></b></button>
+<button id="guideDownstream">First along flow<b></b></button>
+</div>
+<div id="guideSummary" role="status"></div>
+<label id="guideEvidence"><input id="guideFact" type="checkbox"> Try a record requiring flow from A1</label>
+<button class="primary" id="guideApply">Use B2 settings in Rules →</button>
+<p class="guideNote">Applies the point, radius, minimum and rule. Your evidence and notes stay intact. The trial record stays here.</p>
+</div>
+</div>
+</dialog>
 <main id="valleys">
 <figure>
+<div id="guides" role="group" aria-label="Guided demos">
+<span>Guided demos</span>
+<button id="guideLearn" aria-haspopup="dialog"><span aria-hidden="true">↗</span> Read an arrow</button>
+<button id="guideRules" aria-haspopup="dialog"><span aria-hidden="true">◎</span> Compare outlets</button>
+</div>
 <div id="tools"><label>Map <select id="layer"><option>Arrows</option><option>Elevation</option><option>Count</option><option>D8 codes</option></select></label>
 <label><input type="checkbox" id="labels"> Cell IDs</label></div>
 <div id="sourceTools" hidden>
@@ -1850,10 +1938,12 @@ function mode(analyze){
  setView(view);
 }
 el('learn').onclick=()=>mode(false);
-function requestMap(name,open){
+function requestMap(name,open,demo=false){
  if(!predicting()||!el('queuePanel').hidden||el('valleys').hidden){open();return}
- el('revealTitle').textContent='See the answer in '+name+'?';
- el('revealText').textContent=name+' shows the complete map. You can return to your unanswered prediction in Learn.';
+ el('revealTitle').textContent=demo?'Open the demo before predicting?':'See the answer in '+name+'?';
+ el('revealAnalysis').textContent=demo?'Open demo':'Show full map';
+ const warning=demo?'This demo may give you a hint.':name+' shows the complete map.';
+ el('revealText').textContent=warning+' You can return to your unanswered prediction in Learn.';
  el('revealAnalysis').onclick=()=>{el('revealDialog').close();open()};
  el('revealDialog').showModal();
 }
@@ -1967,6 +2057,7 @@ function drawQueue(){
  el('legend').textContent='Large number = area counted so far. Wait = inputs still missing. Blue marks the last cell processed. Brown marks its receiver.';
 }
 function setQueue(open){
+ el('guides').hidden=open;
  for(const id of ['panel','tools','targets'])el(id).hidden=open;
  el('queuePanel').hidden=!open;
  el('toggleQueue').textContent=open?(analyzing?'Return to analysis':'Return to lesson'):'Flow queue';
@@ -4176,5 +4267,129 @@ el('demLookup').onsubmit=e=>{
   selectPixel(row*dem.width+col);el('demStatus').textContent='';
  }catch(error){el('demStatus').textContent=error.message}
 };
+// Keep the sandbox independent of the saved case until an explicit handoff.
+(() => {
+ const dialog=el('guide'), map=el('guideMap');
+ const limits=[4,5,8,9];
+ const buttons=rules.map(id=>el('guide'+id[0].toUpperCase()+id.slice(1)));
+ const sweep=D8.outletSweep(cells,flow,5,ruleExample.pin,ruleExample.minimum);
+ let rule='nearest';
+ function open(compare){
+  el('guideTopic').textContent=compare?'ANALYZE · TWIN VALLEYS':'LEARN · TWIN VALLEYS';
+  el('guideTitle').textContent=compare?'One gauge, three rules':'Read the first arrow';
+  el('guideArrow').hidden=compare;
+  el('guideCompare').hidden=!compare;
+  if(compare){
+   rule='nearest';
+   el('guideRadius').value='0';
+   el('guideFact').checked=false;
+   compareRules();
+  }else predict(null);
+  dialog.showModal();
+  dialog.scrollTop=0;
+ }
+ el('guideLearn').onclick=()=>requestMap('Read an arrow',()=>open(false),true);
+ el('guideRules').onclick=()=>requestMap('Compare outlets',()=>open(true),true);
+ el('guideClose').onclick=()=>dialog.close();
+
+ function predict(choice){
+  const {receiver,neighbors}=cells[0];
+  const answered=choice!==null;
+  const title=[0,1,5,6].map(i=>address(i)+' height '+cells[i].height).join(', ');
+  let svg='<title id="guideMapTitle">'+title+'</title>';
+  for(const i of [0,1,5,6]){
+   const cx=80+i%5*140,cy=80+Math.floor(i/5)*140;
+   const win=answered&&receiver.index===i;
+   svg+='<g transform="translate('+cx+' '+cy+')">'+
+    '<rect x="-66" y="-66" width="132" height="132" rx="13" fill="'+(win?'#115850':i%5?'#b8dfe6':'#e6ebce')+'"/>'+
+    '<g text-anchor="middle" fill="'+(win?'white':'#143d3a')+'">'+
+    '<text y="-25" font-size="16">'+address(i)+(i===0?' · Start':'')+'</text>'+
+    '<text y="23" font-size="43" font-weight="700">'+cells[i].height+'</text></g></g>';
+  }
+  if(answered)svg+='<circle cx="150" cy="80" r="20" fill="#ffde96"/><text x="150" y="89" text-anchor="middle" font-size="28">'+receiver.arrow+'</text>';
+  map.innerHTML=svg;
+  el('guideKey').textContent='Top left of Twin Valleys · Numbers show height.';
+  pressed('guideEast',choice===1);
+  pressed('guideDiagonal',choice===6);
+  el('guideMath').hidden=!answered;
+  el('guideResult').textContent=answered?
+   (choice===receiver.index?'Yes. ':'The diagonal drops farther, but travels farther too. ')+
+   address(0)+' '+receiver.arrow+' '+address(receiver.index)+' wins.':'';
+  el('guideSlopes').replaceChildren();
+  if(!answered)return;
+  for(const n of neighbors){
+   const line=document.createElement('div');
+   line.textContent=n.arrow+' '+address(n.index)+'   '+n.drop+' ÷ '+lengthLabel(n)+(n.distance===1?' = ':' ≈ ')+Number(n.slope.toFixed(2));
+   if(n.index===receiver.index)line.className='guideWinner';
+   el('guideSlopes').append(line);
+  }
+ }
+ el('guideEast').onclick=()=>predict(1);
+ el('guideDiagonal').onclick=()=>predict(6);
+ el('guideInspect').onclick=()=>{
+  dialog.close();
+  el('cell').value='0';moveFocus(0);
+  lessonLens.analysis='math';lessonLens.cell=-1;
+  view='inspect';mode(true);
+  el('mathDepth').focus();
+  el('inspection').scrollIntoView({block:'start'});
+ };
+
+ const radius=()=>limits[Number(el('guideRadius').value)];
+ function compareRules(){
+  const limit=radius(), picks=D8.outletsAt(sweep,limit), selected=picks[rule];
+  const pool=sweep.pool.slice(0,picks.size);
+  const trial=el('guideFact').checked;
+  const fits=pool.filter(p=>!trial||D8.reaches(flow,0,p.index));
+  const names=list=>list.map(p=>address(p.index)).join(', ')||'none';
+  el('guideRadius').setAttribute('aria-valuetext',distanceLabel(limit)+' cell widths');
+  buttons.forEach((button,k)=>{
+   button.querySelector('b').textContent=pickName(picks[rules[k]]);
+   pressed(button.id,rule===rules[k]);
+  });
+  const hit=pool.find(p=>p.index===selected);
+  let message=hit?address(selected)+' · '+hit.count+' cells · distance '+distanceLabel(hit.distance2)+
+   (Number.isFinite(hit.step)?' · on the B2 path.':' · off the B2 path.'):
+   pool.length?'No qualifying cell on the B2 path yet.':'No qualifying cells. Increase the radius.';
+  if(hit)message+=' '+{
+   nearest:'Shortest straight-line distance wins.',
+   largest:'Contributing land can extend outside the circle.',
+   downstream:'Follow B2 downstream to the first qualifying cell.'
+  }[rule];
+  if(trial)message+=' Gauges that fit A1 in this search — '+names(fits)+'.';
+  else if(limit===9)message+=' The largest area alone cannot verify a gauge.';
+  el('guideSummary').textContent=message;
+  const px=i=>30+60*(i%5), py=i=>30+60*Math.floor(i/5);
+  const pin=ruleExample.pin;
+  let svg='<title id="guideMapTitle">B2 search. Eligible cells: '+names(pool)+'. '+message+'</title>';
+  for(const i of ids){
+   const eligible=pool.some(p=>p.index===i);
+   const rejected=eligible&&!fits.some(p=>p.index===i);
+   const fill=rejected?'#ffdb98':eligible?'#95dbbb':i%5===1||i%5===3?'#c2e4ec':'#eff1df';
+   svg+='<rect x="'+(px(i)-29)+'" y="'+(py(i)-29)+'" width="58" height="58" rx="6" fill="'+fill+'"/>';
+  }
+  svg+='<circle cx="'+px(pin)+'" cy="'+py(pin)+'" r="'+60*Math.sqrt(limit)+'" fill="none" stroke="#914313" stroke-width="2" stroke-dasharray="5 4"/>';
+  const path=trial?D8.trace(cells,0):sweep.path;
+  svg+='<polyline points="'+path.map(i=>px(i)+','+py(i)).join(' ')+'" fill="none" stroke="#fff" stroke-width="10"/>';
+  for(const i of ids){
+   const mark=pool.some(p=>p.index===i)?fits.some(p=>p.index===i)?'✓':'×':'';
+   svg+='<text x="'+px(i)+'" y="'+(py(i)+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#143d3a">'+address(i)+mark+'</text>';
+  }
+  svg+='<rect x="'+(px(pin)-24)+'" y="'+(py(pin)-24)+'" width="48" height="48" stroke="#0750ae" stroke-width="3" fill="none"/>';
+  if(hit)svg+='<circle cx="'+px(selected)+'" cy="'+py(selected)+'" r="23" stroke="#913d13" stroke-width="3" fill="none"/>';
+  map.innerHTML=svg;
+  el('guideKey').textContent='□ Reported gauge · ○ Rule pick · White line follows '+(trial?'A1':'B2')+'. '+(trial?'✓ Fits A1 · × Misses A1':'✓ Eligible');
+ }
+ el('guideRadius').oninput=el('guideFact').onchange=compareRules;
+ buttons.forEach((button,k)=>button.onclick=()=>{rule=rules[k];compareRules()});
+ el('guideApply').onclick=()=>{
+  dialog.close();
+  view='rules';
+  analysisCase=Object.freeze({...analysisCase,...ruleExample,rule,limit:radius()});
+  mode(true);
+  el('pin').focus();
+  el('mapAndSearch').scrollIntoView({block:'start'});
+ };
+})();
 start(0,false);
 </script></html>

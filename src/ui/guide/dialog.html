@@ -1,0 +1,38 @@
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="guideTop"><small id="guideTopic"></small><button id="guideClose" autofocus>Close demo</button></div>
+<h2 id="guideTitle"></h2>
+<div class="guideLayout">
+<div>
+<svg id="guideMap" role="img" aria-labelledby="guideMapTitle" viewBox="0 0 300 300"></svg>
+<div id="guideKey"></div>
+</div>
+<div id="guideArrow">
+<p>Rain lands on the top left square. Which way is steeper? Compare a short step east with a longer diagonal.</p>
+<div id="guideOptions" role="group" aria-label="Predict the steeper slope">
+<button id="guideEast">→ East</button><button id="guideDiagonal">↘ Southeast</button>
+</div>
+<div role="status" id="guideResult"></div>
+<div id="guideMath" hidden>
+<div id="guideSlopes"></div>
+<p>D8 checks up to eight neighbors. Divide each downhill drop by the distance and follow the steepest slope.</p>
+<button class="primary" id="guideInspect">Inspect A1 in Analyze →</button>
+<p class="guideNote">Try Algorithm to step through the neighbors. Your drop source stays where it was.</p>
+</div>
+</div>
+<div id="guideCompare">
+<p>Reported gauge <b>B2</b> · Minimum <b>9</b> contributing cells. Widen the circle and watch which rule changes.</p>
+<label for="guideRadius">Search radius in cell widths</label>
+<input id="guideRadius" type="range" min="0" max="3" step="1" value="0">
+<div id="guideTicks" aria-hidden="true"><span>2</span><span>√5</span><span>√8</span><span>3</span></div>
+<div id="guidePicks" role="group" aria-label="Highlight a rule">
+<button id="guideNearest">Nearest<b></b></button>
+<button id="guideLargest">Largest<b></b></button>
+<button id="guideDownstream">First along flow<b></b></button>
+</div>
+<div id="guideSummary" role="status"></div>
+<label id="guideEvidence"><input id="guideFact" type="checkbox"> Try a record requiring flow from A1</label>
+<button class="primary" id="guideApply">Use B2 settings in Rules →</button>
+<p class="guideNote">Applies the point, radius, minimum and rule. Your evidence and notes stay intact. The trial record stays here.</p>
+</div>
+</div>
+</dialog>

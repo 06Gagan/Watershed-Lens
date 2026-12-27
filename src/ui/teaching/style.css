@@ -1,0 +1,13 @@
+#teaching :is(select,textarea,input){font:inherit;color:inherit;max-width:100%}
+#teaching :is(select,textarea){display:block;width:100%;padding:9px;background:white;border:1px solid #77958b;border-radius:9px;margin:5px 0 12px}
+#teaching section{min-width:0}
+#teachGrid{display:grid;gap:4px;background:#dce5d6;padding:7px;border-radius:15px;max-width:430px;margin:auto}
+#teachGrid div{display:grid;place-content:center;text-align:center;background:#f7fbf2;border-radius:8px;aspect-ratio:1;line-height:1.2;font-size:13px}
+#teachGrid b{font-size:clamp(16px,3vw,26px)}
+#teachGrid .rain{background:#bde5f4;border:2px solid #206786}
+#teachGrid .gauge{background:#ffdc9e;border:2px solid #89541b}
+#teachReview{padding:14px;background:#e2f1eb;border-radius:12px;overflow-wrap:anywhere}
+#teachReview p{margin:8px 0;white-space:pre-wrap}
+#teachForm p,#teachStatus{font-size:15px}
+#teaching h2{font:normal 28px/1.15 Georgia,serif}
+#teachStatus:empty{display:none}

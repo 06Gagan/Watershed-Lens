@@ -1,0 +1,168 @@
+<main id="valleys">
+<figure>
+<div id="tools"><label>Map <select id="layer"><option>Arrows</option><option>Elevation</option><option>Count</option><option>D8 codes</option></select></label>
+<label><input type="checkbox" id="labels"> Cell IDs</label></div>
+<div id="sourceTools" hidden>
+<label>Drop source <select id="source"></select></label>
+<button id="useCell"></button>
+</div>
+<div id="mapAndSearch">
+<div id="board"><svg viewBox="0 0 440 464" role="img" aria-labelledby="mapdesc" id="map"></svg><div id="targets" role="group" aria-label="Map cells. Use arrow keys to move and Enter or Space to inspect."></div></div>
+<div id="ruleTools" hidden>
+<div id="ruleInputs">
+<label>Reported<select id="pin"></select></label>
+<label>Radius<select id="limit"></select></label>
+<label>Min count<select id="minimum"></select></label>
+</div>
+<div id="picks">
+<button id="nearest">Nearest<b></b></button>
+<button id="largest">Largest<b></b></button>
+<button id="downstream">First along flow<b></b></button>
+</div>
+<div id="ruleSummary" role="status"></div>
+<div id="mapProof"></div>
+<div id="mapDecision" role="status"></div>
+<button id="compareFit" class="primary" hidden></button>
+<button id="reviewFacts">Review evidence</button>
+</div>
+<div id="pairTools" hidden>
+<label>From <select id="fromGauge"></select></label>
+<button id="swap" aria-label="Swap gauges">⇄ Swap</button>
+<label>To <select id="toGauge"></select></label>
+</div>
+</div>
+<figcaption id="legend"></figcaption>
+<div id="comparison" hidden role="status" aria-atomic="true">
+<strong id="pair"></strong><div id="groups"></div><div id="evidence"></div>
+</div></figure>
+<div id="panel"><section id="lesson"><small id="step"></small><div id="progress" aria-hidden="true"></div>
+<h1 id="question" tabindex="-1"></h1><p id="prompt"></p>
+<div id="choices"></div><div id="feedback" role="status"></div><div id="actions"></div>
+<details id="notes"><summary>Read the map in words</summary><p id="description"></p></details>
+</section>
+<section id="analysis" hidden>
+<small>TWIN VALLEYS · D8</small>
+<h1>Explore the map</h1>
+<details id="caseTools">
+<summary>Save or replay a case</summary>
+<p>Save a Twin Valleys investigation on this device. JSON includes the evidence sources and notes. Leave out private information.</p>
+<div id="references"></div>
+<label>Investigation notes<textarea id="caseNotes" rows="2" maxlength="1000" placeholder="What did you check? What remains uncertain?"></textarea></label>
+<button id="saveCase" class="primary">Save JSON</button><button id="saveTable">Export CSV</button>
+<button id="seeReport">Review report</button><button id="printCase">Print report</button>
+<pre id="previewReport" hidden></pre>
+<label>Open a JSON case · up to 64 KiB<input id="readCase" type="file" accept=".json,application/json"></label>
+<p id="caseStatus" role="status"></p>
+<div id="pendingCase" hidden>
+<p id="pendingText"></p>
+<button id="applyCase">Replace current analysis</button><button id="cancelCase">Cancel</button>
+</div>
+</details>
+<button id="inspectView" aria-pressed="true">Inspect</button><button id="outletsView" aria-pressed="false">Outlets</button><button id="compareView" aria-pressed="false">Compare</button><button id="rulesView" aria-pressed="false">Rules</button>
+<div id="pathInfo" role="status"></div>
+<div id="ruleInfo" hidden>
+<h2>Which stream did you mean?</h2>
+<p>Pick a reported gauge on the map. Each rule searches the same circle. A cell qualifies if its upstream count, including itself, meets the minimum.</p>
+<strong id="ruleOutcome"></strong>
+<p id="ruleWhy"></p>
+<button id="checkPick">Compare watersheds</button>
+<button id="example">Restore B2 example</button>
+<p>Distance is measured in cell widths. Count measures contributing land. Neither establishes the actual gauge location.</p>
+<div id="facts">
+<h3>Test upstream evidence</h3>
+<p>Should a drop from each landmark pass the gauge? Use a site record or a known tributary. Leave uncertain answers on Unknown.</p>
+<div id="advice">
+<strong id="adviceTitle" tabindex="-1"></strong>
+<div id="answersNext">
+<button id="yesNext">Yes<span></span></button>
+<button id="noNext">No<span></span></button>
+<button id="skipNext">I don’t know</button>
+</div>
+<small id="adviceReason"></small>
+<div id="skippedInfo" hidden><p id="skipList"></p><button id="revisit">Revisit skipped questions</button></div>
+</div>
+<div id="factRows"></div>
+<label>Add landmark <select id="addFact"><option value="">Choose cell</option></select></label>
+<button id="clearFacts">Clear evidence</button>
+<p id="factSummary" role="status"></p>
+<div id="matrixWrap" tabindex="0" role="region" aria-label="Upstream evidence table">
+<table id="matrix"><caption>Does the modeled path reach this gauge?</caption>
+<thead></thead><tbody></tbody></table>
+</div>
+<div id="proofs"></div>
+<button id="openCaseTools">Save or review this investigation</button>
+</div>
+<details open><summary>Eligible cells by distance</summary><ol id="poolList"></ol></details>
+<details><summary>When does the answer change?</summary>
+<p>Centers on the circle count. Cells at equal distance enter together. Each row shows the picks in order of nearest, largest and first along flow.</p>
+<ol id="breakpoints"></ol></details>
+</div>
+<div id="compareInfo" hidden>
+<strong id="relationship"></strong>
+<p id="difference"></p>
+<button id="witness"></button>
+<details><summary>Why does this cell count?</summary>
+<p>Walk upstream from each stop, finishing one branch before the next. This depth-first order gives each watershed a continuous range. Read left to right, starting at 0. The outline marks the drop.</p>
+<div id="tour"></div>
+<p id="intervals"></p>
+<p>Each range starts at the gauge’s position and spans its upstream count, including itself. These positions belong to the Euler tour index, not the map coordinates.</p>
+</details>
+</div>
+<div id="traceBox">
+<label for="traceStep"><span id="traceTitle"></span> · <b id="traceLabel"></b></label>
+<input id="traceStep" type="range" min="0" value="0">
+<div id="traceWhy" role="status"></div>
+<button id="traceStart"></button>
+</div>
+<div id="outlets" hidden>
+<button id="tryRules">Compare three outlet rules</button>
+<div id="searchControls" hidden>
+<p>Search around the fixed gauge at Pine (E2). Include centers on the boundary.</p>
+<button id="r1">Radius 1</button><button id="r2">Radius 2</button>
+<p id="proposal" role="status"></p>
+</div>
+<p><label>Compare from <select id="baseline"><option value="21">E2 · Pine gauge</option><option value="16">D2 · upstream</option></select></label></p>
+<ol id="ranking"></ol>
+<p>Rank by contributing area, then shortest distance, then row and column. Distances are in cell widths.</p>
+</div>
+</section>
+<details id="inspection"><summary>Why this arrow?</summary>
+<p>Pick a square on the map or choose its address. The outline moves while the drop stays in place.</p>
+<label>Inspect cell <select id="cell"></select></label>
+<div id="depth" role="group" aria-label="Explanation detail">
+<button id="arrowDepth">Arrow</button><button id="mathDepth">Slopes</button><button id="codeDepth">Algorithm</button>
+</div>
+<div id="arrowStory" role="status"></div>
+<div id="calculation" hidden>
+<p>Choose a neighbor to check its slope. Each square shows its address and height. The dashed outline marks that neighbor on the map.</p>
+<div id="compass" role="group" aria-label="Neighbor heights"></div>
+<div id="walk" hidden>
+<code id="scanCode"><span>best = none</span><span>for each neighbor clockwise:</span><span>  drop = here − neighbor</span><span data-op="skip">  if drop ≤ 0: skip</span><span>  slope = drop ÷ distance</span><span data-op="replace">  if steeper: best = neighbor</span><span data-op="keep">  else: keep earlier choice</span><span data-op="finish">return best or stop</span></code>
+<button id="scanBack">Previous</button><button id="scanNext">Next neighbor</button><button id="scanEnd">Finish scan</button><button id="scanReset">Restart scan</button>
+</div>
+<div id="scanResult" role="status"></div>
+<div id="equation" role="status"></div>
+<table aria-label="Slopes to neighboring cells">
+<thead><tr><th>Cell</th><th>Height</th><th>Drop</th><th>Distance</th><th>Slope</th></tr></thead>
+<tbody id="neighbors"></tbody></table>
+<p>The steepest positive slope wins. A diagonal crosses √2 units. Ties go to the first match clockwise from north. Values are rounded only for display.</p>
+<details><summary>Read D8 direction codes</summary>
+<p>In the Esri convention, clockwise from east, → 1, ↘ 2, ↓ 4, ↙ 8, ← 16, ↖ 32, ↑ 64, ↗ 128. The number describes direction. It does not measure slope.</p></details>
+</div>
+<button id="toAnalysis">Open this cell in Analyze</button>
+</details>
+</div>
+<section id="queuePanel" hidden>
+<small>Flow accumulation</small>
+<h1>When is a cell ready?</h1>
+<p>Each square starts with 1. It passes its total along only after every incoming arrow has delivered its count.</p>
+<div id="event" role="status"></div>
+<label for="position" id="counter"></label>
+<input type="range" id="position" min="0" value="0">
+<div><button id="previous">Back</button><button id="advance" class="primary">Next cell</button><button id="rewind">Rewind</button></div>
+<p>Jump to <button id="waitB2">B2 waiting</button><button id="readyB2">B2 ready</button><button id="totals">Totals</button></p>
+<b id="queueLabel"></b><div id="ready"></div>
+<p>Take the first square from the queue. Add any newly ready square at the end. This order tracks calculations, not travel time.</p>
+<details><summary>Topological order so far</summary><p id="sequence"></p>
+Every upstream square comes before its receiver. Independent squares can swap places without changing the totals.</details>
+</section></main>

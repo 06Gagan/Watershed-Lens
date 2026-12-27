@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watershed Lens · Drainage maps</title>
+<style>
+{{shared.css}}
+{{lab/style.css}}
+{{teaching/style.css}}
+{{stations/style.css}}
+{{elevation/style.css}}
+</style>
+<header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
+<dialog id="revealDialog" aria-labelledby="revealTitle">
+<strong id="revealTitle">See the answer in Analyze?</strong>
+<p id="revealText">Analyze shows the complete map. You can return to your unanswered prediction in Learn.</p>
+<button id="stay" autofocus>Keep predicting</button><button id="revealAnalysis" class="primary">Show full map</button>
+</dialog>
+{{valleys/view.html}}
+{{lab/view.html}}
+{{elevation/view.html}}
+{{stations/view.html}}
+{{stations/pilot.html}}
+{{teaching/view.html}}
+{{junction/view.html}}
+<footer><span id="mapName">Two valleys</span> · D8 routing · Synthetic landscape · Each square represents equal land area.</footer>
+<pre id="printReport"></pre>
+<script src="assets/d8.js"></script>
+<script>
+{{valleys/setup.js}}
+{{valleys/evidence.js}}
+{{valleys/draw.js}}
+{{valleys/lesson.js}}
+{{valleys/queue.js}}
+
+{{junction/controller.js}}
+{{valleys/replay.js}}
+{{lab/controller.js}}
+{{teaching/controller.js}}
+{{stations/controller.js}}
+{{stations/pilot.js}}
+{{elevation/setup.js}}
+{{elevation/scenario.js}}
+{{elevation/comparison.js}}
+{{elevation/sensitivity.js}}
+{{elevation/split.js}}
+{{elevation/routing.js}}
+{{elevation/viewport.js}}
+start(0,false);
+</script></html>

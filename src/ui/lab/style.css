@@ -1,0 +1,78 @@
+#lab{gap:18px 4%;grid-template-columns:1fr 1fr;font-size:16px}
+#lab section{min-width:0;padding:0}
+#lab h1{font-size:clamp(30px,4vw,44px);margin:5px 0 14px}
+#lab h2{font:normal 25px Georgia,serif;margin:4px 0 10px}
+#lab p{margin:8px 0}
+#lab :is(button,select){font-size:15px;padding:8px}
+#lab select{border:1px solid #819a90;background:white;border-radius:8px;color:inherit}
+#labTools{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#labTools button{margin:0}
+#labTools #labRaw[aria-pressed=true]{background:#873f18}
+#labGrid{display:grid;gap:4px;width:100%;max-width:470px;margin:auto;padding:7px;border-radius:16px;background:#dce5d6}
+#labGrid button{position:relative;display:grid;place-content:center;aspect-ratio:1;margin:0;border:1px solid transparent;color:#143d3a;padding:0;border-radius:8px;background:var(--land);line-height:1.06}
+#labGrid button:hover{border-color:#143d3a}
+#labGrid button[aria-pressed=true]{border:2px solid #643c88}
+#labGrid button.route{background:#b5e4dd}
+#labGrid button.current{background:#115850;color:white}
+#labGrid button b{font-size:clamp(17px,2.5vw,26px)}
+#labGrid button span{font-size:clamp(11px,1.35vw,14px);font-weight:500}
+#labGrid button em{position:absolute;top:1px;right:2px;font-size:12px;font-style:normal}
+#labGrid button:disabled{cursor:default;opacity:1}
+#labLegend,#labWarning{font-size:14px}
+#labJump{margin:6px 0}
+#labGrid button.current{box-shadow:inset 0 0 0 2px white,0 0 0 1px #115850}
+#labGrid button[aria-pressed=true]{outline:2px solid #643c88;outline-offset:-2px}
+#labGrid button:focus-visible{outline:3px solid #b05412;outline-offset:1px}
+#labWarning{background:#fff0d8;border-left:4px solid #954718;padding:9px}
+#labPlot{border-radius:12px;background:#fff;border:1px solid #cad6cb}
+#labPlot [data-step]{cursor:pointer}
+#labStep{width:100%;accent-color:#115850}
+#labPoint{font-size:15px;background:#e0eee7;padding:9px;border-radius:8px}
+#labStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+#labStats div{padding:8px;background:white;border-radius:8px;font-size:14px}
+#labStats b{display:block;font-size:22px}
+#labCounts{width:100%;font-size:14px;text-align:left}
+#labCounts :is(td,th){border-bottom:1px solid #ccd6cb;padding:4px}
+#lab details{margin:10px 0}
+#lab #labStep:disabled{opacity:.6}
+@media(max-width:760px){#lab{gap:8px}#labGrid{max-width:350px}#lab h1{margin-bottom:4px}#lab .labSide{max-width:470px;align-self:center}#labTools{gap:5px}#labTools button{font-size:14px;padding:7px}}
+#editTools:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}
+#editTools input{font:inherit;width:68px;padding:6px;border:1px solid #819a90;border-radius:8px;color:inherit}
+#editTools label{font-size:14px}
+#editTools button,#editTools select,#editLayers button{font-size:14px;margin:0;padding:7px}
+#editTools button:disabled{opacity:.55;cursor:default}
+#editLayers:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:9px}
+#editLayers button{padding:6px 0;font-weight:500;font-size:clamp(12px,1.4vw,14px)}
+#editLayers b{display:block;font-size:20px}
+#editHint,#editList{font-size:14px}
+#editList{background:#fff;padding:9px;border-radius:9px}
+#labGrid.editing button.route{box-shadow:inset 0 -4px #31796e}
+#labGrid.editing button.changed{background:#ffdc9e}
+#labGrid.editing button.added{background:#c8eedd}
+#labGrid.editing button.removed{background:#f7c4ab}
+#labGrid.editing button.current{background:#115850;color:white}
+#labGrid.editing button b{font-size:clamp(14px,2vw,22px)}
+#reachTotals:not([hidden]){display:flex;gap:5px;margin:8px 0}
+#reachTotals span{flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:14px;color:#143d3a}
+#reachTotals span:first-child,#labGrid.reach button[data-state=must]{background:#b8e8d9}
+#reachTotals span:nth-child(2),#labGrid.reach button[data-state=might]{background:#ffdc9e}
+#reachTotals span:last-child,#labGrid.reach button[data-state=cannot]{background:#f1f3ef}
+#labGrid.reach button.route{box-shadow:inset 0 0 0 3px #116259}
+#labGrid.reach button[aria-pressed=true]{outline-offset:0}
+#reachPanel button{margin:4px 0}
+#reachPanel hr{border:none;border-top:1px solid #cad8cf;margin:16px 0}
+#sweepTools:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#sweepTools button,#sweepTools select{margin:0;padding:7px}
+#labGrid.sweeping button{background:var(--land)}
+#labGrid.sweeping button b{font-size:clamp(15px,2vw,22px)}
+#labGrid.sweeping button.edited{box-shadow:inset 0 0 0 3px #a44912}
+#sweepPanel table{border-collapse:collapse;width:100%;text-align:center;margin:12px 0}
+#sweepPanel :is(td,th){padding:5px;border-bottom:1px solid #b8cdc4}
+#sweepPanel td.transfer{background:#ffdc9e;font-weight:bold}
+#sweepPanel details{margin:12px 0}
+#sweepPanel summary{cursor:pointer;font-weight:bold}
+#sweepPanel h2{margin:6px 0}
+#sweepPanel button{margin:4px 0}
+#editNote{border-left:4px solid #9d551a;padding:8px;background:#fff2da;font-size:15px}
+@media(max-width:480px){#editLayers button{font-size:12px}#labGrid.editing button span{font-size:11px}}
+@media(min-width:761px){header #modes button{padding:8px;font-size:15px}}

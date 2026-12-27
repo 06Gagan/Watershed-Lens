@@ -1,0 +1,43 @@
+<dialog id="pilot" aria-labelledby="pilotTitle">
+<button id="pilotExit">Exit review</button>
+<small>STATION REVIEW · GHI V2301</small>
+<h2 id="pilotTitle" tabindex="-1">Blind station review</h2>
+<div id="pilotSetup">
+<p>Check eight fictional field notes against real CWC and landmark data. Four use a plain table. Four add a Lens plot. Some evidence is intentionally withheld. Published corrections and flags stay hidden until the end.</p>
+<p>First check whether the direction and distance in the note both fit. Next choose whether to request an independent station check. These are separate judgments. Give a reason without personal details.</p>
+<p>Use a fresh page before inspecting any station. Assign A to the first reviewer and B to the next. Each decision locks when you continue. Time includes reading and typing, so finish without breaks.</p>
+<label>Review order<select id="pilotOrder"><option value="A">A · Table first</option><option value="B">B · Lens first</option></select></label>
+<label>Local GHI v2301 file<input type="file" id="pilotFile" accept=".txt,text/plain"></label>
+<p id="pilotReady" role="status"></p>
+<button class="primary" id="pilotStart" disabled>Start timed review</button>
+<details id="pairRuns"><summary>Facilitator · Compare two completed runs</summary>
+<p>Load the same station file above. Select two uninterrupted first runs from different reviewers, one per order. Files are editable, so confirm who ran each session separately.</p>
+<label>Two review JSON files<input id="pilotFiles" type="file" accept=".json" multiple disabled></label>
+<div id="runComparison" role="status"></div>
+</details>
+</div>
+<div id="pilotTask" hidden>
+<div>
+<p id="pilotClaim"></p>
+<div id="pilotPlot"></div>
+<table aria-label="Visible station evidence"><tbody id="pilotEvidence"></tbody></table>
+<p>Latitude then longitude, in degrees. Larger latitude means farther north. Larger longitude means farther east.</p>
+</div>
+<form id="pilotForm">
+<label>Does the evidence support the note?<select id="pilotDecision" required>
+<option value="">Choose a finding</option><option value="supports">Supports both claims</option><option value="conflicts">Contradicts at least one</option><option value="unresolved">Insufficient evidence</option></select></label>
+<label>Confidence in your finding<select id="pilotConfidence" required><option value="">Choose confidence</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+<label>Request an independent station check?<select id="pilotAction" required><option value="">Choose a next step</option><option value="check">Yes, request a check</option><option value="defer">No, defer for now</option><option value="unresolved">Unresolved</option></select></label>
+<label>Why? What evidence would help?<textarea id="pilotReason" rows="3" maxlength="600" required></textarea></label>
+<button id="pilotSubmit" class="primary">Lock and continue</button>
+</form>
+</div>
+<div id="pilotResults" hidden>
+<p id="pilotLabel"></p>
+<table id="pilotMetrics" aria-label="Review results"><thead><tr><th>Measure</th><th>Table</th><th>Lens</th></tr></thead><tbody id="pilotTotals"></tbody></table>
+<p>A confident error is a high-confidence claim of support or contradiction that fails the note check. Unresolved refers to the separate next step. Disagreement compares definite next steps with the 1 km or 10% screen. A flag cannot prove a location wrong.</p>
+<p>One run cannot establish improvement. Compare correct times, errors and unresolved decisions across opposite orders before drawing conclusions.</p>
+<button id="pilotSave">Save review JSON</button>
+<div id="pilotDebrief"></div>
+</div>
+</dialog>

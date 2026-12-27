@@ -27,6 +27,10 @@ function verify(tmp) {
   run('Reference terrains', 'tests/a02-reference.cjs', input);
   if (input !== fixture) throw new Error('The fixture audit accepted the incorrect Pine count');
 
+  // Compare in memory so verification cannot silently repair stale output.
+  require('../scripts/ui.cjs').check();
+  console.log('Offline page matches src/ui');
+
   // Compile away from the checkout so a stale checked-in script cannot repair itself.
   const fresh = path.join(tmp, 'fresh.js');
   run('TypeScript build', require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.json', '--outFile', fresh);
@@ -35,7 +39,7 @@ function verify(tmp) {
   if (normalized(bundle) !== normalized(fresh)) {
     throw new Error('assets/d8.js is out of date. Run npm run build and review the changes.');
   }
-  run('Model, scenario, evidence and skill tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs', 'tests/cases.test.cjs', 'tests/stations.test.cjs', 'tests/evidence.test.cjs', 'tests/skills.test.cjs', 'tests/codex-check.test.cjs');
+  run('Model, scenario, evidence and skill tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs', 'tests/cases.test.cjs', 'tests/stations.test.cjs', 'tests/evidence.test.cjs', 'tests/skills.test.cjs', 'tests/codex-check.test.cjs', 'tests/ui.test.cjs');
 
   const lesson = path.join(tmp, 'lesson');
   fs.mkdirSync(path.join(lesson, 'assets'), {recursive:true});

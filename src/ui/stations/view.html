@@ -1,0 +1,79 @@
+<main id="stations" hidden>
+<section>
+<small>INDIA · GHI V2301</small>
+<h1 id="stationHeading" tabindex="-1">River stations</h1>
+<button id="openPilot">Blind station review</button>
+<p>Extract <b>stations_ghi.txt</b> from ghi_v2301.zip. Choose the text file below. It stays in this page until you clear it or reload.</p>
+<label>Local station table<input type="file" id="stationFile" accept=".txt,text/plain"></label>
+<p id="stationStatus" role="status"></p>
+<div id="stationControls" hidden>
+<p id="stationSummary"></p>
+<button id="compareStations" class="primary">Compare Neeleswaram and Watrak Dam</button>
+<p id="pairMissing" hidden>Comparison needs both wfrs_neele and saba_watra in the table.</p>
+<label>Records<select id="stationScope"><option value="all">All groups</option><option value="screen">Screening subset · G1 + G2</option></select></label>
+<div id="screenTools" hidden>
+<small>REVIEW THRESHOLDS</small>
+<div class="limits">
+<label>Relocation over<select id="limitKm"><option value="0.5">0.5 km</option><option value="1" selected>1 km</option><option value="2">2 km</option></select></label>
+<label>Area change over<select id="limitPct"><option value="5">5%</option><option value="10" selected>10%</option><option value="20">20%</option></select></label>
+</div>
+<strong id="workload" role="status"></strong>
+<div id="screenBar" aria-hidden="true"></div>
+<div id="flagCounts" role="group" aria-label="Filter by screening result"></div>
+<p>Counts cover all G1 and G2 rows before search. A flag suggests review. It does not prove an error.</p>
+<details><summary>How are flags assigned?</summary>
+<p>Use GHI relocation (ghi_reloc) and the magnitude of the published area difference (discGC). Either can trigger review. Equality stays below the trigger. A missing value leaves the classification incomplete.</p></details>
+<details id="reviewFiles"><summary id="reviewCount">Review files</summary>
+<p>Notes stay on this page. Export before reloading. Keep personal information out.</p>
+<button id="exportReviews">Export reviews CSV</button>
+<label>Import reviews CSV<input id="importReviews" type="file" accept=".csv,text/csv"></label>
+<p role="status" id="reviewMessage"></p></details>
+</div>
+<label>Find a station, river, state or ID<input type="search" id="stationQuery" placeholder="Try Neeleswaram"></label>
+<p id="stationMatches" role="status"></p>
+<label>Station<select id="stationPick"></select></label>
+<button id="clearStations">Clear table</button>
+</div>
+<p id="stationCredit"></p>
+<p>Lens groups the supplied rows and adds unit labels. It does not verify the file’s origin or recalculate station locations.</p>
+</section>
+<section>
+<div id="stationIntro">
+<h2>One station, several locations</h2>
+<p>The Central Water Commission (CWC) reports a station location. A nearby landmark can help identify the site. GHI and MERIT provide separate relocated points.</p>
+<p>Try finding Neeleswaram. Compare the distance to the landmark with the distance to the GHI point. Both start at the reported CWC location.</p>
+</div>
+<div id="stationRecord" hidden>
+<small id="stationId"></small>
+<h2 id="stationName"></h2>
+<p id="stationContext"></p>
+<div id="stationReview" hidden>
+<strong id="reviewFlag"></strong>
+<p id="reviewReasons"></p>
+<details id="reviewEditor"><summary>Reviewer notes</summary>
+<label>Decision<select id="reviewDecision"><option value="">Not reviewed</option><option value="unresolved">Unresolved</option><option value="reviewed">Reviewed</option></select></label>
+<label>Reasoning<textarea id="reviewReason" rows="2" maxlength="1000"></textarea></label>
+<label>Next evidence to request<textarea id="reviewNext" rows="2" maxlength="1000"></textarea></label>
+<p id="reviewSaved" role="status"></p>
+</details>
+</div>
+<table aria-label="Published station values"><tbody id="stationFacts"></tbody></table>
+<p>Coordinates are latitude then longitude. Distances start at CWC. Unknown means the field was blank. Screening uses the source groups G1 and G2 only.</p>
+<details id="sourceFields"><summary>Inspect all 45 source fields</summary>
+<table aria-label="Original source fields"><tbody id="stationRaw"></tbody></table></details>
+</div>
+</section>
+<section id="stationPair" hidden>
+<button id="backStations">← Station list</button>
+<h1 tabindex="-1" id="pairHeading">How do the station locations differ?</h1>
+<p>Each plot starts at its reported CWC point. North is up and east is right. Dashed lines show coordinate offsets, not river paths or physical gauge moves.</p>
+<div role="group" aria-label="Locations to compare">
+<button id="plotLandmark" aria-pressed="true">Landmark and GHI</button>
+<button id="plotModels" aria-pressed="false">GHI and MERIT</button>
+</div>
+<p id="plotLegend" role="status"></p>
+<div id="pairCards"></div>
+<p>Lens plots approximate local offsets from CWC decimal coordinates on a shared scale. The two published distances use the original CWC reference. Rounded coordinates can give slightly different distances.</p>
+<p id="pairSource"></p>
+</section>
+</main>

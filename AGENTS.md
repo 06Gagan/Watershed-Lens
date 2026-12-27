@@ -12,6 +12,7 @@ Run commands from the repository root after [development setup](README.md#develo
 
 | Change | Check and expected evidence |
 | --- | --- |
+| UI | Edit `src/ui` and run `npm run build:ui`. Review the generated `index.html` alongside its sources. Run `npm run verify` and check the changed screen offline. |
 | Routing or terrain logic | Run `node tests/a02-reference.cjs` and `npm test`. Review the rebuilt assets alongside their sources. For a changed route, compare the first differing arrow with a forward trace. |
 | Any change before sharing | Run `npm run verify`. It checks both bundles without rebuilding them in place, runs the Node suites and opens an isolated offline app. Report the observed totals and whether `GHI_TABLE` was configured. |
 | Test harness | Run `npm run verify:negative` separately. Expect exit 1 with `twin-valleys inclusive counts`. A setup error is inconclusive. |

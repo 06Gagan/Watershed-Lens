@@ -1,0 +1,279 @@
+<main id="elevation" hidden>
+<section>
+<small>REAL TERRAIN · ELEVATION</small>
+<h1 id="demTitle" tabindex="-1">Elevation grid</h1>
+<div id="demMap" hidden>
+<div id="demTools">
+<button id="demRun" class="primary">Run D8</button><button id="demCancel" hidden>Cancel routing</button>
+<button id="resolveFlats">Resolve flats</button>
+<button id="flatLayer" hidden aria-pressed="false">Flat steps</button>
+<button id="demSurface" aria-pressed="true">Heights</button><button id="demAccum" aria-pressed="false" disabled>Accumulation</button>
+<button id="filledView" hidden aria-pressed="false">Filled heights</button>
+<button id="depthView" hidden aria-pressed="false">Fill depth</button>
+<button id="demOut" aria-label="Zoom out" disabled>−</button><span id="demScale">1×</span><button id="demIn" aria-label="Zoom in">+</button>
+</div>
+<p id="demRunStatus" role="status">Run D8 to trace downhill flow on the original elevations.</p>
+<div id="flatReport" hidden><span id="flatStats"></span>
+<button id="longFlat">Longest crossing</button>
+<details><summary>How can equal heights drain?</summary>
+<p>Start at equal-height pixels with a lower neighbor. Count eight-neighbor steps back across the flat. Each arrow reduces this count by one. Where routes compete, prefer the next pixel farther from higher ground, then the first clockwise from north.</p>
+<p>A closed flat has no lower exit in this grid. Its pixels stay separate stops. Missing pixels and the outside of the map never provide exits.</p></details></div>
+<div id="demFrame"><canvas id="demCanvas" tabindex="0" aria-label="Elevation grid. Use arrow keys to inspect adjacent pixels." aria-describedby="demHelp"></canvas><span id="demCursor"></span></div>
+<div id="demLegend"><span id="demLow"></span><i></i><span id="demHigh"></span></div>
+<p id="demHelp">North is up. Click a pixel or use the arrow keys. Zoom centers on the selection. Gray marks NoData.</p>
+<p id="demCredit" hidden>Crater Lake, Oregon · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>. The lake surface is nearly level. This grid shows surface elevation, not lake depth.</p>
+</div>
+<details id="scenarioLab">
+<summary>Design a terrain challenge</summary>
+<p>Can you steer the drop to a different edge by changing one or two heights? Try a local 5 × 5 window. The full terrain stays unchanged.</p>
+<div id="scenarioAuthor">
+<button id="scenarioDemo">Crater Lake example</button>
+<button id="pairDemo">Two-cell example</button>
+<button id="scenarioCapture">Use selected pixel</button>
+<label>Click a cell to <select id="scenarioTool">
+<option value="goal">Choose an edge goal</option>
+<option value="start">Move the start</option>
+<option value="lock">Lock or unlock a cell</option>
+</select></label>
+<label>Cells to change <select id="scenarioLimit"><option value="2">One</option><option value="3">Up to two</option></select></label>
+<label>Total budget <select id="scenarioBudget"></select></label>
+<label>Accept <select id="scenarioGrade">
+<option value="reach">Any edit that reaches the goal</option>
+<option value="minimum">Only a minimum edit</option>
+</select></label>
+<details id="variantTools">
+<summary>Generate a solvable challenge</summary>
+<p>Choose a seed to select a start and goal. Keep the same heights, cell limit, budget and locks to repeat it.</p>
+<label>Seed <input id="variantSeed" type="number" min="1" max="999999" step="1" value="1"></label>
+<button id="variantMake">Generate pair</button>
+<button id="variantNext">Next pair</button>
+<p role="status" id="variantResult"></p>
+</details>
+</div>
+<p id="scenarioOrigin"></p>
+<div id="scenarioActive" hidden>
+<p id="scenarioTask"></p>
+<div id="scenarioBoard" role="group" aria-label="Terrain challenge"></div>
+<p id="scenarioRoute"></p>
+<div id="scenarioSetup">
+<p id="scenarioCheck" role="status"></p>
+<div id="searchStats" hidden>
+<strong id="searchSummary"></strong>
+<div id="searchBar" aria-hidden="true"><i></i><i></i><i></i></div>
+<small id="searchChecked"></small>
+<small id="searchRoute"></small>
+<small id="searchCost"></small>
+<details><summary>How can we skip plans?</summary>
+<p>Each first edit creates a branch. We trace it once. Raising a cell off that path cannot attract the drop. Lowering it can matter if it becomes a downhill neighbor.</p>
+<p>Once a plan works, its cost sets a bound. We skip more expensive pairs and keep possible ties. We test every single edit to see whether two cells are necessary.</p>
+</details>
+</div>
+<button class="primary" id="scenarioPlay">Try challenge</button>
+<button id="scenarioSave">Save challenge</button>
+<p>Files include the 25 original heights and rules. Coordinates, file names and solutions are excluded.</p>
+</div>
+<div id="scenarioTrial" hidden>
+<label>Change in height <select id="scenarioDelta"></select></label>
+<div id="pairControls" hidden>
+<label>Second cell <select id="secondCell"></select></label>
+<label>Second change <select id="secondDelta"></select></label>
+<p id="pairCost" role="status"></p>
+</div>
+<button id="scenarioApply" class="primary">Test edit</button>
+<button id="scenarioUndo">Reset attempt</button>
+<p id="scenarioFeedback" role="status"></p>
+<div id="decisionPanel" hidden>
+<strong id="decisionTitle"></strong>
+<p id="decisionReason"></p>
+<table><caption id="decisionCaption"></caption>
+<thead><tr><th scope="col">Step</th><th scope="col">Before</th><th scope="col">Trial</th></tr></thead>
+<tbody id="decisionRows"></tbody></table>
+<p id="decisionMath"></p>
+<details id="decisionDetails"><summary>Check all eight slopes</summary>
+<p>Divide the elevation drop by 1 for a straight step or √2 for a diagonal. Values are metres per cell width. Only positive slopes can win. D8 uses the full grid values before rounding.</p>
+<table><caption>Signed slopes clockwise from north</caption>
+<thead><tr><th scope="col">Step</th><th scope="col">Before</th><th scope="col">Trial</th></tr></thead>
+<tbody id="decisionAll"></tbody></table>
+</details>
+<div id="decisionAlone"></div>
+</div>
+<details id="stabilityLab" hidden>
+<summary>Will this route survive elevation errors?</summary>
+<label>Possible error per cell <select id="heightError">
+<option value="0">0 cm</option><option value="0.01">±1 cm</option>
+<option value="0.05" selected>±5 cm</option><option value="0.10">±10 cm</option>
+<option value="0.25">±25 cm</option><option value="0.50">±50 cm</option>
+<option value="1">±1 m</option>
+</select></label>
+<p>Each height can vary independently, including locked cells and the rim. These are practice ranges. The planned edits stay fixed.</p>
+<p id="stabilityResult" role="status"></p>
+<p id="stabilityExample"></p>
+<button id="findStable">Find minimum stable plan</button>
+<p>Compare plans up to 10 m with the same cell limit and locks. Your challenge budget and grade stay unchanged.</p>
+<div id="stablePlans" role="status"></div>
+</details>
+<button id="scenarioReveal">Show minimum edits</button>
+<div id="scenarioAnswers" hidden></div>
+<button id="scenarioEdit">Edit challenge</button>
+</div>
+</div>
+<p id="scenarioError" role="status"></p>
+<label>Open challenge JSON<input id="scenarioOpen" type="file" accept=".json,application/json"></label>
+<details><summary>Rules and limits</summary>
+<p>Rows A–E run downward. Columns 1–5 run right. The center of the window comes from the original grid, even if a filled layer is visible. Heights are shown in metres to one decimal. D8 uses the stored heights and chooses the steepest downhill slope, clockwise from north for ties.</p>
+<p>Only unlocked interior cells other than the start can change. Try a whole number of metres up or down. Each attempt starts fresh. The route ends at the first edge cell it touches or at an interior stop. This local exercise cannot establish a real outlet or recommend earthworks.</p></details>
+</details>
+<details id="biasLab">
+<summary>Does the grid steer flow?</summary>
+<p>Rotate a synthetic slope. Try 22° and then 23° on the plane. Watch the three directions below. Your elevation map stays unchanged.</p>
+<div id="biasSetup">
+<label>Terrain<select id="biasShape"><option value="plane">Plane</option><option value="cone">Cone</option><option value="bowl">Bowl</option></select></label>
+<label>MFD power<select id="biasPower"><option>1</option><option>2</option><option>4</option></select></label>
+</div>
+<label for="biasAngle">Downhill angle · <b id="biasDegrees"></b> north of east</label>
+<input id="biasAngle" type="range" min="0" max="90" value="20">
+<label for="biasSteps">Grid moves · <b id="biasCount"></b></label>
+<input id="biasSteps" type="range" min="1" max="10" value="10">
+<div id="biasMethods" role="group" aria-label="Direction from the start to the center of the final distribution">
+<button aria-pressed="true">D8<strong></strong></button>
+<button aria-pressed="false">D∞<strong></strong></button>
+<button aria-pressed="false">MFD<strong></strong></button>
+</div>
+<canvas id="biasCanvas" width="690" height="690" role="img" aria-label="Synthetic flow experiment" aria-describedby="biasStats biasKey"></canvas>
+<p id="biasKey">Dashed line · downhill reference. Solid line · center of the moving flow. Darker squares receive larger final shares.</p>
+<p id="biasStats" role="status"></p>
+<details><summary>How to read the experiment</summary>
+<p>One unit starts at the white dot. The angles on the buttons point from there to the weighted center after the selected moves. On a plane, D8 switches from east to northeast as the angle passes 22.5°.</p>
+<p>Offset measures how far that center lies to either side of the reference line. Spread measures how widely the final shares fan out around their center, perpendicular to the reference. Both use cell widths. A centered result can still be widely spread.</p>
+<p>A plane has parallel downhill paths. A cone slopes away from its peak and a bowl slopes toward its bottom. A move can cross a side or a diagonal, so equal moves need not cover equal distances. This experiment measures geometry, not travel time.</p>
+</details>
+</details>
+</section>
+<section>
+<button id="demSample">Load Crater Lake</button><button id="demDownload" hidden>Save sample TIFF</button>
+<p><label>Open a local elevation GeoTIFF<input id="demFile" type="file" accept=".tif,.tiff,image/tiff"></label></p>
+<p role="status" id="demStatus"></p>
+<div id="demInfo" hidden>
+<small id="demSize"></small>
+<div id="demReadout" role="status"><strong id="demHeight"></strong><span id="demCell"></span><br><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
+<details id="splitLab">
+<summary>Compare D8 and split flow</summary>
+<p>Try <strong>Highest pixel</strong>. D8 sends everything one way. Switch methods to see how the same terrain can split flow.</p>
+<div id="splitMethods" role="group" aria-label="Split flow method">
+<button id="useMfd" aria-pressed="true">MFD · slope power</button>
+<button id="useDinf" aria-pressed="false">D∞ · angle</button>
+</div>
+<label id="powerLabel">Slope power <select id="splitPower"><option value="1">1 · proportional</option><option value="2">2 · squared</option><option value="4">4 · steeper paths favored</option></select></label>
+<p id="splitCaption"></p>
+<div id="splitGrid"></div>
+<p id="facetNote" hidden></p>
+<p id="splitResult" role="status"></p>
+<details><summary>How are shares calculated?</summary>
+<p><strong>MFD</strong> (multiple flow direction) divides each positive drop by the distance to its neighbor. Diagonals travel √2 times as far. Raise each slope to the selected power, then divide by the sum of those weights.</p>
+<p><strong>D∞</strong> (D-infinity) tests eight triangles, each joining the center, a side and an adjacent diagonal. The steepest downhill direction can fall between two arrows. Split the 45° sector by angle. An exact arrow receives everything. At edges or gaps only valid triangles and downhill edges compete. Displayed percentages are rounded.</p>
+<p>Each valid pixel adds one unit. Only downhill steps count here, even when Resolve flats is on. Equal heights and missing pixels receive no share. A stop keeps its total. Shares describe modeled contributions, not probabilities or measured discharge.</p>
+<p id="splitBalance"></p>
+</details>
+</details>
+<details id="senseLab">
+<summary>How sensitive is this watershed?</summary>
+<p>Keep one target fixed. Compare how much of each upstream pixel reaches it under different assumptions.</p>
+<button id="senseDemo">Try lake example</button>
+<div id="senseCompare" role="group" aria-label="What to compare">
+<button id="byPower" aria-pressed="true">Slope powers</button>
+<button id="byMethod" aria-pressed="false">Routing methods</button>
+</div>
+<div id="sensePower" hidden><label>MFD power <select id="methodPower"><option>1</option><option>2</option><option>4</option></select></label></div>
+<p id="senseStatus" role="status"></p>
+<div id="senseReport" hidden>
+<div id="senseChoices">
+<button aria-pressed="true"><span></span><strong></strong></button>
+<button aria-pressed="false"><span></span><strong></strong></button>
+<button aria-pressed="false"><span></span><strong></strong></button>
+</div>
+<p id="senseReadout" role="status"></p>
+<p id="senseRange"></p>
+<details id="gaugePair">
+<summary>Are we counting flow twice?</summary>
+<p>Pin the current pixel as A, then select B on the main map. Or compare this pixel with its next strict D8 neighbor in one step.</p>
+<button id="gaugePin">Pin A</button>
+<button id="gaugeNext">Compare next D8 cell</button>
+<button id="gaugeClear" hidden>Clear A</button>
+<p id="gaugeHint"></p>
+<div id="gaugeResult" hidden aria-live="polite">
+<p id="gaugeLink"></p>
+<div id="gaugeBar" aria-hidden="true"><i></i><i></i><i></i></div>
+<p id="gaugeParts"></p>
+<dl id="pairMath">
+<div><dt>A</dt><dd id="gaugeFirst"></dd></div>
+<div><dt>B</dt><dd id="gaugeSecond"></dd></div>
+<div><dt>Subtract shared flow</dt><dd id="gaugeShared"></dd></div>
+<div><dt>Counted once</dt><dd id="gaugeCombined"></dd></div>
+</dl>
+<p id="gaugeArea"></p>
+</div>
+<details><summary>Check the whole grid</summary>
+<p id="gaugeMass"></p>
+<p>Each valid pixel adds one unit. Add the totals at all final stops to check the balance. Adding intermediate readings can count the same contribution repeatedly. These units represent modeled area, not measured discharge.</p>
+</details>
+</details>
+<button id="senseZoom" aria-pressed="false">Target close-up</button>
+<canvas id="senseMap" tabindex="0" aria-label="Upstream shares. Use arrow keys to inspect a source without moving the target." aria-describedby="senseLegend"></canvas>
+<p id="senseLegend">Darker teal means a larger share, up to 100%. Cream means zero, gray means missing. The black cross marks the target. Click or use arrow keys to move the orange source ring.</p>
+<p id="senseSource" role="status"></p>
+<button id="senseMax">Largest share change</button>
+<details id="shareExports">
+<summary>Export the comparison</summary>
+<p>Save the selected model’s full grid of shares from 0 to 1. The CSV compares all five settings at this target and includes a pinned pair when available.</p>
+<button id="saveShare">Share GeoTIFF</button>
+<button id="saveComparison">Comparison CSV</button>
+<p id="shareStatus" role="status"></p>
+</details>
+<details><summary>Why does the area change?</summary>
+<p>Each pixel contributes its area multiplied by the fraction that reaches the target. These fractions can change even when the same pixels have downhill paths. Increasing the power favors steeper paths, which may lead elsewhere.</p>
+<p>D8 sends everything to one neighbor. D∞ follows an angle to one or two neighbors. MFD shares flow among all lower neighbors. For each source we add its contributions along every path to the target. A path that carries 60% and then 50% delivers 30% of the original unit.</p>
+<p>All comparisons use the same heights and exclude equal-height crossings. The main map and its basin mask still use D8. The spread measures sensitivity to these settings, not a confidence interval.</p>
+</details>
+</div>
+</details>
+<div id="fillTools">
+<small>PRIORITY-FLOOD · WHAT IF?</small>
+<p id="fillPrompt"></p>
+<button id="fillProtect" aria-pressed="false">Preserve lake</button>
+<button id="fillEdges" aria-pressed="false">Fill to grid edges</button>
+<div id="fillStats" role="status"></div>
+<button id="deepest" hidden>Largest fill</button>
+<details><summary>How to interpret a fill</summary>
+<p>The lowest route to a valid outer edge sets the spill height. Preserving a pixel adds its original height as an internal endpoint. NoData blocks passage. Isolated regions without an endpoint stay unchanged and unscored.</p>
+<p>Fill depth is the increase in elevation. Volume sums that increase over pixel footprints. Neither measures actual lake depth or stored water. Check survey data, imagery and known outlets before accepting a change. Filling can create level surfaces where strict D8 still stops.</p></details>
+</div>
+<div id="edgeWarning" role="status"></div>
+<details id="gisCheck" hidden>
+<summary>How does pysheds compare here?</summary>
+<p>At this filled lake center, Lens goes northeast ↗ and pysheds 0.5 goes east →. Both routes end at row 5, column 256.</p>
+<p>Trace upstream instead. Lens finds 36 cells and pysheds finds 38. Only the center is shared. The two methods break ties across level ground differently. This comparison uses the bundled sample and edge fill only.</p>
+</details>
+<button id="demMiddle">Middle pixel</button><button id="demPeak">Highest pixel</button><button id="demCorner">Top left</button>
+<button id="demMost" hidden>Largest count</button><button id="demNext" hidden>Next downhill</button>
+<details id="gisPanel" hidden>
+<summary>Export this pixel’s watershed</summary>
+<p>The mask marks all cells that reach the selected pixel, including itself. Compare the same pixel and surface in your GIS.</p>
+<button id="gisMask">Basin GeoTIFF</button>
+<button id="gisTable">Grid CSV</button>
+<button id="gisPath">Route GeoJSON</button>
+<p>GeoTIFF uses the grid projection. CSV lists valid cells with one-based rows and columns. GeoJSON follows the selected pixel downstream in longitude and latitude.</p>
+</details>
+<p id="demExplanation"></p>
+<form id="demLookup">
+<label>Easting (m)<input id="demX" type="number" step="any" required></label>
+<label>Northing (m)<input id="demY" type="number" step="any" required></label>
+<button>Find pixel</button>
+</form>
+<p id="demBounds"></p>
+<p id="demMissing"></p>
+</div>
+<details><summary>Supported files and limits</summary>
+<p>Use a single uncompressed grayscale Int16, UInt16 or Float32 image up to 1024 × 1024 and 8 MiB. Use square north-up PixelIsArea cells in WGS 84 UTM with a metre band unit or metre vertical GeoKey. No overviews, scale adjustments or external masks.</p>
+<p>GeoTIFF.js reads the file locally. D8 chooses the steepest downhill neighbor clockwise from north on ties. Resolve flats adds level crossings where an exit exists. NoData cells are skipped. Counts include the selected pixel and may omit upstream land outside this grid. Filling is optional. Only GeoJSON export reprojects coordinates.</p>
+</details>
+</section></main>

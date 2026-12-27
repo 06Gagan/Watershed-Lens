@@ -1,0 +1,104 @@
+<main id="lab" hidden>
+<div id="labTools">
+<label>Terrain <select id="labTerrain"></select></label>
+<button id="labSlope" aria-pressed="true">D8 slope</button>
+<button id="labRaw" aria-pressed="false">Raw drop · flawed</button>
+<button id="labEdit" aria-pressed="false">Edit terrain</button>
+<button id="labReach" aria-pressed="false">Uncertainty</button>
+<button id="labSweep" aria-pressed="false">Elevation sensitivity</button>
+<button id="labReset">Reset terrain</button>
+</div>
+<section class="labSide">
+<h1 id="labTitle" tabindex="-1">Follow the terrain</h1>
+<form id="editTools" hidden>
+<label>Change <select id="editCell"></select></label>
+<label>Height <input id="editHeight" type="number" required min="-99" max="99" step="1"></label>
+<button class="primary" type="submit">Apply</button>
+<button id="editUndo" type="button">Undo</button>
+<label>Gauge <select id="editGauge"></select></label>
+<button id="editFive" type="button">B3 → 5</button>
+<button id="editThree" type="button">B3 → 3</button>
+</form>
+<div id="editLayers" hidden role="group" aria-label="Highlight changes">
+<button data-layer="arrows"><b></b>Arrows</button>
+<button data-layer="counts"><b></b>Counts</button>
+<button data-layer="destinations"><b></b>Final stops</button>
+<button data-layer="membership"><b></b>Gauge</button>
+</div>
+<p id="editHint" hidden></p>
+<div id="sweepTools" hidden>
+<label>Vary <select id="varyCell"></select></label>
+<label>By <select id="varyStep"><option value="1">1 unit</option><option value="2">2 units</option></select></label>
+<button id="varyDown" aria-pressed="true">Lower</button>
+<button id="varyUp" aria-pressed="false">Raise</button>
+<button id="oneTrial" aria-pressed="true">This edit</button>
+<button id="allTrials" aria-pressed="false">All trials</button>
+</div>
+<div id="reachTotals" hidden><span></span><span></span><span></span></div>
+<div id="labGrid" role="group" aria-label="Terrain cells"></div>
+<p id="editList" role="status" hidden></p>
+<p id="labLegend"></p>
+<p id="labWarning" hidden>Raw drop ignores diagonal distance. This deliberate mistake is confined to the lab. Analyze and saved cases always use D8 slope.</p>
+</section>
+<section class="labSide">
+<div id="labQuiz" hidden>
+<small>MAKE A PREDICTION</small>
+<h2>Where does the drop from D2 stop?</h2>
+<p>Read the elevations. Pick a final cell before revealing the arrows.</p>
+<button data-guess="A2">A2</button><button data-guess="C2">C2</button><button data-guess="D2">D2</button>
+<button data-guess="skip">Reveal path</button>
+</div>
+<div id="sweepPanel" hidden>
+<small>ONE HEIGHT AT A TIME · CLOCKWISE D8</small>
+<div role="status"><h2 id="trialTitle"></h2><p id="trialResult"></p></div>
+<p id="trialTrace"></p>
+<table id="trialMatrix"><caption>Final stops · rows before, columns after</caption><thead></thead><tbody></tbody></table>
+<p id="trialProposal"></p>
+<h2 id="sweepTitle"></h2>
+<p id="sweepStats"></p>
+<p>Each trial starts from the original terrain. Counts show sensitivity to the tested changes, not the probability of an error.</p>
+<details id="sweepChallenge"><summary>Challenge · Redirect four cells</summary>
+<p>Change one height so at least four starting cells reach different final stops. A new stop counts too.</p>
+<button id="checkTrial">Check my edit</button>
+<p role="status" id="trialFeedback"></p></details>
+</div>
+<div id="reachPanel" hidden>
+<small>ALL STEEPEST ROUTES</small>
+<div role="status"><h2 id="reachTitle"></h2><p id="reachRange"></p></div>
+<button id="tieDemo">Try the B2 fork</button>
+<hr>
+<p id="forkInfo"></p>
+<button id="showHit" aria-pressed="false"></button>
+<p id="hitPath"></p>
+<button id="showMiss" aria-pressed="false"></button>
+<p id="missPath"></p>
+<hr>
+<p><strong>Must</strong> means every route visits the gauge. <strong>Might</strong> means some visit and others miss. <strong>Cannot</strong> means none visit.</p>
+<p>Heights stay fixed. Only equally steep downhill directions can vary. A flat with no downhill neighbor stops here. These labels give no probabilities.</p>
+</div>
+<div id="labResults">
+<p id="northResult" role="status" hidden></p>
+<div id="editStory" hidden>
+<h2>Where does the route change?</h2>
+<p id="editReason" role="status"></p>
+<p id="editNote" hidden></p>
+</div>
+<h2>Elevation profile</h2>
+<p id="labPath"></p>
+<svg id="labPlot" viewBox="0 0 380 182" role="img" aria-labelledby="plotTitle"></svg>
+<label for="labStep">Follow the path</label>
+<input type="range" min="0" step="1" id="labStep" value="0">
+<div id="labPoint" role="status"></div>
+<div id="ruleComparison">
+<p id="labReason"></p>
+<h2>What changes across the map?</h2>
+<div id="labStats"></div>
+<p id="labDifference"></p>
+<div id="labJump"></div>
+<details><summary>Compare contributing counts</summary>
+<table id="labCounts"><thead><tr><th>Cell</th><th>D8 slope</th><th>Raw drop</th></tr></thead><tbody></tbody></table>
+</details>
+</div>
+</div>
+</section>
+</main>

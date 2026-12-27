@@ -1,0 +1,30 @@
+<main id="junction" hidden>
+<figure>
+<div id="branchMap" aria-label="Junction flow directions"></div>
+<figcaption id="branchLegend">Blue squares mark rain at A2 and B1. Outlines mark possible gauges. Each arrow points to the next cell. A dot marks a stop.</figcaption>
+</figure>
+<section>
+<small id="attempt"></small>
+<h1 id="junctionTitle" tabindex="-1">Where do the branches meet?</h1>
+<p>Follow the arrows on this new map. Choose one gauge for each source before the streams join, then one for both.</p>
+<form id="branchForm" autocomplete="off">
+<fieldset id="answers">
+<label>Rain at A2<select required id="rainA"></select></label>
+<label>Trace from A2 to your first gauge, including both ends
+<input required id="routeAnswer" placeholder="Separate cell IDs with spaces" maxlength="80" pattern=".*\S.*"></label>
+<label>Rain at B1<select required id="rainB"></select></label>
+<label>Both sources together<select required id="rainBoth"></select></label>
+<label>What rule should a gauge for both sources satisfy?
+<select required id="reason"><option value="">Choose a reason</option>
+<option value="distance">It is nearest to the two sources.</option>
+<option value="paths">Both paths pass through it.</option>
+<option value="edge">Every edge cell collects both streams.</option></select></label>
+<button type="submit" class="primary">Check answers</button>
+<button type="button" id="hint">Hint · practice</button>
+</fieldset>
+</form>
+<p id="helpText" hidden role="status">Trace one arrow at a time. Write both paths down and look for the first cell they share.</p>
+<div id="result" hidden tabindex="-1"></div>
+<button id="retry" hidden>Practice again</button>
+<button id="backToLesson">Return to lesson</button>
+</section></main>

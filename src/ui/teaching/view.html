@@ -1,0 +1,42 @@
+<main id="teaching" hidden>
+<section>
+<small>FIELD EXERCISES · SYNTHETIC TERRAIN</small>
+<h1 id="teachHeading" tabindex="-1">Trace the drop</h1>
+<label>Assigned case<select id="teachSeed"></select></label>
+<p id="teachSetup"></p>
+<div id="teachGrid" role="group" aria-label="Cell heights"></div>
+<p id="teachLegend"></p>
+</section>
+<section>
+<h2 id="teachQuestion"></h2>
+<p>Move downhill along the steepest slope. Divide diagonal drops by √2. Keep every tied steepest direction. Stop if no neighbor is lower.</p>
+<form id="teachForm">
+<label>Prediction<select required id="teachChoice">
+<option value="">Choose an outcome</option>
+<option value="must">Must · every route arrives</option>
+<option value="might">Might · some routes arrive</option>
+<option value="cannot">Cannot · no route arrives</option>
+</select></label>
+<label>Explain your route or routes<textarea id="teachReason" maxlength="600" rows="3" required placeholder="Which cells or slopes support your prediction?"></textarea></label>
+<p id="teachAttempt"></p>
+<button type="button" id="teachHint">Show a hint</button>
+<p id="teachClue" role="status"></p>
+<button class="primary">Check response</button>
+</form>
+<div id="teachReview" tabindex="-1" hidden>
+<small id="teachResult"></small>
+<p id="teachResponse"></p>
+<strong id="teachAnswer"></strong>
+<p id="teachPaths"></p>
+<p id="teachWhy"></p>
+<button id="saveTeaching">Save response</button>
+<button id="teachRetry">Practice again</button>
+</div>
+<details id="teachInstructor"><summary>Instructor tools</summary>
+<p>Assign the case ID above. Opening its key or a saved response marks future attempts on that case as practice in this page.</p>
+<button id="teachKey">Reveal answer key</button>
+<p><label>Replay a response <input type="file" accept=".json" id="loadTeaching"></label></p>
+<p>Only the prediction is scored. Review the explanation yourself. Files are editable and hint use is self-contained to this session.</p>
+</details>
+<p id="teachStatus" role="status"></p>
+</section></main>

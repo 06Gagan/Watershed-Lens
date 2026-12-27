@@ -4,6 +4,16 @@ Use the task ID throughout the work. Record a choice when it happens and link th
 
 Run the commands from the repository root with Node.js 24 and Git. Replace the example ID and descriptions with your own. The commands below are examples, not a record of completed work.
 
+## Edit a screen
+
+Find the screen in [the shell](../src/ui/shell.html). For example, the Crater Lake challenge has [control markup](../src/ui/elevation/view.html), [styles](../src/ui/elevation/style.css) and [edit and stability handlers](../src/ui/elevation/scenario.js). The solver lives separately in [scenario.ts](../src/scenario.ts). The other screen folders are `valleys` (Learn and Analyze), `junction`, `lab`, `teaching` and `stations`.
+
+1. Edit the relevant source. To add a file, put its relative path inside double braces on a line of its own in the shell. Include each HTML, CSS and JavaScript fragment once. Keep the final newline.
+2. Run `npm run build:ui` for page edits or `npm run build` for a full build. Inspect the change in `index.html`. Open it locally and try the affected controls with the keyboard.
+3. Run `npm run verify`. It compares the committed page in memory before testing the offline copy. Include source and generated changes together.
+
+The [builder](../scripts/ui.cjs) preserves CSS order and joins the controllers into one classic script. Each fragment must parse separately and together. Controllers still share state and DOM IDs. Keep initialization before first use and the first lesson launch last. No runtime request for source fragments is needed.
+
 ## Use a repository skill
 
 Open the Watershed Lens repository in Codex. Type a prompt below in the chat. The dollar-prefixed name selects a skill. To reproduce the calculations in a terminal, use the commands inside its linked instructions from the project root after [setup](../README.md#develop-and-verify).

@@ -1,0 +1,122 @@
+#elevation section{min-width:0;overflow-wrap:anywhere}
+#elevation h1{font-size:clamp(32px,4vw,46px);margin:10px 0}
+#elevation :is(button,input,p,label){font-size:15px}
+#elevation button{padding:8px 11px}
+#elevation input{width:100%;border-radius:8px;border:1px solid #77958b;background:white;color:inherit;padding:8px}
+#demFrame{position:relative;margin:12px auto 6px;overflow:hidden;border-radius:12px}
+#demCanvas{display:block;width:100%;cursor:crosshair;image-rendering:pixelated}
+#demFrame:focus-within{outline:3px solid #a44912;outline-offset:2px}
+#demCursor{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);pointer-events:none;border:3px solid white;box-shadow:0 0 0 2px #173b35;border-radius:50%}
+#demLegend{display:flex;align-items:center;gap:10px;font-size:14px}
+#demLegend i{flex:1;height:10px;background:linear-gradient(90deg,#134d55,#498678,#b8bf87,#d6a365,#92553c,#fff9e7);border-radius:6px}
+#demLegend.accum i{background:linear-gradient(90deg,#f1f6da,#093855)}
+#demLegend.depth i{background:linear-gradient(90deg,#f2efe2,#ffca87,#b53016)}
+#demLegend.flat i{background:linear-gradient(90deg,#93e5de,#12416a)}
+#flatReport{background:#e1eee7;border-radius:10px;padding:10px;font-size:15px;margin-bottom:10px}
+#edgeWarning:not(:empty){display:block;border-left:3px solid #a44912;padding:7px;background:#fff4da;margin-top:6px;font-size:14px}
+#fillTools{margin:12px 0;padding:12px;background:#fff;border:1px solid #c5d4c8;border-radius:12px}
+#fillTools p{margin:6px 0}
+#fillTools button{font-size:14px;padding:7px}
+#fillStats{font-size:15px}
+#fillStats table{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+#fillStats :is(th,td){text-align:right;padding:5px 2px;border-bottom:1px solid #c5d4c8;overflow-wrap:anywhere}
+#fillStats tr>:first-child{text-align:left}
+#fillStats .current{background:#e0eee7}
+#fillInspect{display:block;font-weight:600;font-size:15px}
+#demTools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#demTools button{margin:0}
+#demRunStatus{font-size:14px}
+#demFlowInfo{display:block;margin-top:6px;font-size:15px}
+#elevation button:disabled{opacity:.6;cursor:default}
+#demReadout{background:#e0eee7;border-radius:14px;padding:15px;margin:12px 0}
+#demHeight{font:normal 34px Georgia,serif;display:block}
+#splitLab,#senseLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
+#biasLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
+#scenarioLab{background:white;border:1px solid #b8cec6;padding:12px;border-radius:12px;margin:12px 0}
+#searchStats{margin:10px 0;padding:10px;border:1px solid #b8cec6;border-radius:8px}
+#searchBar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0}
+#searchStats small{display:block;line-height:1.5}
+#searchStats small::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--key)}
+#searchStats small:nth-of-type(1),#searchBar i:first-child{--key:#146959}
+#searchStats small:nth-of-type(2),#searchBar i:nth-child(2){--key:#386ab1}
+#searchStats small:nth-of-type(3),#searchBar i:last-child{--key:#b46b1e}
+#searchBar i{background:var(--key)}
+#scenarioLab p{margin:8px 0;line-height:1.4}
+#scenarioLab button{font-size:14px;padding:7px 9px;margin:3px 0}
+#scenarioLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
+#variantTools{background:#eef4ef;border-radius:9px;margin:8px 0;padding:9px}
+#variantTools p{font-size:14px;margin:5px 0}
+#variantTools input{width:95px}
+#scenarioFeedback[data-pass="false"]{background:#fff2d9;border-left:3px solid #a7460a}
+#stabilityLab{padding:10px;border:1px solid #b8cec6;border-radius:10px;background:#f4f8f6;margin:10px 0}
+#stabilityLab summary{cursor:pointer;font-weight:bold}
+#decisionPanel{border:1px solid #b8cec6;border-radius:10px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+#decisionPanel table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;table-layout:fixed}
+#decisionPanel :is(th,td){border-bottom:1px solid #c5d4c8;padding:5px 2px}
+#decisionPanel th:first-child{text-align:left}
+#decisionPanel td.winner{background:#d3f1e3;font-weight:bold;color:#16483c}
+#decisionPanel summary{cursor:pointer}
+#scenarioBoard button.pivot{border:3px double #7439ac}
+#scenarioBoard button.origin.pivot{border-color:#ffda73}
+#scenarioLab label{display:block;margin:6px 0}
+#scenarioBoard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0}
+#scenarioBoard button{display:grid;place-content:center;min-height:68px;margin:0;padding:2px;background:#e6ede8;color:#153932;border:1px solid #98afa7;line-height:1.3;border-radius:7px;font-size:clamp(11px,3.2vw,14px);font-variant-numeric:tabular-nums}
+#scenarioBoard button:disabled{opacity:1;cursor:default}
+#scenarioBoard button.inner{background:#fff}
+#scenarioBoard button.route{background:#c3eaf5;border-color:#256c89}
+#scenarioBoard button.goal{background:#ffedba;border:2px dashed #885010}
+#scenarioBoard button.origin{background:#0e534e;color:white}
+#scenarioBoard button.chosen{box-shadow:inset 0 0 0 3px #be4b05}
+#scenarioBoard button span{font-weight:bold}
+#scenarioBoard button b{font-size:14px;min-height:18px}
+#scenarioBoard button:focus-visible{outline:3px solid #8e3400;outline-offset:1px}
+#scenarioCheck,#scenarioFeedback:not(:empty){padding:8px;background:#e5f2eb;border-radius:8px}
+#scenarioError:not(:empty){color:#852d0e}
+#biasLab p{margin:9px 0;line-height:1.4}
+#biasLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
+#biasLab input[type=range]{accent-color:#086457;padding:0;display:block;margin:5px 0 10px}
+#biasSetup{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#biasSetup label{display:grid;gap:4px;flex:1}
+#biasMethods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#biasMethods button{margin:0;padding:7px 2px;font-size:14px}
+#biasMethods strong{display:block;font-size:17px}
+#biasCanvas{display:block;width:100%;max-width:414px;margin:10px auto;border-radius:10px}
+#biasStats{background:#e7f4ef;border-radius:8px;padding:9px}
+#senseLab p{margin:9px 0;line-height:1.4}
+#senseChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#senseChoices button{margin:0;padding:6px 1px;font-size:14px}
+#senseChoices strong{display:block;font-size:16px}
+#senseCompare{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+#senseCompare button{margin:0}
+#sensePower select{font:inherit;padding:5px}
+#senseReadout{background:#e7f4ef;padding:9px;border-radius:8px}
+#gaugePair{margin:10px 0;padding:10px;background:#f6f4eb;border-radius:10px}
+#gaugePair button{margin:2px;padding:6px 8px;font-size:14px}
+#pairMath{margin:8px 0;font-size:15px;font-variant-numeric:tabular-nums}
+#pairMath div{display:flex;justify-content:space-between;gap:6px;padding:4px 0}
+#pairMath dd{margin:0;text-align:right}
+#pairMath div:last-child{font-weight:bold;border-top:1px solid #9daca2;padding-top:7px}
+#gaugeLink{padding-left:8px;border-left:3px solid #b75313}
+#gaugeBar{display:flex;height:14px;border-radius:5px;overflow:hidden}
+#gaugeBar i:first-child{background:#12625b}
+#gaugeBar i:nth-child(2){background:repeating-linear-gradient(45deg,#a7460a 0 4px,#ffc47e 4px 7px)}
+#gaugeBar i:last-child{background:#335486}
+#gaugeParts{font-size:14px}
+#senseMap{display:block;width:100%;margin:10px 0;cursor:crosshair;touch-action:manipulation}
+#senseSource{border-left:3px solid #b75313;padding-left:8px}
+#splitLab p{margin:8px 0}
+#splitLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
+#splitGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
+#splitGrid>*{display:grid;place-content:center;text-align:center;min-height:65px;border-radius:8px;background:#f2f2eb;font-size:14px;line-height:1.3}
+#splitGrid button{background:linear-gradient(to right,#aeebda var(--share),#eef9f5 var(--share));color:#123c36;padding:3px;margin:0;border:1px solid #89ada2}
+#splitGrid .source{background:#124d48;color:white}
+#splitGrid button.winner{border:2px solid #145850}
+#splitGrid b{font-size:16px}
+#splitMethods{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+#splitMethods button{margin:0}
+#splitGrid .source svg{width:46px;height:46px;margin:auto;background:transparent}
+#facetNote{border-left:3px solid #117269;background:#e7f4ef;padding:8px}
+#demLookup{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+#demLookup button{margin:0}
+#demStatus:not(:empty){padding:9px;background:#fff2da;border-radius:8px}
+#elevation a{color:#115850}

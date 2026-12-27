@@ -8,6 +8,12 @@ Watershed Lens is an offline lesson and investigation tool for reading drainage 
 
 **First visit** · Start with Learn below. **Teaching a class** · [Teacher guide and answers](docs/TEACHER.md). **Reviewing the build** · [Codex Evidence Pack](docs/A11.md).
 
+**Quick demonstration** · In Learn, reach the fourth challenge and compare **Narrow search** with **Widen search**. Check whether the proposed point still measures the same land. Then open [the eight-stage record](docs/A11.md#eight-stage-walkthrough) or [model and effort history](docs/A11.md#model-and-effort-record).
+
+[How the project owner shaped the design](docs/A11.md#project-owner-contributions)
+
+**Prior work** · The synthetic terrain and radius exercise predate this repository. [A01](docs/A01.md#design-record) explains the starting point.
+
 ## Inspect a real elevation grid
 
 Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.
@@ -305,11 +311,13 @@ Learn and Terrain lab use synthetic grids. Elevation uses a bundled USGS sample 
 
 Keep both scripts in `assets` with the HTML. Run `npm run build` after changing TypeScript, the bundled GeoTIFF or the pinned GeoTIFF.js package. The elevation script loads on demand and contains third-party notices.
 
-For development, install Node.js and npm, then run `npm ci` and `npx playwright install chromium` once from the repository root. Setup may download dependencies. The lesson itself needs only a browser.
+For development, use Node.js 24, Git and npm, then run `npm ci` and `npx playwright install chromium` once from the repository root. Setup may download dependencies. The lesson itself needs only a browser.
 
-Run **`npm run verify`** before sharing a change. It audits the fixtures, checks both browser bundles, runs the model tests and opens the isolated lesson in offline Chromium. A failed check returns a nonzero exit code. See [verification results and negative control](docs/A10.md).
+Run **`npm run verify`** before sharing a change. It audits the fixtures, checks both browser bundles, runs the model and development recorder tests and opens the isolated lesson in offline Chromium. A failed check returns a nonzero exit code. See [verification results and negative control](docs/A10.md).
 
-When editing TypeScript, use `npm test` to rebuild the browser script and run the model tests without Chromium. Commit the rebuilt script alongside the source change.
+For branch and pull request checks, see the [GitHub Actions workflow](.github/workflows/ci.yml) and [how to read a CI result](docs/A10.md#github-actions-ci). The workflow checks the committed browser bundles before any in-place rebuild.
+
+When editing TypeScript, use `npm test` to rebuild the browser script and run the model tests without Chromium. This shorter command omits the recorder tests. Commit rebuilt assets alongside the source change.
 
 For cross-browser replay, install the additional test browser with `npx playwright install firefox` and run `npm run verify:replay`. This exports in Chromium and reopens in Firefox with both browsers offline.
 
@@ -325,5 +333,7 @@ The [A05 tests](tests/a05.test.cjs) independently trace every source on seven te
 - [A02 · Derive the arrows from elevation and check seven reference terrains](docs/A02.md)
 - [A09 · Keyboard, prediction and map review](docs/A09.md)
 - [A10 · Repeatable offline verification](docs/A10.md)
+- [A11 · Codex Evidence Pack](docs/A11.md)
+- [Development evidence guide](docs/DEVELOPMENT.md)
 - [A12 · Package and check the offline ZIP](docs/A12.md)
 - [Contribution and evidence guidelines](AGENTS.md)

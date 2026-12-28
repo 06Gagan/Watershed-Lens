@@ -4,8 +4,9 @@ const path = require('node:path');
 const fs = require('node:fs');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
-const root = path.resolve(process.argv[2]);
-const manifest = JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
+const source = process.argv[2]==='--source';
+const root = source?path.resolve(__dirname,'../docs/review'):path.resolve(process.argv[2]);
+const build = source?'rehearsal':JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8')).appCommit.slice(0,12);
 
 async function run(browser,track) {
   const page=await browser.newPage({offline:true,viewport:{width:360,height:780}});
@@ -14,8 +15,9 @@ async function run(browser,track) {
   page.on('pageerror',err=>errors.push(err.message));
   page.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())});
   await page.goto(pathToFileURL(path.join(root,'facilitator.html')).href);
+  if(source)await page.fill('#build',build);
   await page.selectOption('#track',track);
-  assert.equal(await page.inputValue('#build'),manifest.appCommit.slice(0,12));
+  assert.equal(await page.inputValue('#build'),build);
   assert.equal(await page.locator('details[open]').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   if(track==='analyst'){
@@ -38,7 +40,7 @@ async function run(browser,track) {
   await page.fill('[name=task1_help]','Rehearsal');
   const [download]=await Promise.all([page.waitForEvent('download'),page.click('#save')]);
   const data=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
-  assert.equal(data.build,manifest.appCommit.slice(0,12));
+  assert.equal(data.build,build);
   assert.equal(data.track,track);
   assert.equal(data.task1_help,'Rehearsal');
   assert.match(data.task1_time,/^\d+ s$/);

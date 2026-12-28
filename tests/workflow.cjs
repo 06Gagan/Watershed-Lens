@@ -3,8 +3,27 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const entry=pathToFileURL(process.argv[2]||require.resolve('../index.html')).href;
-const output=process.argv[3];
+const live=process.argv[2]==='--pages';
+const entry=live?'https://06gagan.github.io/Watershed-Lens/':
+  pathToFileURL(process.argv[2]||require.resolve('../index.html')).href;
+const output=live?undefined:process.argv[3];
+
+// Only the explicit Pages check uses the network. Compare Git blobs, ignoring local edits.
+async function verifyPages(revision){
+  assert.match(revision||'',/^[a-f0-9]{7,40}$/, 'Supply a Git commit SHA after --pages');
+  const git=(...args)=>require('node:child_process').execFileSync('git',args,{
+    cwd:path.resolve(__dirname,'..'),maxBuffer:16*1024*1024
+  });
+  const commit=git('rev-parse','--verify',revision+'^{commit}').toString().trim();
+  for(const file of ['index.html','assets/d8.js','assets/terrain.js']){
+    const url=new URL(file==='index.html'?'':file,entry);
+    const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
+    assert.equal(response.status,200,url.href);
+    const bytes=Buffer.from(await response.arrayBuffer());
+    assert.ok(bytes.equals(git('show',commit+':'+file)),file+' differs from '+commit);
+    console.log('MATCH',file,commit);
+  }
+}
 const id=name=>5*('ABCDE'.indexOf(name[0]))+Number(name[1])-1;
 const scenarios=[
   {key:'a',pin:'B2',limit:13,picks:['C4','E4','E2'],required:'D5',excluded:'E5',fit:'D4',groups:['0','4','12','9']},
@@ -19,7 +38,7 @@ async function run(browser,s,width,height){
   const errors=[];
   p.on('pageerror',err=>errors.push(err.message));
   p.setDefaultTimeout(4000);
-  await p.context().setOffline(true);
+  if(!live)await p.context().setOffline(true);
   await p.goto(entry);
   const press=name=>p.getByRole('button',{name,exact:true}).click();
   for(const answer of ['Pine bridge','Both left columns','East to B4','Reed wins','Keep Pine']){
@@ -91,10 +110,11 @@ async function run(browser,s,width,height){
     fs.writeFileSync(path.join(output,'candidates-'+s.key+'.csv'),csv);
     fs.writeFileSync(path.join(output,'report-'+s.key+'.txt'),await p.textContent('#previewReport'));
   }
-  console.log('PASS',s.key,width+'x'+height,'lesson, rules, evidence, comparison, CSV baseline and offline replay');
+  console.log('PASS',s.key,width+'x'+height,'lesson, rules, evidence, comparison, CSV baseline and',live?'Pages replay':'offline replay');
   await p.close();
 }
 (async()=>{
+  if(live)await verifyPages(process.argv[3]);
   const b=await chromium.launch();
   try{
     for(const s of scenarios)for(const [w,h] of [[320,740],[360,780],[1100,900]])await run(b,s,w,h);

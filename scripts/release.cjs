@@ -20,7 +20,7 @@ function build(tmp) {
   const zip = path.join(tmp,name+'.zip');
   function checkSource() {
     assert.equal(git('rev-parse','HEAD'),commit,'Source commit changed during verification');
-    assert.equal(git('status','--porcelain','--untracked-files=no'),'','Commit tracked edits first');
+    assert.equal(git('status','--porcelain','--untracked-files=normal'),'','Review untracked files and commit intended changes first');
   }
   checkSource();
   node('tests/verify.cjs');
@@ -40,6 +40,7 @@ function build(tmp) {
   console.log('Testing extracted ZIP');
   node('tests/a09-browser.cjs',path.join(extracted,'index.html'));
   node('tests/replay-browser.cjs',path.join(extracted,'index.html'));
+  node('tests/workflow.cjs',path.join(extracted,'index.html'));
   if(process.env.GIS_PYTHON){
     execFileSync(process.env.GIS_PYTHON,['tests/gis.py',path.join(extracted,'index.html')],
       {cwd:root,stdio:'inherit'});
@@ -58,7 +59,7 @@ function build(tmp) {
   save(dest+'.sha256',Buffer.from(digest+'  '+path.basename(dest)+'\n'));
   save(path.join(dir,'manifest.json'),Buffer.from(JSON.stringify({
     version,commit,archive:path.basename(dest),sha256:digest,files,
-    checks:['npm run verify','extracted files match Git','offline Chromium on extracted ZIP',
+    checks:['npm run verify','extracted files match Git','offline Chromium on extracted ZIP','investigation workflows on extracted ZIP',
       ...(process.env.GIS_PYTHON?['pysheds 0.5 directions, NumPy share grids and GIS exports on extracted ZIP']:[]),
       ...(process.env.GHI_TABLE?['GHI v2301 table audit and scripted station reviews on extracted ZIP']:[]),
       'offline Chromium to Firefox replay, fractional exports and stale reply checks on extracted ZIP']

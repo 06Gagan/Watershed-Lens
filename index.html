@@ -175,7 +175,7 @@ main[hidden],#traceBox[hidden]{display:none}
 #traceBox input{width:100%;accent-color:#115850}
 #result ul{padding-left:20px}
 #result:focus-visible{outline:2px solid #115850}
-#junctionTitle:focus{outline:none}
+#junctionTitle:focus-visible{outline:2px solid #115850}
 @media(max-width:480px){#modes{justify-content:center}#modes button{font-size:13px;padding:6px 4px}}
 @media screen and (max-width:760px){
  #lesson #step{display:inline-block;vertical-align:middle;letter-spacing:1px;color:#115850}
@@ -2402,7 +2402,7 @@ function switchMap(open){
  pressed('learn',!open&&!analyzing);
  pressed('analyze',!open&&analyzing);
  clearJunction();
- if(open)el('junctionTitle').focus({preventScroll:true});
+ if(open)el('junctionTitle').focus();
  if(open)window.scrollTo(0,0);
 }
 el('openJunction').onclick=()=>switchMap(true);

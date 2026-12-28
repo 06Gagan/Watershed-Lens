@@ -66,7 +66,7 @@ function switchMap(open){
  pressed('learn',!open&&!analyzing);
  pressed('analyze',!open&&analyzing);
  clearJunction();
- if(open)el('junctionTitle').focus({preventScroll:true});
+ if(open)el('junctionTitle').focus();
  if(open)window.scrollTo(0,0);
 }
 el('openJunction').onclick=()=>switchMap(true);

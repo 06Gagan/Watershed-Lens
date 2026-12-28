@@ -1114,6 +1114,8 @@ async function review(browser) {
   await require('./fast-track.cjs')(page);
   await require('./nav-audit.cjs')(page);
   await require('./map-controls.cjs')(page);
+  await page.goto(page.url());
+  await require('./mode-audit.cjs')(page);
   assert.deepEqual(errors,[]);
 }
 

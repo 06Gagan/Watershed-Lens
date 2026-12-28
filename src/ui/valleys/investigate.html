@@ -1,0 +1,21 @@
+<details id="investigationGuide">
+<summary>Guided investigations</summary>
+<p>Would a new gauge still record rain from B1? Try two rules on the same map. Save any work you need first. The guide reads your choices. Your edits change the current case.</p>
+<label>Choose an investigation
+<select id="investigationChoice">
+<option value="">Explore freely</option>
+<option value="largest">1 · Test the largest area</option>
+<option value="downstream">2 · Follow the arrows</option>
+</select></label>
+<div id="investigationSteps" hidden>
+<p id="investigationPrompt" tabindex="-1" role="status"></p>
+<button id="investigationLocate">Find the control</button>
+<div id="investigationAnswers" role="group" aria-label="Where does B1 drain?" hidden>
+<button data-reaches="from">Reported point only</button>
+<button data-reaches="to">Rule pick only</button>
+<button data-reaches="both">Both points</button>
+<button data-reaches="neither">Neither point</button>
+</div>
+<p id="investigationResult" role="status"></p>
+</div>
+</details>

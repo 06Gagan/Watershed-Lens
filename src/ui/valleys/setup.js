@@ -75,6 +75,64 @@ el('scanNext').onclick=()=>{lessonLens.step++;draw()};
 el('scanBack').onclick=()=>{lessonLens.step--;draw()};
 el('scanEnd').onclick=()=>{lessonLens.step=cells[Number(el('cell').value)].neighbors.length;draw()};
 el('scanReset').onclick=()=>{lessonLens.step=0;draw()};
+el('slopePanel').innerHTML=`
+ <strong id="slopeTitle"></strong>
+ <div id="slopeBars"></div>
+ <p id="slopeRule"></p>
+ <button id="replaySlope">Trace this choice in Algorithm</button>
+ <label id="scanTrack">Scan progress
+  <input id="scanPosition" type="range" min="1" step="1">
+ </label>`;
+el('replaySlope').onclick=()=>{
+ // Unlike starting Algorithm from the first step, keep the chosen neighbor.
+ lessonLens[analyzing?'analysis':'learn']='code';
+ draw();
+ el('scanPosition').focus();
+};
+el('scanPosition').oninput=e=>{lessonLens.step=e.target.valueAsNumber-1;draw()};
+function showSlopePanel(i,steps,k,coding){
+ const step=steps[k],current=step?.neighbor;
+ const reference=coding?steps[k-1]?.best:cells[i].receiver;
+ // Scale only the displayed pair. A future, steeper neighbor must not affect this frame.
+ const scale=Math.max(0,current?.slope??0,reference?.slope??0)||1;
+ const listing=el('slopeBars');
+ listing.replaceChildren();
+ function bar(label,n){
+  const row=document.createElement('div');
+  const title=document.createElement('span'),track=document.createElement('span'),value=document.createElement('b');
+  title.textContent=label+(n?' · '+n.arrow+' '+address(n.index):'');
+  const fill=document.createElement('i');
+  fill.style.width=(n?Math.max(0,n.slope)*100/scale:0)+'%';
+  track.append(fill);
+  value.textContent=n?n.slope.toFixed(3):'None';
+  row.append(title,track,value);
+  listing.append(row);
+ }
+ el('slopeTitle').textContent=coding
+  ?step?'Check '+(k+1)+' of '+steps.length+' · '+address(i):'Scan complete · '+address(i)
+  :'Slope = drop ÷ distance';
+ if(current)bar('Check',current);
+ bar(coding&&step?'Previous best':'Winner',reference);
+ const rule=el('slopeRule');
+ if(!current){
+  rule.textContent=reference?'Return '+reference.arrow+' '+address(reference.index)+' · D8 code '+reference.code+'.':
+   'No positive slope. The drop stops at '+address(i)+'.';
+ }else if(coding){
+  rule.textContent=step.decision==='skip'?'Skip. Only positive slopes have a bar and can receive the drop.':
+   step.decision==='replace'?'Save '+address(current.index)+' as the steepest choice so far.':
+   (step.decision==='tie'?'Equal slopes. ':'Smaller slope. ')+'Keep '+address(reference.index)+'.';
+ }else{
+  rule.textContent=current.drop<=0?'Only positive slopes have a bar. This neighbor is level or uphill.':
+   current.distance===1?'A side step spans one cell width. The drop and slope have the same value.':
+   'A diagonal spans √2 cell widths. The same drop over that longer distance gives a smaller slope.';
+ }
+ el('replaySlope').hidden=coding;
+ el('scanTrack').hidden=!coding;
+ const position=el('scanPosition');
+ position.max=steps.length+1;
+ position.value=k+1;
+ position.setAttribute('aria-valuetext',step?'Step '+(k+1)+' of '+steps.length+' · '+address(current.index):'Result');
+}
 el('toAnalysis').onclick=()=>{
  lessonLens.analysis=lessonLens.learn==='code'?'code':'math';
  view='inspect';
@@ -121,6 +179,7 @@ function inspect(i){
  const steps=D8.explain(cells[i]);
  if(depth==='math'&&lessonLens.step>=steps.length)lessonLens.step=Math.max(0,steps.length-1);
  const k=lessonLens.step,step=steps[k],n=step?.neighbor;
+ if(depth!=='arrow')showSlopePanel(i,steps,k,coding);
  const finish=!step;
  el('scanBack').disabled=k===0;
  el('scanNext').disabled=el('scanEnd').disabled=finish;

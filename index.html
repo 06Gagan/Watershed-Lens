@@ -224,6 +224,23 @@ main[hidden],#traceBox[hidden]{display:none}
  #modes>button{margin:0;padding:8px 3px;font-size:13px}
  #modes{gap:3px}
 }
+#slopePanel{margin:12px 0;padding:12px;border:1px solid #b1ccc3;border-radius:12px;background:#f4f8f6;font-size:15px}
+#slopeBars>div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 5ch;align-items:center;gap:8px;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+#slopeBars span:nth-child(2){height:10px;border-radius:4px;background:#d6e2db;overflow:hidden}
+#slopeBars i{display:block;height:100%;background:#145e54}
+#slopeBars>div:first-child:not(:only-child) i{background:#a34918}
+#slopeBars b{text-align:right}
+#scanTrack:not([hidden]){display:block;font-weight:600}
+#scanPosition{display:block;width:100%;margin:0;accent-color:#145e54;min-height:32px}
+#scanPosition:focus-visible{outline:3px solid #a34918;outline-offset:2px;border-radius:5px}
+#investigationGuide{padding:10px 12px;background:#e5f2eb;border:1px solid #9bbcb0;border-radius:12px;margin:8px 0}
+#investigationGuide select{display:block;color:inherit;background:white;border:1px solid #77958b;border-radius:8px;font:inherit;width:100%;padding:8px;margin-top:4px}
+#investigationGuide button{min-height:44px;font-size:14px;padding:7px 9px}
+#investigationGuide select:focus-visible{outline:3px solid #a4480c;outline-offset:2px}
+#investigationPrompt{font-weight:650}
+#investigationPrompt:focus-visible{outline:3px solid #a4480c;outline-offset:3px}
+#returnInvestigation{margin-top:8px;color:#115850;font-size:15px}
+#investigationResult:not(:empty){border-left:3px solid #115850;padding:6px 10px;background:white}
 #lab{gap:18px 4%;grid-template-columns:1fr 1fr;font-size:16px}
 #lab section{min-width:0;padding:0}
 #lab h1{font-size:clamp(30px,4vw,44px);margin:5px 0 14px}
@@ -669,6 +686,7 @@ main[hidden],#traceBox[hidden]{display:none}
 <label>To <select id="toGauge"></select></label>
 </div>
 </div>
+<button id="returnInvestigation" hidden>Back to guided steps</button>
 <figcaption id="legend"></figcaption>
 <div id="comparison" hidden role="status" aria-atomic="true">
 <strong id="pair"></strong><div id="groups"></div><div id="evidence"></div>
@@ -681,6 +699,27 @@ main[hidden],#traceBox[hidden]{display:none}
 <section id="analysis" hidden>
 <small>TWIN VALLEYS · D8</small>
 <h1>Explore the map</h1>
+<details id="investigationGuide">
+<summary>Guided investigations</summary>
+<p>Would a new gauge still record rain from B1? Try two rules on the same map. Save any work you need first. The guide reads your choices. Your edits change the current case.</p>
+<label>Choose an investigation
+<select id="investigationChoice">
+<option value="">Explore freely</option>
+<option value="largest">1 · Test the largest area</option>
+<option value="downstream">2 · Follow the arrows</option>
+</select></label>
+<div id="investigationSteps" hidden>
+<p id="investigationPrompt" tabindex="-1" role="status"></p>
+<button id="investigationLocate">Find the control</button>
+<div id="investigationAnswers" role="group" aria-label="Where does B1 drain?" hidden>
+<button data-reaches="from">Reported point only</button>
+<button data-reaches="to">Rule pick only</button>
+<button data-reaches="both">Both points</button>
+<button data-reaches="neither">Neither point</button>
+</div>
+<p id="investigationResult" role="status"></p>
+</div>
+</details>
 <details id="caseTools">
 <summary>Save or replay a case</summary>
 <p>Save a Twin Valleys investigation on this device. JSON includes the evidence sources and notes. Leave out private information.</p>
@@ -774,6 +813,7 @@ main[hidden],#traceBox[hidden]{display:none}
 <div id="calculation" hidden>
 <p>Choose a neighbor to check its slope. Each square shows its address and height. The dashed outline marks that neighbor on the map.</p>
 <div id="compass" role="group" aria-label="Neighbor heights"></div>
+<div id="slopePanel"></div>
 <div id="walk" hidden>
 <code id="scanCode"><span>best = none</span><span>for each neighbor clockwise:</span><span>  drop = here − neighbor</span><span data-op="skip">  if drop ≤ 0: skip</span><span>  slope = drop ÷ distance</span><span data-op="replace">  if steeper: best = neighbor</span><span data-op="keep">  else: keep earlier choice</span><span data-op="finish">return best or stop</span></code>
 <button id="scanBack">Previous</button><button id="scanNext">Next neighbor</button><button id="scanEnd">Finish scan</button><button id="scanReset">Restart scan</button>
@@ -1520,6 +1560,64 @@ el('scanNext').onclick=()=>{lessonLens.step++;draw()};
 el('scanBack').onclick=()=>{lessonLens.step--;draw()};
 el('scanEnd').onclick=()=>{lessonLens.step=cells[Number(el('cell').value)].neighbors.length;draw()};
 el('scanReset').onclick=()=>{lessonLens.step=0;draw()};
+el('slopePanel').innerHTML=`
+ <strong id="slopeTitle"></strong>
+ <div id="slopeBars"></div>
+ <p id="slopeRule"></p>
+ <button id="replaySlope">Trace this choice in Algorithm</button>
+ <label id="scanTrack">Scan progress
+  <input id="scanPosition" type="range" min="1" step="1">
+ </label>`;
+el('replaySlope').onclick=()=>{
+ // Unlike starting Algorithm from the first step, keep the chosen neighbor.
+ lessonLens[analyzing?'analysis':'learn']='code';
+ draw();
+ el('scanPosition').focus();
+};
+el('scanPosition').oninput=e=>{lessonLens.step=e.target.valueAsNumber-1;draw()};
+function showSlopePanel(i,steps,k,coding){
+ const step=steps[k],current=step?.neighbor;
+ const reference=coding?steps[k-1]?.best:cells[i].receiver;
+ // Scale only the displayed pair. A future, steeper neighbor must not affect this frame.
+ const scale=Math.max(0,current?.slope??0,reference?.slope??0)||1;
+ const listing=el('slopeBars');
+ listing.replaceChildren();
+ function bar(label,n){
+  const row=document.createElement('div');
+  const title=document.createElement('span'),track=document.createElement('span'),value=document.createElement('b');
+  title.textContent=label+(n?' · '+n.arrow+' '+address(n.index):'');
+  const fill=document.createElement('i');
+  fill.style.width=(n?Math.max(0,n.slope)*100/scale:0)+'%';
+  track.append(fill);
+  value.textContent=n?n.slope.toFixed(3):'None';
+  row.append(title,track,value);
+  listing.append(row);
+ }
+ el('slopeTitle').textContent=coding
+  ?step?'Check '+(k+1)+' of '+steps.length+' · '+address(i):'Scan complete · '+address(i)
+  :'Slope = drop ÷ distance';
+ if(current)bar('Check',current);
+ bar(coding&&step?'Previous best':'Winner',reference);
+ const rule=el('slopeRule');
+ if(!current){
+  rule.textContent=reference?'Return '+reference.arrow+' '+address(reference.index)+' · D8 code '+reference.code+'.':
+   'No positive slope. The drop stops at '+address(i)+'.';
+ }else if(coding){
+  rule.textContent=step.decision==='skip'?'Skip. Only positive slopes have a bar and can receive the drop.':
+   step.decision==='replace'?'Save '+address(current.index)+' as the steepest choice so far.':
+   (step.decision==='tie'?'Equal slopes. ':'Smaller slope. ')+'Keep '+address(reference.index)+'.';
+ }else{
+  rule.textContent=current.drop<=0?'Only positive slopes have a bar. This neighbor is level or uphill.':
+   current.distance===1?'A side step spans one cell width. The drop and slope have the same value.':
+   'A diagonal spans √2 cell widths. The same drop over that longer distance gives a smaller slope.';
+ }
+ el('replaySlope').hidden=coding;
+ el('scanTrack').hidden=!coding;
+ const position=el('scanPosition');
+ position.max=steps.length+1;
+ position.value=k+1;
+ position.setAttribute('aria-valuetext',step?'Step '+(k+1)+' of '+steps.length+' · '+address(current.index):'Result');
+}
 el('toAnalysis').onclick=()=>{
  lessonLens.analysis=lessonLens.learn==='code'?'code':'math';
  view='inspect';
@@ -1566,6 +1664,7 @@ function inspect(i){
  const steps=D8.explain(cells[i]);
  if(depth==='math'&&lessonLens.step>=steps.length)lessonLens.step=Math.max(0,steps.length-1);
  const k=lessonLens.step,step=steps[k],n=step?.neighbor;
+ if(depth!=='arrow')showSlopePanel(i,steps,k,coding);
  const finish=!step;
  el('scanBack').disabled=k===0;
  el('scanNext').disabled=el('scanEnd').disabled=finish;
@@ -1807,6 +1906,7 @@ function renderRules({pin,minimum,limit,rule}){
 }
 function draw(){
  placeLessonMap();
+ refreshInvestigation();
  hideReport();
  if(analyzing)syncReferences();
  const manual=analyzing&&view==='compare';
@@ -1822,6 +1922,7 @@ function draw(){
  el('inspection').hidden=analyzing?view!=='inspect':predicting();
  el('targets').hidden=predicting();
  if(predicting()){
+  el('slopeBars').replaceChildren();el('slopeRule').textContent='';el('slopeTitle').textContent='';
   el('equation').replaceChildren();el('neighbors').replaceChildren();
   el('scanResult').replaceChildren();el('arrowStory').replaceChildren();
  }
@@ -4689,6 +4790,79 @@ for(const button of el('demTasks').querySelectorAll('button')){
   mode(true);
   focusMapControl(el('pin'),'start');
  };
+})();
+// The guide is a read-only observer. Only the real controls can edit the case.
+function refreshInvestigation(){
+ const guide=el('investigationGuide');
+ const rule=el('investigationChoice').value;
+ el('returnInvestigation').hidden=!guide.open||!analyzing||!rule||!el('queuePanel').hidden;
+ if(!guide.open||!analyzing)return;
+ el('investigationSteps').hidden=!rule;
+ const prompt=el('investigationPrompt'),locate=el('investigationLocate');
+ const answers=el('investigationAnswers'),result=el('investigationResult');
+ function step(text,control){
+  if(text!==prompt.textContent){
+   prompt.textContent=text;
+   result.textContent='';
+  }
+  answers.hidden=!!control;
+  locate.hidden=!control;
+  if(control)locate.onclick=()=>el(control).focus();
+ }
+ if(!rule)return step('','rulesView');
+ const a=analysisCase;
+ const requirements=[
+  ['pin',11,'Reported to C2'],
+  ['limit',9,'Radius to 3'],
+  ['minimum',8,'Min count to 8'],
+  ['rule',rule,rule==='largest'?'Largest':'First along flow']
+ ];
+ const missing=requirements.find(([field,value])=>a[field]!==value);
+ if(missing){
+  const [field,,label]=missing;
+  const instruction=view!=='rules'?'Open Rules. Set Reported to C2, Radius to 3 and Min count to 8.':
+   field==='rule'?'Choose '+label+'.':'Set '+label+'.';
+  return step('1 of 3 · '+instruction,view!=='rules'?'rulesView':field==='rule'?rule:field);
+ }
+ const pick=D8.outletsAt(ruleSweep(a),a.limit)[rule];
+ if(view!=='compare'||a.from!==a.pin||a.to!==pick){
+  const text='2 of 3 · Compare '+address(a.pin)+' → '+address(pick)+'. ';
+  if(view==='rules')return step(text+'Open Compare to bring the rule pick across.','compareView');
+  if(view!=='compare')return step(text+'Return to Rules first.','rulesView');
+  return step(text+'Check From and To.',a.from!==a.pin?'fromGauge':'toGauge');
+ }
+ if(a.source!==5)return step('2 of 3 · Set Drop source to B1. Keep the two gauges in place.','source');
+ step('3 of 3 · Follow the drop from B1. Does it pass the reported point '+address(a.from)+', the rule pick '+address(a.to)+' or both?',null);
+}
+(()=>{
+ const guide=el('investigationGuide'),choice=el('investigationChoice');
+ guide.ontoggle=choice.onchange=refreshInvestigation;
+ el('returnInvestigation').onclick=()=>{
+  el('investigationPrompt').focus({preventScroll:true});
+  guide.scrollIntoView({block:'start'});
+ };
+ for(const button of el('investigationAnswers').querySelectorAll('button')){
+  button.onclick=()=>{
+   refreshInvestigation();
+   if(el('investigationSteps').hidden||el('investigationAnswers').hidden)return;
+   const {source,from,to}=analysisCase;
+   const path=D8.trace(cells,source);
+   const expected=path.includes(from)?(path.includes(to)?'both':'from'):(path.includes(to)?'to':'neither');
+   const shared=D8.compareWatersheds(flow,from,to).shared.size;
+   el('investigationResult').textContent=button.dataset.reaches!==expected?
+    'Try again. Read the drop path in order and check each gauge separately.':
+    'Verified · '+path.map(address).join(' → ')+'. '+shared+' shared cells. '+
+    (shared?'This downstream pick keeps the reported point’s upstream land and adds more.':'The larger basin misses B1. Area alone would move the gauge to another stream.');
+  };
+ }
+ function clearGuide(){
+  choice.value='';
+  el('investigationSteps').hidden=true;
+  el('investigationPrompt').textContent=el('investigationResult').textContent='';
+  guide.open=false;
+ }
+ el('reset').addEventListener('click',clearGuide);
+ el('applyCase').addEventListener('click',clearGuide);
 })();
 start(0,false);
 </script></html>

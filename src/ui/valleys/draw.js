@@ -1,5 +1,6 @@
 function draw(){
  placeLessonMap();
+ refreshInvestigation();
  hideReport();
  if(analyzing)syncReferences();
  const manual=analyzing&&view==='compare';
@@ -15,6 +16,7 @@ function draw(){
  el('inspection').hidden=analyzing?view!=='inspect':predicting();
  el('targets').hidden=predicting();
  if(predicting()){
+  el('slopeBars').replaceChildren();el('slopeRule').textContent='';el('slopeTitle').textContent='';
   el('equation').replaceChildren();el('neighbors').replaceChildren();
   el('scanResult').replaceChildren();el('arrowStory').replaceChildren();
  }

@@ -37,6 +37,7 @@
 <label>To <select id="toGauge"></select></label>
 </div>
 </div>
+<button id="returnInvestigation" hidden>Back to guided steps</button>
 <figcaption id="legend"></figcaption>
 <div id="comparison" hidden role="status" aria-atomic="true">
 <strong id="pair"></strong><div id="groups"></div><div id="evidence"></div>
@@ -49,6 +50,7 @@
 <section id="analysis" hidden>
 <small>TWIN VALLEYS · D8</small>
 <h1>Explore the map</h1>
+{{valleys/investigate.html}}
 <details id="caseTools">
 <summary>Save or replay a case</summary>
 <p>Save a Twin Valleys investigation on this device. JSON includes the evidence sources and notes. Leave out private information.</p>
@@ -142,6 +144,7 @@
 <div id="calculation" hidden>
 <p>Choose a neighbor to check its slope. Each square shows its address and height. The dashed outline marks that neighbor on the map.</p>
 <div id="compass" role="group" aria-label="Neighbor heights"></div>
+<div id="slopePanel"></div>
 <div id="walk" hidden>
 <code id="scanCode"><span>best = none</span><span>for each neighbor clockwise:</span><span>  drop = here − neighbor</span><span data-op="skip">  if drop ≤ 0: skip</span><span>  slope = drop ÷ distance</span><span data-op="replace">  if steeper: best = neighbor</span><span data-op="keep">  else: keep earlier choice</span><span data-op="finish">return best or stop</span></code>
 <button id="scanBack">Previous</button><button id="scanNext">Next neighbor</button><button id="scanEnd">Finish scan</button><button id="scanReset">Restart scan</button>

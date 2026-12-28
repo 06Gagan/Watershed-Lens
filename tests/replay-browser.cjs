@@ -153,5 +153,6 @@ async function open(page,buffer){
     await require('./fast-track.cjs')(p);
     await require('./nav-audit.cjs')(p);
     await require('./map-controls.cjs')(p);
+    await require('./learning-path.cjs')(p);
   });
 })().catch(e=>{console.error(e);process.exitCode=1});

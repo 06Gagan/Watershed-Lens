@@ -1,0 +1,8 @@
+#investigationGuide{padding:10px 12px;background:#e5f2eb;border:1px solid #9bbcb0;border-radius:12px;margin:8px 0}
+#investigationGuide select{display:block;color:inherit;background:white;border:1px solid #77958b;border-radius:8px;font:inherit;width:100%;padding:8px;margin-top:4px}
+#investigationGuide button{min-height:44px;font-size:14px;padding:7px 9px}
+#investigationGuide select:focus-visible{outline:3px solid #a4480c;outline-offset:2px}
+#investigationPrompt{font-weight:650}
+#investigationPrompt:focus-visible{outline:3px solid #a4480c;outline-offset:3px}
+#returnInvestigation{margin-top:8px;color:#115850;font-size:15px}
+#investigationResult:not(:empty){border-left:3px solid #115850;padding:6px 10px;background:white}

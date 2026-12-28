@@ -3,6 +3,7 @@ const GeoDecision=(()=>{
  const area=el('geoReference'),tolerance=el('geoTolerance');
  let context=null,source=null,trial=false;
  function clear(){
+  GeoReport.clear();
   context=null;panel.hidden=true;
   cards.replaceChildren();status.textContent='';
   GeoBasins.clear();
@@ -14,6 +15,7 @@ const GeoDecision=(()=>{
  }
  const addressOf=(i,g)=>'Row '+(1+Math.floor(i/g.width))+' · Column '+(1+i%g.width);
  function invalidate(){
+  GeoReport.clear();
   cards.replaceChildren();GeoBasins.clear();
   el('geoPairLabel').hidden=true;
   el('geoPairNames').textContent='';
@@ -27,9 +29,11 @@ const GeoDecision=(()=>{
   const {g,f,mask,p,r}=context;
   const e={area:area.value===''&&!area.validity.badInput?null:area.valueAsNumber,tolerance:tolerance.valueAsNumber,source};
   try{
-   const a=GeoCandidates.compare(g,f,mask,p,r,e);
+   const report=GeoReport.collect(context);
+   const a=GeoCandidates.compare(g,f,mask,p,r,e,report.visit);
    if(!a.total){
     panel.hidden=true;
+    report.publish(a,e,trial,null);
     return;
    }
    const {nearest,largest,winner}=a;
@@ -64,7 +68,7 @@ const GeoDecision=(()=>{
     el('geoPairNames').textContent=(large?'A · Largest':'A · Nearest')+(rules?' / B · Largest':' / B · Evidence match');
     return GeoBasins.show(g,f,large?largest:nearest,rules?largest:winner);
    };
-   pair.onchange();
+   report.publish(a,e,trial,pair.onchange());
   }catch(err){status.textContent=err.message}
  }
  function show(g,f,mask,p,r,isExample,settings){

@@ -24,5 +24,11 @@
 <div id="geoResult" role="status" aria-atomic="true"></div>
 <button id="geoInspect" hidden>Inspect suggested pixel on main map</button>
 {{elevation/decision.html}}
+<details id="geoReport" hidden>
+<summary>Save investigation report</summary>
+<p>Review the point and station ID before sharing. The text summarizes the decision. JSON includes projected coordinates and candidate records. Neither file contains the elevation raster.</p>
+<div class="geoActions"><button id="geoText">Save text report</button><button id="geoJson">Save JSON report</button></div>
+<pre id="geoPreview"></pre>
+</details>
 <p>Area includes the cell itself. A higher threshold keeps fewer channels. A wider search can cross a drainage divide. A nearby cell is a proposal, not confirmation of a gauge.</p>
 </details>

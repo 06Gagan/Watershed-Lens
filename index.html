@@ -600,6 +600,8 @@ body>.d8Worksheet{display:none}
 #geoResult{border-left:4px solid #0e6959;background:#e4f1eb;padding:10px;white-space:pre-line;font:15px/1.55 system-ui}
 #geoResult[data-error]{border-color:#ac430c;background:#fff1db}
 #geoLab :focus-visible{outline:3px solid #984911;outline-offset:2px}
+#geoReport{border-block:1px solid #a4bbb2;padding-block:8px;margin-top:14px}
+#geoPreview{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 system-ui;background:white;color:#123b38;padding:12px}
 #geoDecision{margin-top:15px;border-top:1px solid #a6bcb4}
 #geoDecision h2{font-size:21px;margin:14px 0 4px}
 #geoRanks>div{display:grid;gap:6px;background:white;margin-bottom:10px;padding:12px;border:1px solid #abc5bb;border-radius:10px;font-size:15px}
@@ -1193,6 +1195,12 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p id="basinWarning"></p>
 </div>
 </section>
+<details id="geoReport" hidden>
+<summary>Save investigation report</summary>
+<p>Review the point and station ID before sharing. The text summarizes the decision. JSON includes projected coordinates and candidate records. Neither file contains the elevation raster.</p>
+<div class="geoActions"><button id="geoText">Save text report</button><button id="geoJson">Save JSON report</button></div>
+<pre id="geoPreview"></pre>
+</details>
 <p>Area includes the cell itself. A higher threshold keeps fewer channels. A wider search can cross a drainage divide. A nearby cell is a proposal, not confirmation of a gauge.</p>
 </details>
 <p id="demExplanation"></p>
@@ -5171,11 +5179,96 @@ const GeoBasins=(()=>{
  }
  return {compare,show,clear};
 })();
+// Only completed searches can be exported. Keep the snapshot independent of the cursor.
+const GeoReport=(()=>{
+ const panel=el('geoReport'),preview=el('geoPreview');
+ let snapshot=null;
+ function clear(){
+  snapshot=null;panel.hidden=true;preview.textContent='';
+ }
+ function summarize(s){
+  const {grid:g,evidence:e,overlap:o}=s;
+  const address=i=>'row '+(1+Math.floor(i/g.width))+', column '+(1+i%g.width);
+  const label=i=>{
+   if(i<0)return 'None';
+   const c=s.candidates.find(v=>v.index===i);
+   return address(i)+' · '+c.distanceM.toFixed(3)+' m away · '+c.cells+' cells · '+Number(c.areaKm2.toPrecision(7))+' km²'+
+    (c.boundary?' · upstream extent incomplete':'');
+  };
+  const lines=['Watershed Lens · Gauge investigation',s.reason,
+   'Evidence match · '+label(s.winner),
+   s.survivors+' of '+s.total+' candidates remain · '+s.uncertain+' uncertain','',
+   'POINT AND SEARCH',s.origin+(s.stationId?' · '+s.stationId:''),
+   s.point.east.toFixed(3)+' m E, '+s.point.north.toFixed(3)+' m N · EPSG:'+g.epsg,
+   'Radius '+s.radiusM+' m · Minimum '+s.minAreaKm2+' km² ('+s.minCells+' cells)',
+   'Nearest · '+label(s.nearest),'Largest · '+label(s.largest)];
+  if(o)lines.push('Nearest vs largest · '+o.shared+' shared cells of '+o.union+' in the union ('+
+   Number((100*o.shared/o.union).toPrecision(4))+'%)',
+   !o.shared?'Separate upstream areas.':s.nearest===s.largest?'Both rules chose the same cell.':'One basin contains the other.');
+  if(s.clipped)lines.push('The search extends beyond this grid.');
+  if(s.noData)lines.push('The search includes missing terrain.');
+  if(s.ties>1)lines.push(s.ties+' cells tie for nearest. Prefer larger area, then earlier row and column.');
+  lines.push('','EVIDENCE');
+  if(s.stationId)lines.push('Station area on transfer · '+(s.reportedAreaKm2===null?'unknown':s.reportedAreaKm2+' km²'));
+  lines.push((e.simulated?'Simulated area':'Area filter')+' · '+(e.area===null?'unused':e.area+' km² ±'+e.tolerance+'%'),
+   'Required upstream point · '+(e.source===null?'unused':address(e.source)),
+   '','TERRAIN',g.source+' · '+g.width+' × '+g.height+' · '+g.size+' m cells',
+   'D8 · '+s.surface+(s.resolveFlats?' · resolve flats':' · strict descent')+' · counts include each outlet',
+   'Modeled drainage area is not measured discharge. Check the location against independent records.');
+  if(s.truncated)lines.push('JSON contains a subset of candidates. All candidates were evaluated.');
+  return lines.join('\n');
+ }
+ function collect({g,f,p,r,settings,isExample}){
+  const {station,...search}=settings;
+  // Bound memory on large imported DEMs. Always include all three named picks.
+  const rows=new Map();
+  function add(index,distanceM,verdict){
+   const cells=f.counts[index];
+   rows.set(index,{index,distanceM,cells,areaKm2:cells*(g.size*g.size)/1e6,boundary:f.boundary[index],verdict});
+  }
+  function visit(i,d,code){
+   if(rows.size<1000)add(i,d,code);
+  }
+  function publish(a,e,trial,overlap){
+   for(const i of [a.nearest,a.largest,a.winner]){
+    if(i<0||rows.has(i))continue;
+    const {x,y}=TerrainGrid.center(g,Math.floor(i/g.width),i%g.width);
+    add(i,Math.hypot(x-p.east,y-p.north),GeoCandidates.classify(g,f,i,e));
+   }
+   const {width,height,west,north,size,epsg}=g;
+   const origin=station?{dutton:'USGS Dutton Creek',selected:'GHI · CWC',manual:'Local station'}[station.origin]:
+    isExample?'Simulated point':'User point';
+   const outcome=!a.total?'no-hit':a.winner>=0?'unique-match':!a.survivors&&!search.clipped&&!search.noData?'conflict':'inconclusive';
+   snapshot={
+    outcome,
+    schema:'watershed-lens/gauge-1',origin,stationId:station?.id??null,reportedAreaKm2:station?.area??null,
+    point:{east:p.east,north:p.north},radiusM:r,...search,
+    grid:{width,height,west,north,size,epsg,source:sampleGrid?'USGS 3DEP · Crater Lake':'Local GeoTIFF'},
+    surface:!conditioned?'original':flood.anchor<0?'filled to edges':'filled with protected pixel '+flood.anchor,
+    resolveFlats:!!f.steps,evidence:{...e,simulated:trial},
+    total:a.total,survivors:a.survivors,uncertain:a.uncertain,reason:a.reason,
+    nearest:a.nearest,largest:a.largest,winner:a.winner,overlap,
+    truncated:rows.size<a.total,candidates:Array.from(rows.values())
+   };
+   preview.textContent=summarize(snapshot);
+   panel.hidden=false;
+  }
+  return {visit,publish};
+ }
+ el('geoText').onclick=()=>{
+  if(snapshot)downloadCase('gauge-investigation.txt','text/plain;charset=utf-8',preview.textContent);
+ };
+ el('geoJson').onclick=()=>{
+  if(snapshot)downloadCase('gauge-investigation.json','application/json',JSON.stringify(snapshot,null,2));
+ };
+ return {clear,collect};
+})();
 const GeoDecision=(()=>{
  const panel=el('geoDecision'),cards=el('geoRanks'),status=el('geoVerdict');
  const area=el('geoReference'),tolerance=el('geoTolerance');
  let context=null,source=null,trial=false;
  function clear(){
+  GeoReport.clear();
   context=null;panel.hidden=true;
   cards.replaceChildren();status.textContent='';
   GeoBasins.clear();
@@ -5187,6 +5280,7 @@ const GeoDecision=(()=>{
  }
  const addressOf=(i,g)=>'Row '+(1+Math.floor(i/g.width))+' · Column '+(1+i%g.width);
  function invalidate(){
+  GeoReport.clear();
   cards.replaceChildren();GeoBasins.clear();
   el('geoPairLabel').hidden=true;
   el('geoPairNames').textContent='';
@@ -5200,9 +5294,11 @@ const GeoDecision=(()=>{
   const {g,f,mask,p,r}=context;
   const e={area:area.value===''&&!area.validity.badInput?null:area.valueAsNumber,tolerance:tolerance.valueAsNumber,source};
   try{
-   const a=GeoCandidates.compare(g,f,mask,p,r,e);
+   const report=GeoReport.collect(context);
+   const a=GeoCandidates.compare(g,f,mask,p,r,e,report.visit);
    if(!a.total){
     panel.hidden=true;
+    report.publish(a,e,trial,null);
     return;
    }
    const {nearest,largest,winner}=a;
@@ -5237,7 +5333,7 @@ const GeoDecision=(()=>{
     el('geoPairNames').textContent=(large?'A · Largest':'A · Nearest')+(rules?' / B · Largest':' / B · Evidence match');
     return GeoBasins.show(g,f,large?largest:nearest,rules?largest:winner);
    };
-   pair.onchange();
+   report.publish(a,e,trial,pair.onchange());
   }catch(err){status.textContent=err.message}
  }
  function show(g,f,mask,p,r,isExample,settings){

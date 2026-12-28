@@ -152,6 +152,7 @@ async function open(page,buffer){
     await require('./terrain-tasks.cjs')(p);
     await require('./geography.cjs')(p);
     await require('./geo-decision.cjs')(p);
+    await require('./geo-report.cjs')(p);
     await require('./fast-track.cjs')(p);
     await require('./nav-audit.cjs')(p);
     await require('./map-controls.cjs')(p);

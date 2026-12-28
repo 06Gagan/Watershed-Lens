@@ -12,3 +12,5 @@
 #geoResult{border-left:4px solid #0e6959;background:#e4f1eb;padding:10px;white-space:pre-line;font:15px/1.55 system-ui}
 #geoResult[data-error]{border-color:#ac430c;background:#fff1db}
 #geoLab :focus-visible{outline:3px solid #984911;outline-offset:2px}
+#geoReport{border-block:1px solid #a4bbb2;padding-block:8px;margin-top:14px}
+#geoPreview{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 system-ui;background:white;color:#123b38;padding:12px}

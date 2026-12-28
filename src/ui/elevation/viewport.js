@@ -197,7 +197,11 @@ async function loadElevation(file){
   if(file&&file.size>8388608)throw new Error('Choose a TIFF up to 8 MiB.');
   await terrainLibrary();
   const buffer=file?await file.arrayBuffer():sampleBytes().buffer;
+  // Identify the input bytes independently of the local file name.
+  const digest=globalThis.crypto?.subtle?.digest('SHA-256',buffer).catch(()=>null);
   const g=await decodeElevation(buffer);
+  const hash=await digest;
+  g.datasetId=hash?Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join(''):null;
   if(ticket!==demTicket)return;
   dem=g;demZoom=1;viewX=viewY=0;resetFlow();flood=null;conditioned=false;depthView=false;sampleGrid=!file;
   puzzle=null;el('scenarioDemo').hidden=el('pairDemo').hidden=!sampleGrid;

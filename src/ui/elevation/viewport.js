@@ -173,6 +173,8 @@ function drawViewport(col,row,center){
 function selectPixel(i,center=false){
  selectedPixel=i;
  TerrainStudy.update();
+ MonteLab.update();
+ ScienceValidation.update();
  const col=i%dem.width,row=Math.floor(i/dem.width),{x,y}=TerrainGrid.center(dem,row,col);
  drawViewport(col,row,center);
  showSplit();
@@ -261,7 +263,7 @@ el('demLookup').onsubmit=e=>{
 // Tasks change the controls, leaving the grid, routing worker and drafts in place.
 for(const button of el('demTasks').querySelectorAll('button')){
  button.onclick=()=>{
-  if(button.id!=='taskRouting')TerrainStudy.leave();
+  if(button.id!=='taskRouting'){TerrainStudy.leave();MonteLab.leave()}
   for(const item of el('demTasks').querySelectorAll('button')){
    pressed(item.id,item===button);
    el(item.getAttribute('aria-controls')).hidden=item!==button;

@@ -1,0 +1,20 @@
+<details id="scienceValidation">
+<summary>Scientific validation · check this route</summary>
+<p>Follow every valid pixel downhill. Does the number of paths through your target equal its accumulation? The target counts itself.</p>
+<button id="validationRun" disabled>Check current D8</button>
+<p id="validationStatus" role="status">Run D8 or resolve flats first.</p>
+<div id="validationResults" hidden>
+<strong id="validationTarget"></strong>
+<p id="validationTrace"></p>
+<p id="validationBalance"></p>
+<p id="validationBoundary"></p>
+<p>Each valid pixel contributes one unit. A balanced grid can still omit upstream land beyond its coverage.</p>
+</div>
+<details id="validationHistory">
+<summary>Earlier GIS checks · Crater Lake</summary>
+<p>These recorded comparisons used the bundled 256 × 256 sample and pysheds 0.5. They do not run when you check a route.</p>
+<p><strong>Original terrain.</strong> Strict D8 agreed on every arrow and count. At row 14, column 244 both tools identified the same 6,602 cells. The basin touches the grid edge.</p>
+<p><strong>Filled to edges.</strong> The filled elevations agreed. When each tool resolved flats, 1,866 arrows and 3,092 counts differed. At row 129, column 129 the two basins shared only 1 of 73 cells in their union.</p>
+<p>Check the flat routing rule before interpreting an area difference. Software agreement alone cannot confirm a field location.</p>
+</details>
+</details>

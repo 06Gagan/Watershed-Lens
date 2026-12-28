@@ -1,0 +1,9 @@
+#mcLab{border:1px solid #a5bfba;background:#f4f9f8;border-radius:12px;padding:12px;margin:12px 0}
+#mcLab summary{cursor:pointer;padding:5px 0;font-weight:700;color:#154e48}
+#mcLab button{min-height:44px;white-space:normal}
+#mcLab label{font-weight:600;display:block;font-size:14px}
+#mcLab input{display:block;min-width:0;margin-top:5px}
+#mcLab progress{width:100%;accent-color:#115850}
+#mcLab #mcArea{border-left:4px solid #176657;background:#dfeee8;padding:10px;white-space:pre-line;font-weight:600}
+#mcWarnings:not(:empty){color:#733901;background:#fff2da;padding:10px}
+#mcStatus:empty,#mcWarnings:empty{display:none}

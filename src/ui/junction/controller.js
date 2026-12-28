@@ -36,6 +36,7 @@ function clearJunction(){
 function switchMap(open){
  if(!el('elevation').hidden){
   TerrainStudy.leave();
+  MonteLab.leave();
   cancelRouting();
   el('splitLab').open=false;stopSplit();
   el('senseLab').open=false;stopSense();

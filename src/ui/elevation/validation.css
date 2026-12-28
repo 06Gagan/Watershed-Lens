@@ -1,0 +1,7 @@
+#scienceValidation{margin:12px 0;padding:12px;background:#f6faf7;border:1px solid #9ab7ae;border-radius:12px;line-height:1.45}
+#scienceValidation summary{padding:6px 0;color:#104e47;font-weight:700;cursor:pointer}
+#scienceValidation p{margin:8px 0}
+#validationStatus,#validationBoundary{padding:9px;background:#e4f1eb;color:#123b38;border-left:3px solid #146754}
+#validationStatus[data-failed],#validationBoundary[data-incomplete]{background:#fff1db;color:#68320b;border-color:#9d430f}
+#validationResults{font-size:15px;font-variant-numeric:tabular-nums}
+#validationHistory{border-top:1px solid #b0c6bd;margin-top:12px;padding-top:5px}

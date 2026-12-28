@@ -1,0 +1,11 @@
+#frequencyMap{margin-block:14px;overflow-wrap:anywhere}
+#frequencyCanvas{display:block;width:100%;height:auto;cursor:crosshair;border-radius:8px}
+#frequencyCanvas:focus-visible{outline:3px solid #94471a;outline-offset:2px}
+#frequencyLegend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:14px}
+#frequencyLegend span{display:flex;gap:5px;align-items:center}
+#frequencyLegend span::before{content:"";width:15px;height:15px;border:1px solid #4b6566;background:#f1f3e9}
+#frequencyLegend span:nth-child(2)::before{background:linear-gradient(90deg,#fce19a,#b64d14)}
+#frequencyLegend span:nth-child(3)::before{background:#006565}
+#frequencyLegend span:nth-child(4)::before{background:#969ca8}
+#frequencyReadout{background:#e6f0eb;padding:10px;border-left:3px solid #136152;font-variant-numeric:tabular-nums}
+#frequencyMap button{min-height:44px;white-space:normal;margin-block:3px}

@@ -1,0 +1,29 @@
+<details id="mcLab">
+<summary>Watershed uncertainty · Monte Carlo</summary>
+<p>How often does each cell drain to the same target when the measured heights change?</p>
+<button id="mcCreek">Use Dutton Creek candidate</button>
+<p id="mcPoint"></p>
+<form id="mcForm" novalidate>
+<div class="geoFields">
+<label>Height error ±m<input id="mcError" type="number" min="0" max="100" step="any" required value="1"></label>
+<label>Trials<input id="mcTrials" type="number" min="1" max="200" step="1" value="24" required></label>
+<label>Random seed<input id="mcSeed" type="number" min="0" max="4294967295" step="1" value="42" required></label>
+</div>
+<p>Each trial adds an independent uniform error to each original height and reruns strict D8. No filling or flat resolution. The range is hypothetical. Set it to zero for a control.</p>
+<button id="mcRun" class="primary">Run trials</button>
+<button id="mcStop" type="button" hidden>Cancel trials</button>
+</form>
+<progress id="mcProgress" aria-label="Completed trials" hidden></progress>
+<p id="mcStatus" role="status"></p>
+<div id="mcResults" hidden>
+<p id="mcArea"></p>
+<p id="mcCounts"></p>
+{{elevation/frequency.html}}
+<p id="mcWarnings"></p>
+<p>Frequency describes these trials only. Even 100% cannot prove that a cell always contributes in nature. Nearby survey errors may be correlated.</p>
+<div class="geoActions">
+<button id="mcSave">Save trial summary JSON</button>
+<button id="mcRaster">Save frequency GeoTIFF</button>
+</div>
+</div>
+</details>

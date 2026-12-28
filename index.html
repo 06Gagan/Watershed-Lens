@@ -597,6 +597,33 @@ body>.d8Worksheet{display:none}
 #scienceLab #scienceFill i{background:#98530e}
 #scienceStatus:not(:empty),#scienceDelta,#scienceBalance{padding:10px;background:#e4f1eb;color:#123b38;border-left:3px solid #146754}
 #scienceLab button{min-height:44px;white-space:normal}
+#mcLab{border:1px solid #a5bfba;background:#f4f9f8;border-radius:12px;padding:12px;margin:12px 0}
+#mcLab summary{cursor:pointer;padding:5px 0;font-weight:700;color:#154e48}
+#mcLab button{min-height:44px;white-space:normal}
+#mcLab label{font-weight:600;display:block;font-size:14px}
+#mcLab input{display:block;min-width:0;margin-top:5px}
+#mcLab progress{width:100%;accent-color:#115850}
+#mcLab #mcArea{border-left:4px solid #176657;background:#dfeee8;padding:10px;white-space:pre-line;font-weight:600}
+#mcWarnings:not(:empty){color:#733901;background:#fff2da;padding:10px}
+#mcStatus:empty,#mcWarnings:empty{display:none}
+#frequencyMap{margin-block:14px;overflow-wrap:anywhere}
+#frequencyCanvas{display:block;width:100%;height:auto;cursor:crosshair;border-radius:8px}
+#frequencyCanvas:focus-visible{outline:3px solid #94471a;outline-offset:2px}
+#frequencyLegend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:14px}
+#frequencyLegend span{display:flex;gap:5px;align-items:center}
+#frequencyLegend span::before{content:"";width:15px;height:15px;border:1px solid #4b6566;background:#f1f3e9}
+#frequencyLegend span:nth-child(2)::before{background:linear-gradient(90deg,#fce19a,#b64d14)}
+#frequencyLegend span:nth-child(3)::before{background:#006565}
+#frequencyLegend span:nth-child(4)::before{background:#969ca8}
+#frequencyReadout{background:#e6f0eb;padding:10px;border-left:3px solid #136152;font-variant-numeric:tabular-nums}
+#frequencyMap button{min-height:44px;white-space:normal;margin-block:3px}
+#scienceValidation{margin:12px 0;padding:12px;background:#f6faf7;border:1px solid #9ab7ae;border-radius:12px;line-height:1.45}
+#scienceValidation summary{padding:6px 0;color:#104e47;font-weight:700;cursor:pointer}
+#scienceValidation p{margin:8px 0}
+#validationStatus,#validationBoundary{padding:9px;background:#e4f1eb;color:#123b38;border-left:3px solid #146754}
+#validationStatus[data-failed],#validationBoundary[data-incomplete]{background:#fff1db;color:#68320b;border-color:#9d430f}
+#validationResults{font-size:15px;font-variant-numeric:tabular-nums}
+#validationHistory{border-top:1px solid #b0c6bd;margin-top:12px;padding-top:5px}
 #geoLab{margin:12px 0;border:1px solid #a4bbb2;background:#f5faf7;border-radius:14px;padding:12px}
 #geoLab summary{font-weight:700;color:#134e45;cursor:pointer;padding:4px}
 #geoLab select{font:inherit;border:1px solid #77958b;border-radius:8px;padding:6px;background:white;color:inherit;max-width:100%}
@@ -1256,6 +1283,64 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p id="scienceBalance"></p>
 <p>Timings are local worker medians after warm-up, excluding startup and transfer. Speed cannot establish which method fits a real catchment.</p>
 </div>
+</details>
+<details id="mcLab">
+<summary>Watershed uncertainty · Monte Carlo</summary>
+<p>How often does each cell drain to the same target when the measured heights change?</p>
+<button id="mcCreek">Use Dutton Creek candidate</button>
+<p id="mcPoint"></p>
+<form id="mcForm" novalidate>
+<div class="geoFields">
+<label>Height error ±m<input id="mcError" type="number" min="0" max="100" step="any" required value="1"></label>
+<label>Trials<input id="mcTrials" type="number" min="1" max="200" step="1" value="24" required></label>
+<label>Random seed<input id="mcSeed" type="number" min="0" max="4294967295" step="1" value="42" required></label>
+</div>
+<p>Each trial adds an independent uniform error to each original height and reruns strict D8. No filling or flat resolution. The range is hypothetical. Set it to zero for a control.</p>
+<button id="mcRun" class="primary">Run trials</button>
+<button id="mcStop" type="button" hidden>Cancel trials</button>
+</form>
+<progress id="mcProgress" aria-label="Completed trials" hidden></progress>
+<p id="mcStatus" role="status"></p>
+<div id="mcResults" hidden>
+<p id="mcArea"></p>
+<p id="mcCounts"></p>
+<div id="frequencyMap" hidden>
+<strong>How often does a drop reach the target?</strong>
+<p id="frequencyHelp">North is up. The circle marks the target. Click a cell or use the arrow keys to move the square. Home and End move to row edges.</p>
+<canvas id="frequencyCanvas" tabindex="0" aria-label="Inspect watershed membership across trials" aria-describedby="frequencyHelp frequencyLegend frequencyReadout" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Control+Home Control+End"></canvas>
+<div id="frequencyLegend"><span>Never</span><span>Some trials</span><span>Every trial</span><span>NoData</span></div>
+<p id="frequencyReadout" role="status" aria-atomic="true"></p>
+<button id="frequencyVariable" type="button">Find a variable cell</button>
+<button id="frequencyTarget" type="button">Return to target</button>
+<p id="frequencyExtent"></p>
+</div>
+<p id="mcWarnings"></p>
+<p>Frequency describes these trials only. Even 100% cannot prove that a cell always contributes in nature. Nearby survey errors may be correlated.</p>
+<div class="geoActions">
+<button id="mcSave">Save trial summary JSON</button>
+<button id="mcRaster">Save frequency GeoTIFF</button>
+</div>
+</div>
+</details>
+<details id="scienceValidation">
+<summary>Scientific validation · check this route</summary>
+<p>Follow every valid pixel downhill. Does the number of paths through your target equal its accumulation? The target counts itself.</p>
+<button id="validationRun" disabled>Check current D8</button>
+<p id="validationStatus" role="status">Run D8 or resolve flats first.</p>
+<div id="validationResults" hidden>
+<strong id="validationTarget"></strong>
+<p id="validationTrace"></p>
+<p id="validationBalance"></p>
+<p id="validationBoundary"></p>
+<p>Each valid pixel contributes one unit. A balanced grid can still omit upstream land beyond its coverage.</p>
+</div>
+<details id="validationHistory">
+<summary>Earlier GIS checks · Crater Lake</summary>
+<p>These recorded comparisons used the bundled 256 × 256 sample and pysheds 0.5. They do not run when you check a route.</p>
+<p><strong>Original terrain.</strong> Strict D8 agreed on every arrow and count. At row 14, column 244 both tools identified the same 6,602 cells. The basin touches the grid edge.</p>
+<p><strong>Filled to edges.</strong> The filled elevations agreed. When each tool resolved flats, 1,866 arrows and 3,092 counts differed. At row 129, column 129 the two basins shared only 1 of 73 cells in their union.</p>
+<p>Check the flat routing rule before interpreting an area difference. Software agreement alone cannot confirm a field location.</p>
+</details>
 </details>
 <div id="flatReport" hidden><span id="flatStats"></span>
 <button id="longFlat">Longest crossing</button>
@@ -2734,6 +2819,7 @@ function clearJunction(){
 function switchMap(open){
  if(!el('elevation').hidden){
   TerrainStudy.leave();
+  MonteLab.leave();
   cancelRouting();
   el('splitLab').open=false;stopSplit();
   el('senseLab').open=false;stopSense();
@@ -4080,6 +4166,310 @@ const TerrainStudy=(()=>{
  panel.ontoggle=()=>{if(!panel.open&&worker)cancel()};
  save.onclick=()=>{if(snapshot)downloadCase('terrain-study.json','application/json',JSON.stringify(snapshot,null,2))};
  return {update,leave(){if(worker)cancel()}};
+})();
+// Standalone worker kernel. Each realization starts from the same raw heights.
+function scienceTrials(g,target,options,route,basinMask,progress=()=>{}){
+ const {width,height,size,valid,values}=g;
+ const {trials,seed,errorM}=options;
+ const n=width*height;
+ if(![width,height].every(v=>Number.isInteger(v)&&v>0&&v<=1024)||
+    !Number.isFinite(size)||size<=0||values.length!==n||valid.length!==n)
+  throw new RangeError('Invalid trial grid.');
+ if(!Number.isInteger(target)||target<0||target>=n||!valid[target])
+  throw new RangeError('Choose a valid target pixel.');
+ if(!Number.isInteger(trials)||trials<1||trials>200)
+  throw new RangeError('Choose 1 to 200 whole trials.');
+ if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)
+  throw new RangeError('Choose a whole seed from 0 to 4294967295.');
+ if(!Number.isFinite(errorM)||errorM<0||errorM>100)
+  throw new RangeError('Choose an elevation error from 0 to 100 m.');
+
+ // Mulberry32. Advance once per valid pixel in row-major order, including the target.
+ let state=seed;
+ function uniform(){
+  state=(state+0x6d2b79f5)>>>0;
+  let v=Math.imul(state^(state>>>15),state|1);
+  v^=v+Math.imul(v^(v>>>7),v|61);
+  return ((v^(v>>>14))>>>0)/4294967296;
+ }
+ // Keep sub-metre noise on integer DEMs, without rounding away small increments.
+ const z=Float64Array.from(values),hits=new Uint16Array(n),counts=[];
+ let edgeRuns=0,gapRuns=0,sum=0;
+ const native=route(width,height,values,valid,false);
+ const originalCells=native.counts[target],originalBoundary=native.boundary[target];
+ for(let run=0;run<trials;run++){
+  if(errorM>0)for(let i=0;i<n;i++)if(valid[i])z[i]=values[i]+(2*uniform()-1)*errorM;
+  const f=errorM===0?native:route(width,height,z,valid,false);
+  const mask=basinMask(g,f,target);
+  const repeats=errorM===0?trials:1;
+  let count=0;
+  for(let i=0;i<n;i++)if(mask[i]===1){
+   if(!valid[i])throw new Error('Trial included a missing pixel.');
+   hits[i]+=repeats;
+   count++;
+  }
+  if(mask[target]!==1||count!==f.counts[target])
+   throw new Error('Trial mask disagrees with accumulation.');
+  if(f.boundary[target]&1)edgeRuns+=repeats;
+  if(f.boundary[target]&2)gapRuns+=repeats;
+  sum+=count*repeats;
+  for(let k=0;k<repeats;k++){
+   counts.push(count);
+   progress(counts.length);
+  }
+  if(errorM===0)break;
+ }
+ let always=0,sometimes=0,never=0,check=0;
+ for(let i=0;i<n;i++)if(valid[i]){
+  check+=hits[i];
+  if(hits[i]===trials)always++;
+  else if(hits[i])sometimes++;
+  else never++;
+ }
+ if(check!==sum||hits[target]!==trials)throw new Error('Trial contributions do not balance.');
+ const area=size*size/1e6;
+ return {hits,counts,always,sometimes,never,meanKm2:sum/trials*area,
+  minKm2:Math.min(...counts)*area,maxKm2:Math.max(...counts)*area,edgeRuns,gapRuns,
+  originalCells,originalBoundary,originalKm2:originalCells*area,seed,errorM,trials};
+}
+const FrequencyMap=(()=>{
+ const panel=el('frequencyMap'),canvas=el('frequencyCanvas'),readout=el('frequencyReadout');
+ const variable=el('frequencyVariable'),home=el('frequencyTarget');
+ function clear(){
+  panel.hidden=true;
+  canvas.onclick=canvas.onkeydown=variable.onclick=home.onclick=null;
+  canvas.width=1;
+  readout.textContent=el('frequencyExtent').textContent='';
+ }
+ function show(g,target,hits,trials){
+  clear();
+  const {width,height,valid}=g;
+  let left=target%width,right=left,top=Math.floor(target/width),bottom=top;
+  let witness=-1,delta=Infinity;
+  for(let i=0;i<hits.length;i++)if(valid[i]&&hits[i]){
+   const col=i%width,row=Math.floor(i/width);
+   left=Math.min(left,col);right=Math.max(right,col);
+   top=Math.min(top,row);bottom=Math.max(bottom,row);
+   // Start inspection at the most evenly divided outcome, with row-major ties.
+   const gap=Math.abs(2*hits[i]-trials);
+   if(hits[i]<trials&&gap<delta){witness=i;delta=gap}
+  }
+  const x=Math.max(0,left-1),y=Math.max(0,top-1);
+  const w=Math.min(width,right+2)-x,h=Math.min(height,bottom+2)-y;
+  const tile=document.createElement('canvas');
+  tile.width=w;tile.height=h;
+  const surface=tile.getContext('2d'),pixels=surface.createImageData(w,h);
+  for(let r=0;r<h;r++)for(let c=0;c<w;c++){
+   const i=(y+r)*width+x+c,p=hits[i]/trials;
+   const color=!valid[i]?[150,156,168]:!p?[241,243,233]:p===1?[0,101,101]:
+    [252-70*p,225-148*p,154-134*p];
+   pixels.data.set(color,4*(r*w+c));pixels.data[4*(r*w+c)+3]=255;
+  }
+  surface.putImageData(pixels,0,0);
+  const scale=Math.min(110,Math.max(1,720/Math.max(w,h)));
+  canvas.width=Math.max(400,Math.ceil(w*scale)+88);
+  canvas.height=Math.max(250,Math.ceil(h*scale)+88);
+  const dx=(canvas.width-w*scale)/2,dy=(canvas.height-h*scale)/2;
+  const ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  let current=target;
+  function mark(i,circle){
+   const cx=dx+(i%width-x+.5)*scale,cy=dy+(Math.floor(i/width)-y+.5)*scale;
+   const radius=Math.max(canvas.width*(circle?.016:.027),scale*(circle?.25:.46));
+   ctx.beginPath();
+   if(circle)ctx.arc(cx,cy,radius,0,Math.PI*2);
+   else ctx.rect(cx-radius,cy-radius,radius*2,radius*2);
+   ctx.strokeStyle='white';ctx.lineWidth=canvas.width*.011;ctx.stroke();
+   ctx.strokeStyle='#132c34';ctx.lineWidth=canvas.width*.005;ctx.stroke();
+  }
+  function inspect(i){
+   current=i;
+   ctx.fillStyle='#dce6de';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(tile,dx,dy,w*scale,h*scale);
+   mark(target,true);mark(i,false);
+   const location='Row '+(Math.floor(i/width)+1)+' · Column '+(i%width+1);
+   readout.textContent=location+(i===target?' · Target':'')+' · '+(!valid[i]?'NoData':
+    hits[i]+' of '+trials+' trials ('+Number((100*hits[i]/trials).toFixed(1))+'%)');
+  }
+  canvas.onkeydown=e=>{
+   const i=mapDestination(e,current,width,height,{x,y,w,h});
+   if(i!==null)inspect(i);
+  };
+  canvas.onclick=e=>{
+   const rect=canvas.getBoundingClientRect();
+   const col=Math.floor(((e.clientX-rect.left)*canvas.width/rect.width-dx)/scale);
+   const row=Math.floor(((e.clientY-rect.top)*canvas.height/rect.height-dy)/scale);
+   if(col>=0&&col<w&&row>=0&&row<h)inspect((y+row)*width+x+col);
+  };
+  variable.hidden=witness<0;
+  if(witness>=0)variable.onclick=()=>{inspect(witness);canvas.focus()};
+  home.onclick=()=>{inspect(target);canvas.focus()};
+  el('frequencyExtent').textContent='Showing '+w+' × '+h+' cells around the sampled watershed. Darker orange means more trials reached the target. Frequencies depend on the assumed errors.';
+  inspect(target);panel.hidden=false;
+ }
+ return {show,clear};
+})();
+const MonteLab=(()=>{
+ const panel=el('mcLab'),form=el('mcForm'),run=el('mcRun'),stop=el('mcStop');
+ const status=el('mcStatus'),meter=el('mcProgress'),results=el('mcResults');
+ let job=null,grid=null,target=-1,record=null;
+ function finish(message){
+  const restore=document.activeElement===stop;
+  job?.terminate();job=null;
+  stop.hidden=meter.hidden=true;run.hidden=false;
+  status.textContent=message;
+  if(restore&&panel.open)run.focus();
+ }
+ function clear(message=''){
+  finish(message);record=null;
+  results.hidden=true;FrequencyMap.clear();
+ }
+ function update(){
+  if(grid===dem&&target===selectedPixel)return;
+  grid=dem;target=selectedPixel;clear();
+  el('mcCreek').hidden=!sampleGrid;
+  run.disabled=!grid.valid[target];
+  el('mcPoint').textContent='Fixed target · '+senseLocation(target)+
+   (run.disabled?' · NoData. Choose another pixel.':' · '+metres(grid.size)+' cells');
+ }
+ const fmt=n=>n.toLocaleString('en-US',{maximumSignificantDigits:7});
+ function render(r){
+  const {hits,...summary}=r;
+  const {width,height,west,north,size,epsg}=grid;
+  record={hits,summary:{schema:'watershed-lens/trials-1',grid:{width,height,west,north,size,epsg},
+   terrain:sampleGrid?'USGS 3DEP Crater Lake':'Local GeoTIFF',target,
+   model:'Original heights, strict D8, inclusive counts',noise:'Independent uniform ±errorM in metres',...summary}};
+  el('mcArea').textContent='Original D8 · '+fmt(r.originalKm2)+' km²'+(r.originalBoundary?' · incomplete coverage':'')+
+   '\nMean upstream area · '+fmt(r.meanKm2)+' km²\nTrial range · '+fmt(r.minKm2)+' to '+fmt(r.maxKm2)+' km²';
+  el('mcCounts').textContent='Contributing cells · '+fmt(r.always)+' in every trial · '+fmt(r.sometimes)+' in some · '+fmt(r.never)+' in none.';
+  el('mcWarnings').textContent=r.edgeRuns||r.gapRuns?
+   'Potentially incomplete drainage. Trials touching an edge: '+r.edgeRuns+'. Trials touching missing data: '+r.gapRuns+'.':'';
+  results.hidden=false;
+  FrequencyMap.show(grid,target,hits,r.trials);
+ }
+ form.oninput=()=>clear('Inputs changed. Run trials again.');
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(job||run.disabled)return;
+  clear();
+  const options={seed:el('mcSeed').valueAsNumber,errorM:el('mcError').valueAsNumber,trials:el('mcTrials').valueAsNumber};
+  if(!form.checkValidity()){
+   status.textContent='Use a height range from 0 to 100 m, 1–200 whole trials and an integer seed from 0 to 4294967295.';
+   form.querySelector(':invalid')?.focus();return;
+  }
+  const source=[TerrainGrid.route,basinMask,scienceTrials].map(fn=>fn.toString()).join('\n')+
+   '\nonmessage=({data})=>{const result=scienceTrials(data,data.target,data.options,route,basinMask,done=>postMessage({done}));postMessage({result},[result.hits.buffer])}';
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  try{
+   const active=job=new Worker(url);
+   active.onerror=active.onmessageerror=()=>{if(job===active)finish('Could not finish. Try a smaller grid or fewer trials.')};
+   active.onmessage=({data})=>{
+    if(job!==active)return;
+    if(data.done){meter.value=data.done;return}
+    finish('Completed '+options.trials+' trials · seed '+options.seed+' · ±'+options.errorM+' m');
+    render(data.result);
+   };
+   const {width,height,size}=grid,values=grid.values.slice(),valid=grid.valid.slice();
+   active.postMessage({width,height,size,values,valid,target,options},[values.buffer,valid.buffer]);
+   meter.max=options.trials;meter.value=0;meter.hidden=stop.hidden=false;run.hidden=true;
+   status.textContent='Routing each trial on a copy of the original grid…';stop.focus();
+  }catch{finish('Could not start the simulation worker.')}
+  finally{URL.revokeObjectURL(url)}
+ };
+ function leave(){if(job)clear('Trials canceled.')}
+ stop.onclick=leave;
+ panel.ontoggle=()=>{if(!panel.open)leave()};
+ el('mcCreek').onclick=()=>{if(sampleGrid)selectPixel(195*grid.width+66,true)};
+ el('mcSave').onclick=()=>{
+  if(record)downloadCase('watershed-trials.json','application/json',JSON.stringify(record.summary,null,2));
+ };
+ el('mcRaster').onclick=()=>{
+  if(!record)return;
+  const {width,height,west,north,size,epsg}=grid;
+  const data=Float32Array.from(record.hits,(v,i)=>grid.valid[i]?v/record.summary.trials:-1);
+  const bytes=GeoTIFF.writeArrayBuffer(data,{width,height,ModelPixelScale:[size,size,0],
+   ModelTiepoint:[0,0,0,west,north,0],GTModelTypeGeoKey:1,GTRasterTypeGeoKey:1,
+   ProjectedCSTypeGeoKey:epsg,GDAL_NODATA:'-1\0'});
+  downloadCase('watershed-frequency.tif','image/tiff',bytes);
+ };
+ return {update,leave};
+})();
+const ScienceValidation=(()=>{
+ const button=el('validationRun'),status=el('validationStatus'),results=el('validationResults');
+ let grid,flow,index,surface;
+ function update(){
+  if(grid===dem&&flow===demFlow&&index===selectedPixel&&surface===conditioned)return;
+  grid=dem;flow=demFlow;index=selectedPixel;surface=conditioned;
+  results.hidden=true;
+  button.disabled=!flow||!grid?.valid[index];
+  status.removeAttribute('data-failed');
+  status.textContent=!grid?.valid[index]?'Select a pixel with an elevation.':
+   !flow?'Run D8 or resolve flats first.':'Ready to check the selected pixel.';
+ }
+ function audit(g,f,target){
+  const {width:w,height:h,valid}=g,n=w*h;
+  if(!valid[target]||[valid,f.next,f.counts,f.boundary].some(a=>a.length!==n))
+   throw Error('The target or routing grid is invalid.');
+  let cells=0,stops=0,total=0,hits=0,flags=0;
+  for(let i=0;i<n;i++){
+   const j=f.next[i];
+   if(!valid[i]){
+    if(j!==-2||f.counts[i])throw Error('A missing pixel participates in flow.');
+    continue;
+   }
+   cells++;
+   if(j===-1){stops++;total+=f.counts[i]}
+   else if(!valid[j]||Math.abs(i%w-j%w)>1||Math.abs(Math.floor(i/w)-Math.floor(j/w))>1)
+    throw Error('A flow arrow leaves its valid neighborhood.');
+  }
+  // Memoize forward paths in linear time. Trace past the target to detect cycles there too.
+  // 0 unseen, 1 on this path, 2 misses target, 3 reaches target.
+  const state=new Uint8Array(n),path=new Uint32Array(n);
+  for(let i=0;i<n;i++)if(valid[i]){
+   let j=i,length=0;
+   while(j>=0&&!state[j]){
+    path[length++]=j;state[j]=1;j=f.next[j];
+   }
+   if(j>=0&&state[j]===1)throw Error('Flow arrows form a cycle.');
+   let reaches=j>=0&&state[j]===3;
+   while(length){
+    const k=path[--length];
+    if(k===target)reaches=true;
+    state[k]=reaches?3:2;
+   }
+   if(state[i]!==3)continue;
+   hits++;
+   const x=i%w,y=Math.floor(i/w);
+   if(!x||!y||x===w-1||y===h-1)flags|=1;
+   if(!(flags&2))for(let r=Math.max(0,y-1);r<=Math.min(h-1,y+1);r++)
+    for(let c=Math.max(0,x-1);c<=Math.min(w-1,x+1);c++)if(!valid[r*w+c])flags|=2;
+  }
+  const ok=cells===f.cells&&stops===f.stops&&total===cells&&hits===f.counts[target]&&flags===f.boundary[target];
+  return {cells,stops,total,hits,flags,ok};
+ }
+ const fmt=n=>n.toLocaleString('en-US');
+ button.onclick=()=>{
+  update();
+  if(button.disabled)return;
+  results.hidden=true;
+  try{
+   const a=audit(grid,flow,index);
+   el('validationTarget').textContent=(surface?'Filled':'Original')+' D8'+(flow.steps?' with resolved flats':'')+' · '+senseLocation(index);
+   el('validationTrace').textContent='Forward paths through target · '+fmt(a.hits)+' · Accumulation · '+fmt(flow.counts[index]);
+   el('validationBalance').textContent=fmt(a.cells)+' valid pixels contribute '+fmt(a.total)+' units across '+fmt(a.stops)+' stops.';
+   const coverage=el('validationBoundary');
+   coverage.toggleAttribute('data-incomplete',!!a.flags);
+   coverage.textContent=(a.flags?'Coverage warning · upstream land touches '+[a.flags&1?'the grid edge':'',a.flags&2?'missing data':''].filter(Boolean).join(' and ')+'.':
+    'No edge or missing neighbor detected upstream.')+(a.flags===flow.boundary[index]?'':' The stored coverage flags disagree.');
+   status.toggleAttribute('data-failed',!a.ok);
+   status.textContent=a.ok?'Internal D8 checks passed.':'Internal D8 checks failed. Check the path, grid totals and coverage.';
+   results.hidden=false;
+  }catch(error){
+   status.setAttribute('data-failed','');
+   status.textContent='Internal D8 checks failed. '+error.message;
+  }
+ };
+ return {update,audit};
 })();
 // EPSG:32610. The terrain bundle supplies Proj4js only after Elevation loads.
 const GeoProjection=(()=>{
@@ -5855,6 +6245,8 @@ function drawViewport(col,row,center){
 function selectPixel(i,center=false){
  selectedPixel=i;
  TerrainStudy.update();
+ MonteLab.update();
+ ScienceValidation.update();
  const col=i%dem.width,row=Math.floor(i/dem.width),{x,y}=TerrainGrid.center(dem,row,col);
  drawViewport(col,row,center);
  showSplit();
@@ -5943,7 +6335,7 @@ el('demLookup').onsubmit=e=>{
 // Tasks change the controls, leaving the grid, routing worker and drafts in place.
 for(const button of el('demTasks').querySelectorAll('button')){
  button.onclick=()=>{
-  if(button.id!=='taskRouting')TerrainStudy.leave();
+  if(button.id!=='taskRouting'){TerrainStudy.leave();MonteLab.leave()}
   for(const item of el('demTasks').querySelectorAll('button')){
    pressed(item.id,item===button);
    el(item.getAttribute('aria-controls')).hidden=item!==button;

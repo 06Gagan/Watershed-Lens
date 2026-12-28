@@ -351,7 +351,7 @@ test('typed D8 matches the teaching engine on every integer reference terrain',(
     const r=context.TerrainGrid.route(heights[0].length,heights.length,new Int16Array(heights.flat()),new Uint8Array(n).fill(1));
     assert.deepEqual([...r.next],Array.from(expected,c=>c.receiver?.index??-1));
     assert.deepEqual([...r.counts],[...flow.counts]);
-    assert.equal(r.bytes,n*17);
+    assert.equal(r.bytes,n*14);
   }
 });
 
@@ -364,7 +364,7 @@ test('raw Float32 slopes, holes and shallows preserve strict descent and termina
   assert.deepEqual([...r.counts],[1,1,1,2,0,3]);
   assert.equal(r.stops,2);
   assert.equal(r.peak,5);
-  assert.equal(r.bytes,19*data.length);
+  assert.equal(r.bytes,16*data.length);
   assert.equal(run(2,1,new Float32Array([1.000001,1]),valid.slice(0,2)).next[0],1);
   assert.throws(()=>run(2,3,data,valid.slice(1)),/dimensions/);
 });
@@ -376,7 +376,7 @@ test('flat routing follows exit ranks, respects divides and leaves closed flats 
   assert.deepEqual([...r.steps],[3,2,1,0,-1]);
   assert.deepEqual([...r.next],[1,2,3,4,-1]);
   assert.deepEqual([...r.counts],[1,2,3,4,5]);
-  assert.equal(r.bytes,27*5);
+  assert.equal(r.bytes,24*5);
   assert.deepEqual([...run([1,5,5,5,1]).next],[-1,0,3,4,-1]);
   const z=Array(25).fill(5).fill(4,20);
   assert.equal(run(z,5).next[7],13); // Southeast first in clockwise order.

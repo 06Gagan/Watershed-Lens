@@ -1202,8 +1202,13 @@ var TerrainGrid;
             width > 1024 || height > 1024 || values.length !== n || valid.length !== n)
             throw new RangeError('Invalid terrain dimensions.');
         const next = new Int32Array(n), counts = new Uint32Array(n);
-        const pending = new Uint8Array(n), queue = new Uint32Array(n);
-        // Bit 1 marks the outer edge, bit 2 a missing neighbor. Propagate both downstream.
+        // The largest queued index is n - 1. Keep head and tail as numbers.
+        const queue = n <= 65536 ? new Uint16Array(n) : new Uint32Array(n);
+        // Low bits flag the outer edge (1) and a missing neighbor (2). During
+        // accumulation the same byte also counts up to eight pending neighbors.
+        // Only cells with zero pending neighbors leave the queue, so all returned
+        // flags and every byte propagated downstream contain just the low bits.
+        const incoming = 4;
         const boundary = new Uint8Array(n);
         const steps = resolveFlats ? new Int32Array(n).fill(-1) : null;
         const away = resolveFlats ? new Int32Array(n).fill(-1) : null;
@@ -1256,7 +1261,7 @@ var TerrainGrid;
             if (target < 0)
                 stops++;
             else
-                pending[target]++;
+                boundary[target] += incoming;
         }
         // Multi-source BFS within exact-height components. Reuse the accumulation queue.
         function distances(rank) {
@@ -1303,7 +1308,7 @@ var TerrainGrid;
                 if (target < 0)
                     throw new Error('Missing downhill path across flat.');
                 next[i] = target;
-                pending[target]++;
+                boundary[target] += incoming;
                 stops--;
                 resolved++;
                 if (longest < 0 || steps[i] > steps[longest])
@@ -1311,7 +1316,7 @@ var TerrainGrid;
             }
         }
         for (let i = 0; i < n; i++)
-            if (valid[i] && !pending[i])
+            if (valid[i] && boundary[i] < incoming)
                 queue[tail++] = i;
         let total = 0;
         while (head < tail) {
@@ -1323,15 +1328,15 @@ var TerrainGrid;
                 continue;
             }
             counts[j] += counts[i];
-            boundary[j] |= boundary[i];
-            if (--pending[j] === 0)
+            boundary[j] = (boundary[j] - incoming) | boundary[i];
+            if (boundary[j] < incoming)
                 queue[tail++] = j;
         }
         if (head !== cells || total !== cells)
             throw new Error('Incomplete flow accumulation.');
         return { next, counts, peak, stops, cells, boundary, steps, resolved, closed, longest,
             bytes: boundary.byteLength + (steps?.byteLength ?? 0) + (away?.byteLength ?? 0) + values.byteLength + valid.byteLength +
-                next.byteLength + counts.byteLength + pending.byteLength + queue.byteLength };
+                next.byteLength + counts.byteLength + queue.byteLength };
     }
     TerrainGrid.route = route;
     // Clockwise from north. Reuse the buffers across cells in the worker.

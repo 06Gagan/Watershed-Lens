@@ -1,16 +1,30 @@
 # Watershed Lens user guide
 
-[Open the app](../README.md#open-the-app) · [Learn](#try-the-lesson) · [Analyze](#explore-the-same-map-in-analyze) · [Terrain lab](#experiment-in-terrain-lab) · [Elevation](#inspect-a-real-elevation-grid) · [Stations](#inspect-published-river-station-records)
+[Open Watershed Lens](https://06gagan.github.io/Watershed-Lens/) · [Offline downloads](../README.md#open-the-app) · [Learn](#try-the-lesson) · [Analyze](#explore-the-same-map-in-analyze) · [Terrain lab](#experiment-in-terrain-lab) · [Elevation](#inspect-a-real-elevation-grid) · [Stations](#inspect-published-river-station-records)
+
+## Choose a workspace
+
+Learn, Analyze, Stations and Elevation are in the main navigation. Open **More** for Terrain lab, Cases, Junction, Flow queue and Start over. Press Escape or click outside More to close the extra tools. The active secondary workspace appears beside the app name. Cancel a prediction warning opened from More to return keyboard focus there.
+
+On Twin Valleys, Elevation and the upstream-share map, arrow keys move one cell. Home and End reach the ends of a row. Ctrl+Home and Ctrl+End go to the first and last cells. In Twin Valleys press Enter to select the focused square. Elevation updates the selected pixel as you move. In the sensitivity close-up, moving the source stays inside the displayed window and keeps the target fixed.
+
+In **Stations**, open **Try screening · 10 fictional stations** to explore thresholds without a file. At 1 km and 10%, six examples are flagged. At 2 km and 20%, one is flagged. The two incomplete examples stay separate. These rows never enter imported records, blind review or exported review files.
 
 ## Try the lesson
 
-1. Extract the entire offline ZIP or clone the repository. Keep `index.html` beside the `assets` folder containing `d8.js` and `terrain.js`.
+1. On GitHub Pages, go straight to step 3. For offline use, extract the entire offline ZIP or clone the repository. Keep `index.html` beside the `assets` folder containing `d8.js` and `terrain.js`.
 2. Double-click [index.html](../index.html) in the extracted folder. A browser should show a 5×5 map and **Where will the drop go?** If a repository page shows HTML code, open the local file instead. If the grid is blank, check that `assets/d8.js` is present. No build, account or network connection is required to play.
 3. In **Learn**, predict the answer or use **Show me** (**Skip and reveal** on the search question). Use **Try again** to repeat a question. Use Tab and Enter to navigate, or expand **Read the map in words** for a text description.
+
+A wrong prediction gives a hint. Try another answer or choose **Show me** to see the reasoning. For the search question use **Skip and reveal**.
 
 A **gauge** is a place where water is measured. A **watershed** is all the land draining through a chosen point. Read A1 as row A, column 1. Each arrow gives the next step downhill. **Count** tells you how many squares drain through a cell, including itself.
 
 In the fourth challenge, answer or skip the prediction, then compare **Narrow search** and **Widen search**. Watch the flag, the solid ring and the arrows. Which of them moves? Use one drop's path to justify your choice of gauge in the fifth challenge.
+
+After the final prediction, choose **Trace E1 in Analyze**. This sets the drop source and inspected cell to E1, opens Compare with D2 → E2 and restarts the trace. Your notes, evidence and search settings stay in place. Use the header’s **Analyze** button instead to resume your existing investigation unchanged.
+
+Try **Swap**. Watch the two gained cells become two lost cells while the drop still travels from E1 to E2. Choose **Inspect** to step through that path. Return to **Learn** to revisit your answer.
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
@@ -220,7 +234,16 @@ Learn and Terrain lab use synthetic grids. Elevation uses a bundled USGS sample 
 
 Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.
 
-Under the map, open **Design a terrain challenge → Try challenge**. Steer the drop from C3 to E4 by changing one interior height. To author a different challenge, choose **Edit challenge**, select a pixel on the main map and choose **Use selected pixel**. Set an edge goal, move the start or lock cells. [How the search and saved challenges work](ELEVATION.md#one-cell-inverse-design).
+The four task buttons share one map. Tap a pixel or use the arrow keys, zoom in and switch tasks. The pixel, zoom and any completed routing stay in place. The main map always provides **Run D8** and **Resolve flats**.
+
+| Task | What to try |
+| --- | --- |
+| **Inspect** | Find a pixel by easting and northing. Check the grid bounds, pixel size and units. |
+| **Routing** | Compare fill choices, D8 and split flow. Open the sensitivity exercise for fractional share exports. |
+| **Challenge** | Edit a local 5×5 example. Choose **Use selected pixel** to build a challenge at your location instead. |
+| **Export** | Save the sample TIFF or run D8 and choose a valid pixel to export its basin, route or grid. Check edge warnings before using the area. |
+
+Choose **Challenge → Try challenge**. Steer the drop from C3 to E4 by changing one interior height. To author a different challenge, choose **Edit challenge**, select a pixel on the main map and choose **Use selected pixel**. Set an edge goal, move the start or lock cells. [How the search and saved challenges work](ELEVATION.md#one-cell-inverse-design).
 
 Choose **Two-cell example** to steer the same drop to C5. Test a change on the grid, then add a **Second cell**. Both changes share a 2 m budget. After testing, [inspect the first changed step](ELEVATION.md#explain-a-trial) and expand **Check all eight slopes** to see why the arrow moved. [Compare the individual and combined routes](ELEVATION.md#two-cell-inverse-design). Increase **Total budget** to 10 m to see [how the solver skips 4,826 of 5,200 plans](ELEVATION.md#search-optimization).
 
@@ -230,11 +253,11 @@ For a repeatable exercise, choose **Edit challenge → Generate a solvable chall
 
 Select **Run D8** and then **Highest pixel**. Follow the orange route with **Next downhill**. Switch between **Heights** and **Accumulation**, or zoom around the selected cell. **Largest count** finds the pixel receiving the most contributing cells. Try **Middle pixel** to see why a flat can stop flow. The map counts cells including the selected one. The area uses their projected footprints.
 
-At **Highest pixel**, open **Compare D8 and split flow**. With slope power 1, the west arrow receives 20.3% in the split model. Choose it to compare the two contributing areas. Return to the highest pixel and try power 2. [How the split works](ELEVATION.md#fractional-routing).
+At **Highest pixel**, choose **Routing → Compare D8 and split flow**. With slope power 1, the west arrow receives 20.3% in the split model. Choose it to compare the two contributing areas. Return to the highest pixel and try power 2. [How the split works](ELEVATION.md#fractional-routing).
 
 At the same peak, choose **D∞ · angle**. The arrow points between west and northwest. Follow either branch and compare its upstream total with D8. [Why the angle gives a 72/28 split](ELEVATION.md#d-infinity).
 
-On the original surface, open **How sensitive is this watershed? → Try lake example**. Compare the three powers. Click the small map to inspect a source while keeping the target fixed. The large elevation map changes the target. [Read the sensitivity example](ELEVATION.md#sensitivity-to-slope-power).
+On the original surface, open **Routing → How sensitive is this watershed? → Try lake example**. Compare the three powers. Click the small map to inspect a source while keeping the target fixed. The large elevation map changes the target. [Read the sensitivity example](ELEVATION.md#sensitivity-to-slope-power).
 
 Choose **Routing methods → Target close-up**. Switch between D8, D∞ and MFD. At the example target, 71 pixels can contribute under D∞. Their combined shares amount to 9.519 full pixels. [Compare the three upstream maps](ELEVATION.md#upstream-contribution-by-method).
 
@@ -242,15 +265,15 @@ Try **Middle pixel → Preserve lake → Fill to grid edges**. Compare the two c
 
 Try **Heights → Middle pixel → Resolve flats**. The original lake stays closed. Now choose **Fill to grid edges → Resolve flats → Next level step**. The center starts 45 steps from a downhill exit. The fill created this possible route. **Preserve lake → Resolve flats** keeps the center closed. An area warning means some upstream terrain may lie outside the available data.
 
-Open **Export this pixel’s watershed** after routing to save the upstream mask, grid CSV or downstream GeoJSON. At the edge-filled middle pixel, **Resolve flats → How does pysheds compare here?** shows how two routes can reach the same stop with very different upstream areas. See the [independent GIS comparison](ELEVATION.md#independent-gis-comparison).
+Choose **Export** after routing to save the upstream mask, grid CSV or downstream GeoJSON. At the edge-filled middle pixel, **Resolve flats → How does pysheds compare here?** shows how two routes can reach the same stop with very different upstream areas. See the [independent GIS comparison](ELEVATION.md#independent-gis-comparison).
 
 **Save sample TIFF** exports the original bundled GeoTIFF. **Open a local elevation GeoTIFF** reads compatible files offline. For an imported grid, **Preserve selected pixel** treats one valid pixel as an additional endpoint. This choice needs independent evidence. The Oregon grid is independent of the Indian gauges. See [data source, GIS checks, benchmarks and supported inputs](ELEVATION.md).
 
-From the same example, open **Are we counting flow twice? → Compare next D8 cell**. Switch between the three routing methods. Watch how much passes through both points and how much reaches either point when counted once. [Check the calculation](ELEVATION.md#counting-two-points-once).
+Return to **Routing** and open **Are we counting flow twice? → Compare next D8 cell**. Switch between the three routing methods. Watch how much passes through both points and how much reaches either point when counted once. [Check the calculation](ELEVATION.md#counting-two-points-once).
 
 Use **Export the comparison** for a projected share GeoTIFF and a five-model CSV with balance checks and optional two-point results. [Inspect the exported fields and validation](ELEVATION.md#export-and-verify-a-fractional-comparison).
 
-Under the elevation map, open **Does the grid steer flow?** Rotate a synthetic plane from 22° to 23° north of east. Compare the final direction and sideways spread under D8, D∞ and MFD. Switch to a cone or bowl to see how diverging and converging slopes change the result. [Experiment and limits](ELEVATION.md#directional-bias).
+Under **Routing**, open **Does the grid steer flow?** Rotate a synthetic plane from 22° to 23° north of east. Compare the final direction and sideways spread under D8, D∞ and MFD. Switch to a cone or bowl to see how diverging and converging slopes change the result. [Experiment and limits](ELEVATION.md#directional-bias).
 
 ## Inspect published river station records
 

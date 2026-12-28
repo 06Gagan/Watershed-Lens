@@ -1,6 +1,6 @@
 # Watershed Lens · v0.2 investigation review
 
-Use the participant folder for the exercise. Keep this answer key and the sample exports separate until the participant finishes. No participant results are included.
+Use the participant folder for the exercise. Keep this answer key and the sample exports separate until the participant finishes.
 
 ## Run an independent session
 

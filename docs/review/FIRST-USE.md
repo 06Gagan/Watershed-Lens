@@ -1,6 +1,6 @@
 # First use of the guided demos
 
-This is a proposed pilot. No participant results are included. It tests discovery and reasoning on the synthetic Twin Valleys map. Keep it separate from the [table comparison](REVIEW.md) and the station pilot. Prior exposure to either exercise can give away answers.
+This is a proposed pilot. It tests discovery and reasoning on the synthetic Twin Valleys map. Keep it separate from the [table comparison](REVIEW.md) and the station pilot. Prior exposure to either exercise can give away answers.
 
 ## Before the session
 

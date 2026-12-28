@@ -2,20 +2,21 @@
 
 **What if the nearest stream is in the wrong watershed?** Follow a drop, compare possible gauge locations and check which land drains through each one. Watershed Lens runs offline in a browser.
 
-[Download v0.7.0](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.7.0/Watershed-Lens-v0.7.0.zip) · [User guide](docs/GUIDE.md) · [Codex Evidence Pack](docs/A11.md) · [Verification runs](https://github.com/06Gagan/Watershed-Lens/actions/workflows/ci.yml)
+[Open Watershed Lens](https://06gagan.github.io/Watershed-Lens/) · [Download offline v0.7.0](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.7.0/Watershed-Lens-v0.7.0.zip) · [User guide](docs/GUIDE.md) · [Codex Evidence Pack](docs/A11.md) · [Verification runs](https://github.com/06Gagan/Watershed-Lens/actions/workflows/ci.yml)
 
 ## Open the app
 
 | Choose a build | First activity |
 | --- | --- |
-| [Current source ZIP](https://github.com/06Gagan/Watershed-Lens/archive/refs/heads/main.zip) | Includes the guided demos shown below. Select **Read an arrow** above the map, predict the first step and take the same cell into **Analyze**. |
+| [Open Watershed Lens](https://06gagan.github.io/Watershed-Lens/) | Start in Learn and choose **Read an arrow**. For the gauge investigation, open **Analyze → Compare outlets**. |
+| [Current source ZIP](https://github.com/06Gagan/Watershed-Lens/archive/refs/heads/main.zip) | Includes the guided demos shown below. Select **Read an arrow** in Guided demos, predict the first step and take the same cell into **Analyze**. |
 | [Published v0.7.0 release](https://github.com/06Gagan/Watershed-Lens/releases/tag/v0.7.0) | Smaller learner package. Start with **Learn** and compare the narrow and wide searches in challenge four. This version predates the guided demos. |
 
-Extract the entire ZIP. Open `index.html` locally and keep the `assets` folder beside it. The first screen asks **Where will the drop go?** No build, sign-in or server is needed.
+For offline use, extract the entire ZIP. Open `index.html` locally and keep the `assets` folder beside it. The first screen asks **Where will the drop go?** No build, sign-in or server is needed.
 
 ## One gauge, three answers
 
-A bridge survey places a gauge near B2 on a synthetic map. Open **Compare outlets** in the current source build. Keep the minimum count at nine and move the radius from two to three cell widths.
+A bridge survey places a gauge near B2 on a synthetic map. Open **Compare outlets** on GitHub Pages or in the current source build. Keep the minimum count at nine and move the radius from two to three cell widths.
 
 ![Twin Valleys at radius three. Nearest picks C4, largest picks D4, and following the path from B2 picks E2.](docs/outlet-demo.png)
 
@@ -39,7 +40,7 @@ Counts represent contributing cells. The model cannot verify a real gauge locati
 
 ## Review the project
 
-Follow the [eight lifecycle stages](docs/A11.md#eight-stage-walkthrough), [owner decisions](docs/A11.md#project-owner-contributions) and [model and effort record](docs/A11.md#model-and-effort-record). The synthetic terrain and radius exercise predate the repository. [A01](docs/A01.md#design-record) describes that starting point. Independent usability trials are pending.
+Check the [tested builds and CI runs](docs/A11.md#verified-builds) or download the [v0.7.0 manifest](https://github.com/06Gagan/Watershed-Lens/releases/download/v0.7.0/manifest.json). Follow the [eight lifecycle stages](docs/A11.md#eight-stage-walkthrough), [owner decisions](docs/A11.md#project-owner-contributions) and [model and effort record](docs/A11.md#model-and-effort-record). The synthetic terrain and radius exercise predate the repository. [A01](docs/A01.md#design-record) describes that starting point.
 
 ## License and data
 

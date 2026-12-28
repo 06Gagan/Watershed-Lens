@@ -306,3 +306,23 @@ el('stationFile').onchange=async e=>{
    (stationTable?' Previous table retained.':'');
  }
 };
+
+// Synthetic inputs only reach the pure classifier, never the import or review state.
+function drawPractice(){
+ const rows=[[0.2,3],[1,10],[1.2,7],[0.6,-15],[2.4,25],[0.9,18],[1.8,-11],[2,5],[null,8],[0.3,null]]
+  .map(([km,pct],i)=>({id:'P'+(i+1),group:'G1',values:{ghi_reloc:km,discGC:pct===null?null:pct/100}}));
+ const result=Stations.screen(rows,{km:Number(el('practiceKm').value),percent:Number(el('practicePct').value)});
+ const labels={distance:'Move',area:'Area',both:'Both',neither:'None',missing:'Missing'};
+ el('practiceResult').textContent=result.flagged+' of '+rows.length+' flagged · '+result.counts.missing+' missing';
+ el('practiceRows').replaceChildren(...rows.map(({id,values})=>{
+  const tr=document.createElement('tr'),bucket=result.byId.get(id);
+  tr.dataset.bucket=bucket;
+  for(const content of [id,values.ghi_reloc===null?'—':values.ghi_reloc+' km',
+   values.discGC===null?'—':Math.round(values.discGC*100)+'%',labels[bucket]]){
+   const td=document.createElement('td');td.textContent=content;tr.append(td);
+  }
+  return tr;
+ }));
+}
+el('practiceKm').onchange=el('practicePct').onchange=drawPractice;
+drawPractice();

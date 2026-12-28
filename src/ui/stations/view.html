@@ -2,6 +2,19 @@
 <section>
 <small>INDIA · GHI V2301</small>
 <h1 id="stationHeading" tabindex="-1">River stations</h1>
+<details id="stationPractice">
+<summary>Try screening · 10 fictional stations</summary>
+<p>Practice only. These examples stay separate from your station file and reviews.</p>
+<div class="limits">
+<label>Move over<select id="practiceKm"><option value="0.5">0.5 km</option><option value="1" selected>1 km</option><option value="2">2 km</option></select></label>
+<label>Area change over<select id="practicePct"><option value="5">5%</option><option value="10" selected>10%</option><option value="20">20%</option></select></label>
+</div>
+<p id="practiceResult" role="status"></p>
+<table><caption>Fictional examples · absolute change determines the area flag</caption>
+<thead><tr><th>Site</th><th>Move</th><th>Area</th><th>Review</th></tr></thead>
+<tbody id="practiceRows"></tbody></table>
+<p>Exactly at the limit? No flag. Missing values need a separate check. A flag asks for review and cannot prove a station is wrong.</p>
+</details>
 <button id="openPilot">Blind station review</button>
 <p>Extract <b>stations_ghi.txt</b> from ghi_v2301.zip. Choose the text file below. It stays in this page until you clear it or reload.</p>
 <label>Local station table<input type="file" id="stationFile" accept=".txt,text/plain"></label>

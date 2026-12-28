@@ -359,6 +359,13 @@ main[hidden],#traceBox[hidden]{display:none}
 #pilotExit{float:right;font-size:14px;padding:6px 10px}
 #pilotMetrics th:first-child{width:50%}
 @media(max-width:680px){#pilotTask:not([hidden]){display:block}#pilotPlot svg{max-width:260px;margin:auto}}
+
+#stationPractice{margin:12px 0;padding:12px;background:white;border:1px solid #96aaa3;border-radius:12px}
+#stationPractice caption{font-size:13px;text-align:left}
+#stations #stationPractice th{width:25%}
+#stations #stationPractice :is(td,th){padding:6px 2px;font-size:13px}
+#practiceRows tr:is([data-bucket=distance],[data-bucket=area],[data-bucket=both]) td:last-child{background:#ffedc6;font-weight:bold}
+#practiceResult{font-weight:700}
 #elevation section{min-width:0;overflow-wrap:anywhere}
 #elevation h1{font-size:clamp(32px,4vw,46px);margin:10px 0}
 #elevation :is(button,input,p,label){font-size:15px}
@@ -1131,6 +1138,19 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <section>
 <small>INDIA · GHI V2301</small>
 <h1 id="stationHeading" tabindex="-1">River stations</h1>
+<details id="stationPractice">
+<summary>Try screening · 10 fictional stations</summary>
+<p>Practice only. These examples stay separate from your station file and reviews.</p>
+<div class="limits">
+<label>Move over<select id="practiceKm"><option value="0.5">0.5 km</option><option value="1" selected>1 km</option><option value="2">2 km</option></select></label>
+<label>Area change over<select id="practicePct"><option value="5">5%</option><option value="10" selected>10%</option><option value="20">20%</option></select></label>
+</div>
+<p id="practiceResult" role="status"></p>
+<table><caption>Fictional examples · absolute change determines the area flag</caption>
+<thead><tr><th>Site</th><th>Move</th><th>Area</th><th>Review</th></tr></thead>
+<tbody id="practiceRows"></tbody></table>
+<p>Exactly at the limit? No flag. Missing values need a separate check. A flag asks for review and cannot prove a station is wrong.</p>
+</details>
 <button id="openPilot">Blind station review</button>
 <p>Extract <b>stations_ghi.txt</b> from ghi_v2301.zip. Choose the text file below. It stays in this page until you clear it or reload.</p>
 <label>Local station table<input type="file" id="stationFile" accept=".txt,text/plain"></label>
@@ -3105,6 +3125,26 @@ el('stationFile').onchange=async e=>{
    (stationTable?' Previous table retained.':'');
  }
 };
+
+// Synthetic inputs only reach the pure classifier, never the import or review state.
+function drawPractice(){
+ const rows=[[0.2,3],[1,10],[1.2,7],[0.6,-15],[2.4,25],[0.9,18],[1.8,-11],[2,5],[null,8],[0.3,null]]
+  .map(([km,pct],i)=>({id:'P'+(i+1),group:'G1',values:{ghi_reloc:km,discGC:pct===null?null:pct/100}}));
+ const result=Stations.screen(rows,{km:Number(el('practiceKm').value),percent:Number(el('practicePct').value)});
+ const labels={distance:'Move',area:'Area',both:'Both',neither:'None',missing:'Missing'};
+ el('practiceResult').textContent=result.flagged+' of '+rows.length+' flagged · '+result.counts.missing+' missing';
+ el('practiceRows').replaceChildren(...rows.map(({id,values})=>{
+  const tr=document.createElement('tr'),bucket=result.byId.get(id);
+  tr.dataset.bucket=bucket;
+  for(const content of [id,values.ghi_reloc===null?'—':values.ghi_reloc+' km',
+   values.discGC===null?'—':Math.round(values.discGC*100)+'%',labels[bucket]]){
+   const td=document.createElement('td');td.textContent=content;tr.append(td);
+  }
+  return tr;
+ }));
+}
+el('practiceKm').onchange=el('practicePct').onchange=drawPractice;
+drawPractice();
 let pilotExposed=false,pilotRows=null,pilotRun=null,pilotTicket=0;
 function pilotReady(rows){
  pilotRows=rows;

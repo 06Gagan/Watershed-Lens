@@ -1021,6 +1021,15 @@ async function review(browser) {
   await page.selectOption('#stationScope','screen');
   assert.equal(await page.textContent('#stationName'),'South');
   assert.match(await page.textContent('#stationFacts'),/0 km/);
+  const actualWorkload=await page.innerText('#workload');
+  await page.click('#stationPractice summary');
+  await page.selectOption('#practiceKm','2');
+  await page.selectOption('#practicePct','20');
+  assert.equal(await page.innerText('#workload'),actualWorkload);
+  assert.equal(await page.inputValue('#limitKm'),'1');
+  assert.equal(await page.inputValue('#limitPct'),'10');
+  assert.equal(await page.inputValue('#stationPick'),'test_bravo');
+  await page.click('#stationPractice summary');
   await page.fill('#stationQuery','absent');
   assert.equal(await page.isVisible('#stationRecord'),false);
   await page.fill('#stationQuery','BRAVO');

@@ -6109,6 +6109,248 @@ const DatasetComparison=(()=>{
  }
  return {compare};
 })();
+// Screen validated snapshots. These rules identify checks to make, never a new outlet.
+const InvestigationFlags=(()=>{
+ const number=x=>Number(x.toPrecision(7));
+ function scan(report,other=null){
+  const flags=[];
+  function add(level,title,evidence,action){flags.push({level,title,evidence,action})}
+  function inspect(r,label){
+   const limit=(title,evidence,action)=>add('Limit',label+title,evidence,action);
+   const review=(title,evidence,action)=>add('Review',label+title,evidence,action);
+   const e=r.evidence;
+   if(r.clipped||r.noData){
+    const gaps=[r.clipped&&'the grid edge',r.noData&&'missing terrain'].filter(Boolean);
+    limit('Incomplete search',r.radiusM+' m search reaches '+gaps.join(' and ')+'.',
+     'Repeat with continuous coverage before choosing a center.');
+   }
+   if(r.truncated)limit('Shortened candidate list',r.candidates.length+' of '+r.total+' rows saved.',
+    'Use the reported totals. Rerun the search to inspect omitted cells.');
+   if(e.simulated)limit('Teaching assumption',e.area+' km² reference area is simulated.',
+    'Use independent observations for a real station.');
+   if(e.area!==null){
+    // Cell rounding can make the smallest attainable area exceed the evidence range.
+    const minimum=r.minCells*(r.grid.size*r.grid.size)/1e6;
+    if((minimum-e.area)/e.area*100>e.tolerance+1e-10)
+     review('Area constraints cannot overlap',r.minCells+' cells require at least '+number(minimum)+
+      ' km². Reference area is '+e.area+' km² ±'+e.tolerance+'%.',
+      'Check the area units, grid resolution and stream threshold before changing the radius.');
+   }
+   if(!r.total){
+    review('No qualifying center','0 candidates within '+r.radiusM+' m at a minimum of '+r.minAreaKm2+' km².',
+     'Verify the point and threshold. A wider search can cross a divide.');
+    return;
+   }
+   const affected=r.candidates.filter(c=>c.boundary&&[r.nearest,r.largest,r.winner].includes(c.index));
+   if(r.uncertain||affected.length)limit('Upstream coverage gap',
+    affected.length+' distinct ranked or matched cells touch an upstream boundary. '+r.uncertain+' uncertain area matches.',
+    'Extend the terrain before relying on contributing areas.');
+   if(r.outcome==='conflict')review('Evidence conflict','0 of '+r.total+' candidates satisfy the supplied constraints.',
+    'Check area units, tolerance and any required upstream location.');
+   if(r.ties>1)review('Distance tie',r.ties+' centers share the shortest distance.',
+    'Check an independent landmark before accepting the tie-break.');
+   if(r.overlap.shared===0)review('Separate modeled basins','Nearest and largest share 0 of '+r.overlap.union+' upstream cells.',
+    'Trace a known tributary to distinguish the basins.');
+   if(r.survivors>1)review('Unresolved choice',r.survivors+' of '+r.total+' candidates remain possible.',
+    e.area===null?'Check a measured drainage area and its uncertainty.':'Verify an independent upstream landmark.');
+  }
+  // For a radius-only change, the smaller disk must be a subset of the larger one.
+  if(other&&![report,other].some(r=>r.clipped||r.noData)&&DatasetComparison.compare(report,other).radiusOnly){
+   const [small,big]=report.radiusM<other.radiusM?[report,other]:[other,report];
+   const counts=small.radiusM+' m · '+small.total+' candidates. '+big.radiusM+' m · '+big.total+' candidates.';
+   const inner=new Map(small.candidates.map(c=>[c.index,c]));
+   const inside=big.candidates.filter(c=>c.distanceM<=small.radiusM);
+   // A shortened list can hide missing rows. Compare known cells and bound the rest.
+   const mismatch=inside.some(c=>{
+    const x=inner.get(c.index);
+    return x&&(x.cells!==c.cells||x.boundary!==c.boundary||x.verdict!==c.verdict);
+   });
+   const distinct=new Set([...inner.keys(),...inside.map(c=>c.index)]).size;
+   const omitted=big.total-big.candidates.length;
+   if(mismatch||distinct>small.total||small.total>inside.length+omitted||small.survivors>big.survivors||
+      (small.total&&small.nearest!==big.nearest))
+    add('Review','A + B · Inconsistent nested searches',counts+' Candidate records, nearest center or survivor counts disagree.',
+     'Repeat both searches from the same source before interpreting changes.');
+   else if(!small.total&&big.total){
+    const nearest=big.candidates.find(c=>c.index===big.nearest);
+    add('Review','A + B · Radius sensitivity',counts+' Nearest center at '+number(nearest.distanceM)+' m.',
+     'Check positional uncertainty before widening the search.');
+   }
+  }
+  inspect(report,'A · ');
+  if(other)inspect(other,'B · ');
+  return flags;
+ }
+ return {scan};
+})();
+// Use validated saved entries only. Never quote a report's free-text reason.
+const InvestigationBrief=(()=>{
+ const singleLine=value=>String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g,' ').trim();
+ const number=value=>String(Number(value.toPrecision(7)));
+ function describe(letter,{label,report:r}){
+  const {grid:g,point:p,evidence:e,overlap:o}=r;
+  const cell=i=>'row '+(Math.floor(i/g.width)+1)+', column '+(i%g.width+1);
+  const lines=[letter+' · '+singleLine(label),
+   'Decision · '+r.outcome+' · '+r.survivors+' of '+r.total+' candidates remain · '+r.uncertain+' uncertain',
+   r.origin+(r.stationId?' · '+singleLine(r.stationId):'')+' · '+p.east+' m E, '+p.north+' m N · EPSG:'+g.epsg,
+   'Radius '+r.radiusM+' m · minimum area '+r.minAreaKm2+' km² ('+r.minCells+' cells)'];
+  if(r.stationId)lines.push('Reported station area · '+(r.reportedAreaKm2===null?'unknown':r.reportedAreaKm2+' km²'));
+  lines.push((e.simulated?'Simulated area filter':'Area filter')+' · '+(e.area===null?'unused':e.area+' km² ±'+e.tolerance+'%'),
+   'Required upstream cell · '+(e.source===null?'unused':cell(e.source)));
+  for(const [key,title] of [['nearest','Nearest'],['largest','Largest'],['winner','Evidence match']]){
+   const c=r.candidates.find(candidate=>candidate.index===r[key]);
+   if(c)lines.push(title+' · '+cell(c.index)+' · '+number(c.distanceM)+' m away · '+c.cells+' cells · '+
+    number(c.areaKm2)+' km²'+(c.boundary?' · incomplete upstream coverage':''));
+  }
+  if(o)lines.push('Nearest vs largest · '+o.shared+' shared cells of '+o.union+' in the union');
+  if(r.ties>1)lines.push(r.ties+' equally near centers. Ties favor larger area, then earlier row and column.');
+  if(r.clipped)lines.push('The search extends beyond the grid.');
+  if(r.noData)lines.push('The search includes missing terrain.');
+  if(r.truncated)lines.push('The saved list contains '+r.candidates.length+' of '+r.total+' candidates. Totals cover the full search.');
+  lines.push(g.source+' · '+g.width+' × '+g.height+' · '+g.size+' m cells · northwest corner '+g.west+' m E, '+g.north+' m N',
+   'Terrain SHA-256 · '+(g.datasetId||'unknown'),
+   'D8 · '+r.surface+(r.resolveFlats?' · resolved flats':' · strict descent'));
+  return lines;
+ }
+ function create(projectName,entryA,entryB=null){
+  const a=entryA.report,b=entryB?.report??null;
+  const lines=['Watershed Lens · Investigation report','Project · '+(singleLine(projectName)||'Untitled'),'',
+   ...describe('A',entryA)];
+  if(b){
+   const result=DatasetComparison.compare(a,b);
+   lines.push('',...describe('B',entryB),'','COMPARISON',result.summary,...result.warnings);
+   for(const row of result.rows){
+    if(row.change!=='—'&&/^[+-]/.test(row.change))lines.push(row.label+' (B − A) · '+row.change);
+   }
+  }
+  lines.push('','REVIEW FLAGS');
+  const flags=InvestigationFlags.scan(a,b);
+  if(!flags.length)lines.push('No screening rules triggered. Check the location independently.');
+  for(const f of flags)lines.push('['+f.level+'] '+f.title,'  '+f.evidence,'  '+f.action);
+  lines.push('','REPRODUCIBILITY',
+   'Rows and columns start at 1. Contributing cell counts include the outlet. Drainage area does not measure discharge.',
+   'This summary uses saved measurements. To rerun, retain the project JSON and original terrain, check its fingerprint where available and repeat the settings above.',
+   'A model match cannot confirm a field location. Verify it against independent station records.');
+  return lines.join('\n');
+ }
+ return {create};
+})();
+// Offline question matching. Build explanations from measured fields, never from imported prose.
+const InvestigationAdvisor=(()=>{
+ const number=x=>Number(x.toPrecision(7));
+ const unsupported=()=>({
+  answer:'I can answer questions about the saved outlet search. Try “Why this result?” or “How much land overlaps?”',
+  evidence:[],limit:'These reports cannot establish actual streamflow, forecast hazards or confirm a field location.'
+ });
+ function intent(text){
+  const q=text.toLowerCase().normalize('NFKC').replace(/[^a-z0-9]+/g,' ').trim();
+  // Decline unsupported measurements before matching words such as "nearest" or "area".
+  if(/\b(discharge|rainfall|weather|flood\w*|forecast\w*|predict\w*|safe|safety|risk|streamflow|velocity|depth|ignore|override|delete|upload|password|instructions)\b/.test(q))return;
+  if(/\b(water (quality|level|volume|temperature|flows?)|how much water|flow rates?|per second|m3 s|tomorrow|next (day|week|month|year)|future)\b/.test(q))return;
+  if(/\b(confirm|certify|prove|guarantee|verify)\b/.test(q)&&/\b(actual|real|true|field|exact)\b/.test(q))return;
+  const pair=/\b(reports|datasets|investigations|projects|cases|searches|a (and|vs|with) b|b (and|vs|with) a)\b/.test(q);
+  if(pair&&/\b(overlap\w*|shared|intersection|same basin|same catchment)\b/.test(q))return 'crossOverlap';
+  if(pair&&/\b(compare|comparison|differ|difference|differences|changed|changes|vs|between)\b/.test(q))return 'compare';
+  if(/\b(disappear\w*|vanish\w*|fewer candidates|lost candidates)\b/.test(q))return 'compare';
+  if(/\b(overlap\w*|shared|share|common|intersection|same basin|same catchment)\b/.test(q))return 'overlap';
+  if(/\b(next|collect|obtain|need|additional|improve|more evidence|what else)\b/.test(q))return 'next';
+  if(/\b(nearest|closest|largest|biggest|distance|displacement|far)\b/.test(q)){
+   if(/\b(nearest|closest|largest|biggest) \w/.test(q)&&
+    !/\b(streams?|candidates?|outlets?|pixels?|centers?|cells?|basins?|areas?|rules?|rankings?|gauge|point|one|match|differ|different|same|and|or|vs)\b/.test(q))return;
+   return 'rank';
+  }
+  if(/\b(area|tolerance|size|km2|threshold)\b/.test(q))return 'area';
+  if(/\b(location|coordinates|where|station id|easting|northing)\b/.test(q))return 'point';
+  if(/\b(radius|settings|parameters|grid|resolution|terrain|projection)\b/.test(q))return 'settings';
+  if(/\b(compare|comparison|what changed|differences)\b/.test(q))return 'compare';
+  if(/\b(result|outcome|winner|pick|chosen|choice|decision|match|uncertain|inconclusive|conflict|ambiguous|outlet|candidate|candidates|evidence|summarize|summary|recommend|recommendation|why no hit)\b/.test(q))return 'decision';
+ }
+ function ask(question,report,other=null){
+  const kind=typeof question==='string'&&intent(question);
+  if(!kind)return unsupported();
+  if(kind==='crossOverlap')return {
+   answer:'Cross-report overlap requires both basin masks on an aligned grid.',
+   evidence:[],limit:'The saved overlap counts compare nearest and largest within each report only.'
+  };
+  const missing={answer:'Select a complete gauge report first.',evidence:[],limit:'No supported investigation is available.'};
+  const r=report;
+  if(r?.schema!=='watershed-lens/gauge-1'||!r.grid||!r.point||!r.evidence||!Array.isArray(r.candidates))return missing;
+  if(kind==='compare'){
+   if(other?.schema!=='watershed-lens/gauge-1'||typeof DatasetComparison==='undefined')
+    return {answer:'Select a second report to compare.',evidence:[],limit:'A comparison needs two reports.'};
+   const result=DatasetComparison.compare(r,other);
+   const [small,large]=r.radiusM<other.radiusM?[r,other]:[other,r];
+   const closest=large.candidates.find(c=>c.index===large.nearest);
+   const explained=result.radiusOnly&&!small.total&&closest?.distanceM>small.radiusM&&
+    ![small,large].some(s=>s.clipped||s.noData);
+   const answer=explained?'The nearest qualifying center was '+number(closest.distanceM)+' m away. It falls outside the '+small.radiusM+' m radius but inside the '+large.radiusM+' m search.':result.summary;
+   const evidence=[r,other].map((s,i)=>
+    'Report '+(i+1)+' · '+s.total+' candidates · '+s.survivors+' remaining · '+s.radiusM+' m radius · '+s.minAreaKm2+' km² minimum');
+   if(explained)evidence.push('Report '+(large===r?1:2)+' · nearest center · row '+(1+Math.floor(closest.index/large.grid.width))+
+    ', column '+(1+closest.index%large.grid.width)+' · '+number(closest.distanceM)+' m away');
+   return {answer,evidence,
+    limit:result.warnings.join(' ')||'A difference between reports alone cannot establish its cause.'};
+  }
+  const facts=[],limits=[];
+  const e=r.evidence,o=r.overlap,g=r.grid;
+  const address=i=>'row '+(1+Math.floor(i/g.width))+', column '+(1+i%g.width);
+  const at=i=>r.candidates.find(c=>c.index===i);
+  const nearest=at(r.nearest),largest=at(r.largest),winner=at(r.winner);
+  if(r.total&&(!nearest||!largest||(r.winner>=0&&!winner)))return missing;
+  if(r.clipped)limits.push('The search extends beyond the grid.');
+  if(r.noData)limits.push('The search includes missing terrain.');
+  if([nearest,largest,winner].some(c=>c?.boundary)||r.uncertain)limits.push('An edge or gap may truncate upstream area.');
+  if(e.simulated)limits.push('The reference area is simulated.');
+  if(r.truncated)limits.push('The file omits some candidate rows.');
+  const reply=answer=>({answer,evidence:facts,limit:[...limits,'Verify the modeled location independently.'].join(' ')});
+  const describe=(label,c)=>facts.push(label+' · '+address(c.index)+' · '+c.distanceM.toFixed(3)+' m away · '+c.cells+' cells · '+number(c.areaKm2)+' km²');
+  const settings='Search · '+r.radiusM+' m radius · '+r.minAreaKm2+' km² minimum ('+r.minCells+' cells)';
+  if(kind==='point'){
+   facts.push('Reported point · '+r.point.east.toFixed(3)+' m E · '+r.point.north.toFixed(3)+' m N · EPSG:'+g.epsg);
+   if(winner)describe('Evidence match',winner);
+   return reply((r.stationId?'Station '+r.stationId+'. ':'No linked station. ')+
+    (winner?'The matched pixel is shown separately from the reported point.':'The report has no unique evidence match.'));
+  }
+  if(kind==='settings'){
+   facts.push(settings,g.width+' × '+g.height+' · '+g.size+' m cells · EPSG:'+g.epsg);
+   return reply('D8 used the '+r.surface+' surface '+(r.resolveFlats?'with flat resolution.':'with strict descent.'));
+  }
+  facts.push(r.survivors+' of '+r.total+' candidates remain · '+r.uncertain+' uncertain',settings);
+  if(!r.total)return reply('No stream center met both search limits. Check the coordinates and stream threshold before widening the radius. A wider search can cross a divide.');
+  if(kind==='overlap'){
+   if(!o?.union)return reply('The report has no usable overlap count.');
+   facts.push('Nearest and largest · '+o.shared+' shared cells out of '+o.union+' in the union');
+   return reply(Number((100*o.shared/o.union).toFixed(2))+'% overlap. '+(!o.shared?'The two modeled basins share no upstream cells.':
+    r.nearest===r.largest?'Both rules chose the same pixel.':'One modeled D8 basin contains the other.'));
+  }
+  if(kind==='rank'){
+   describe('Nearest',nearest);describe('Largest',largest);
+   if(r.ties>1)facts.push(r.ties+' equally near centers · prefer larger area, then earlier row and column');
+   return reply((r.nearest===r.largest?'Both rules select the same pixel.':'The rules select different pixels.')+
+    ' Nearest minimizes distance from the reported point. Largest maximizes contributing area.');
+  }
+  if(r.stationId)facts.push('Reported station area · '+(r.reportedAreaKm2===null?'unknown':r.reportedAreaKm2+' km²'));
+  if(e.area!==null)facts.push('Area filter · '+e.area+' km² ±'+e.tolerance+'% · accepted range '+
+    number(e.area*(1-e.tolerance/100))+' to '+number(e.area*(1+e.tolerance/100))+' km²');
+  if(e.source!==null)facts.push('Required upstream pixel · '+address(e.source));
+  if(winner)describe('Evidence match',winner);
+  if(kind==='area'){
+   describe('Nearest',nearest);
+   if(r.nearest!==r.largest)describe('Largest',largest);
+   return reply((e.area===null?'No reference area filter was applied.':'The filter compares modeled area with the reference range.')+
+    ' The contributing area includes the outlet cell. It does not measure flow rate.');
+  }
+  if(r.clipped||r.noData)return reply('Coverage is incomplete. Obtain a grid covering the full search and repeat it before choosing a pixel.');
+  if(!r.survivors)return reply('No candidate satisfies all supplied constraints. Recheck the observations, units and upstream location before changing the search.');
+  if(winner)return reply('Only '+address(winner.index)+' satisfies the supplied evidence. '+(kind==='next'?
+    'Check it against a field landmark or an independent station survey.':'The two rankings alone cannot confirm an outlet.'));
+  const next=e.area===null?'Obtain an independent drainage area and its uncertainty.':
+   e.source===null?'Trace a known upstream tributary.':'Check the gauge against an independent field landmark.';
+  if(r.uncertain&&r.survivors===1)return reply('The remaining candidate has incomplete upstream coverage. Extend the terrain before relying on its area.');
+  return reply((e.area===null&&e.source===null?'No area or upstream constraint was applied. ':'Several candidates still fit. ')+next);
+ }
+ return {ask};
+})();
 const GeoDecision=(()=>{
  const panel=el('geoDecision'),cards=el('geoRanks'),status=el('geoVerdict');
  const area=el('geoReference'),tolerance=el('geoTolerance');

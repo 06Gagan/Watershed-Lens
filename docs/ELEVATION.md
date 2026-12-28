@@ -13,6 +13,39 @@ The source TIFF had no band unit tag. Based on the [service's elevation units](h
 | Service output | `b595f9bdb2c2f5e249d9b2cacfa1844a4badef9ee252990e155c2c34171f1bb0` |
 | Bundled TIFF | `e0a3f87b2ed4b3d81a5b8e77bcde21b76484b63d0b5583c890507ddb9ecbca65` |
 
+## Locate a gauge on the grid
+
+The offline basemap shades the original terrain. Its coordinates, scale and grid north use the grid transform. Modeled channels follow the active D8 calculation, including any fill or flat handling. They can include internal stops. Neither channel presence nor discharge is measured here.
+
+GPS entry accepts latitude then longitude in WGS 84 for UTM zone 10N (EPSG:32610). Proj4js converts to projected metres. Other supported UTM grids use their own projected coordinates. The west and north edges belong to the grid. East and south are excluded. A point on NoData cannot initiate a search.
+
+The minimum inclusive count is the area threshold divided by the cell area, rounded up. At 80 m spacing, 1 km² requires 157 cells. The raw sample has 2,126 qualifying cells. Rank centers inside or on the search circle by projected distance from the reported point. Equal distances prefer more contributing cells, then earlier row and column. No qualifying center means no proposal. Warnings distinguish an incomplete search from upstream area touching the grid edge or missing data.
+
+For the simulated point 42.900270°, −122.050825° on raw D8, a 300 m search at 1 km² suggests row 184, column 188. Its 631 cells cover 4.0384 km². A larger radius may reach a neighboring catchment. Check the intended tributary independently before using a proposed outlet. The [projection controls](../tests/projection.test.cjs), [forward trace](../tests/streams.test.cjs) and [browser exercise](../tests/geography.cjs) check the computation.
+
+## Compare proposals with evidence
+
+The largest rule maximizes contributing area, then prefers smaller distance and earlier row and column. Both rankings use the same radius and minimum area. Evidence tests every qualifying cell. A known upstream pixel must drain through the candidate. An area tolerance of 1% around 4.2 km² accepts 4.158–4.242 km² inclusive. This teaching example uses a simulated observation. Set tolerance from the quality of the actual reference when available.
+
+If missing upstream terrain could explain a low count, the area check stays uncertain. A search that crosses the grid or includes a missing center cannot establish a unique match. The paired map follows incoming D8 arrows from each outlet and counts both exclusive and shared cells. Overlap is the intersection divided by the union.
+
+The [USGS Dutton Creek record](https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items/USGS-425327122100600?f=json) gives a mapped stream location with original datum NAD83 and reported accuracy of ±1 arcsecond. Lens projects its GeoJSON coordinates into the grid. No drainage area accompanies this record. On raw Crater Lake terrain at 1 km² and 300 m, the nearest of seven qualifying centers lies about 213 m away. This is a modeled offset. It does not establish a survey error or a correct relocation.
+
+Station transfer projects WGS 84 coordinates into the loaded UTM grid and checks coverage and valid data. GHI selections use the reported CWC point and area when available. Oregon terrain cannot validate an Indian station. Manual inputs stay local. Editing the reported coordinates clears the station association and evidence.
+
+## Check the investigation reports
+
+The [browser export driver](../tests/gis-exports.cjs) saves both JSON reports and five upstream masks under the ignored GIS results folder. Run the [GIS environment commands](#reproduce) to compare them with [an independent calculation](../tests/gis.py). It projects the two locations with pyproj, scans all 65,536 centers using NumPy and checks each upstream cell against pysheds on the original terrain.
+
+| Raw D8, 300 m radius, minimum 1 km² | Centers | Nearest distance | Shared / union | Outcome |
+| --- | ---: | ---: | ---: | --- |
+| Dutton Creek | 7 | 213.373 m | 728 / 732 | Inconclusive without additional evidence |
+| Simulated point, 4.2 km² ±1% | 10 | 119.178 m | 0 / 1,414 | A third candidate at row 186, column 190 |
+
+These are repeatable computational checks on the same terrain. They cannot validate which cell corresponds to a field gauge. Distances use projected metres. The comparison allows 1 mm numerical difference. This tolerance describes software agreement, not positional accuracy.
+
+The JSON format `watershed-lens/gauge-1` uses zero-based row-major pixel indexes with −1 for an absent pick and null for unused evidence. The text view uses one-based rows and columns. A candidate's boundary flags mark upstream contact with the edge (1), missing data (2) or both (3). The overlap always compares nearest and largest. When a search exceeds 1,000 candidates, the report retains the first 1,000 in grid order plus named picks. The truncated flag indicates omissions. Counts and decisions use every candidate.
+
 ## GIS checks
 
 Rasterio 1.5.2 with GDAL 3.12.2 read bounds of 562400–582880 m east and 4744300–4764780 m north. The following one-based display locations use pixel centers. Elevations are rounded for display.

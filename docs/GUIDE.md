@@ -246,6 +246,28 @@ Learn and Terrain lab use synthetic grids. Elevation uses a bundled USGS sample 
 
 ## Inspect a real elevation grid
 
+### Locate a gauge
+
+On a fresh page, choose **Elevation → Inspect → Locate a gauge → Try sample point**. The point is fictional. The original USGS elevations are real. The app calculates D8 locally and draws modeled channels in blue. Compare the reported circle with the suggested diamond in the close-up.
+
+At 1 km² and 300 m, the nearest of ten candidate centers is about 119 m away. Reduce the radius to 100 m and select **Find nearest stream**. No center qualifies. Restore 300 m and raise the area threshold to see which channels disappear. Use **Inspect suggested pixel on main map** to follow the proposed cell without changing the reported coordinates.
+
+### Compare candidate basins
+
+Choose **Try sample point** on the original terrain. Scroll to **Which stream fits?**. The nearest and largest cells lie on separate streams. Check the map and the shared cell count. Try **Simulated 4.2 km² ±1%** to test all ten centers. A third candidate fits. Compare its basin with the nearest one. All 631 cells of the smaller basin drain through the evidence match.
+
+To challenge the result, inspect the largest candidate in row 183, column 192. Choose **Use selected pixel as upstream**. No candidate fits both clues. Clear evidence to start again.
+
+Open **Use a station record** and choose **USGS · Dutton Creek**. Check coverage with the default 1 km² threshold and 300 m radius. The record has no drainage area. Seven centers qualify and the app keeps the choice open. You can also enter a local record or use a selection from Stations on an overlapping terrain. Check the linked ID after a transfer. Failed transfers preserve the previous search.
+
+### Save a gauge investigation
+
+Open **Save investigation report** below the results. Use the text preview for a field discussion and JSON for checking individual cells. The overlap in both exports always compares nearest with largest, even when you explore a different pair on screen. A search with no hits can still be saved. After editing the point or evidence, run the search or test the candidates again.
+
+Review coordinates and station IDs before sharing. Keep the source terrain separately. The report records the calculation and cannot restore a workspace. The [GIS comparison](ELEVATION.md#check-the-investigation-reports) explains the independent checks.
+
+### Inspect pixels
+
 Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.
 
 The four task buttons share one map. Tap a pixel or use the arrow keys, zoom in and switch tasks. The pixel, zoom and any completed routing stay in place. The main map always provides **Run D8** and **Resolve flats**.

@@ -307,6 +307,27 @@ def compare_investigations():
               "shared/union", shared, union, "evidence pick", winner, flush=True)
 
 
+def compare_trials():
+    with rasterio.open(SAMPLE) as ds:
+        affine, crs = ds.transform, ds.crs
+        _, _, _, baseline = reference(ds.read(1), ds.read_masks(1) != 0, affine, crs, "raw", (196, 67))
+    for error in (0, 1):
+        summary = json.loads((OUT / f"mc-{error}.json").read_text(encoding="utf-8"))
+        assert summary["target"] == 49986 and summary["originalCells"] == baseline.sum()
+        assert summary["errorM"] == error and summary["trials"] == 24
+        with rasterio.open(OUT / f"mc-{error}.tif") as ds:
+            assert ds.transform == affine and ds.crs == crs and ds.nodata == -1
+            freq = ds.read(1).astype(float)
+        assert np.all((freq >= 0) & (freq <= 1)) and freq.flat[49986] == 1
+        hits = np.rint(freq * 24)
+        np.testing.assert_allclose(hits, freq * 24, atol=1e-6, rtol=0)
+        assert hits.sum() == sum(summary["counts"])
+        assert np.count_nonzero((hits > 0) & (hits < 24)) == summary["sometimes"]
+        if error == 0:
+            np.testing.assert_array_equal(freq, baseline)
+        print("Verified Monte Carlo raster and counts, error", error, flush=True)
+
+
 def compare_adjacent():
     # The individual comparisons above establish exact agreement with pysheds.
     # Contrast the two sites to catch a one-cell shift even when area matches.
@@ -334,3 +355,4 @@ if __name__ == "__main__":
         compare(case, outlet)
     compare_adjacent()
     compare_investigations()
+    compare_trials()

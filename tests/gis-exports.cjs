@@ -40,6 +40,20 @@ const dir=process.argv[2];
    if(name==='slope'||name==='gap')await page.evaluate(()=>selectPixel(dem.width*dem.height-1,true));
    await exportPixel(name);
    if(name==='raw'){
+    await page.click('#taskRouting');
+    await page.click('#mcLab > summary');
+    await page.click('#mcCreek');
+    for(const error of ['1','0']){
+     await page.fill('#mcError',error);
+     await page.click('#mcRun');
+     await page.waitForSelector('#mcResults:visible');
+     for(const [id,ext] of [['mcRaster','tif'],['mcSave','json']]){
+      const event=page.waitForEvent('download');
+      await page.click('#'+id);
+      await (await event).saveAs(path.join(dir,'mc-'+error+'.'+ext));
+     }
+    }
+    await page.click('#mcLab > summary');
     // Locate the first pixel in UTM metres, then step one 80 m cell south.
     await page.click('#taskInspect');
     await page.click('#geoLab > summary');

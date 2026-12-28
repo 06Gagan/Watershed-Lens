@@ -39,8 +39,9 @@ function verify(tmp) {
   if (normalized(bundle) !== normalized(fresh)) {
     throw new Error('assets/d8.js is out of date. Run npm run build and review the changes.');
   }
-  run('Model, scenario, evidence and skill tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs', 'tests/cases.test.cjs', 'tests/stations.test.cjs', 'tests/evidence.test.cjs', 'tests/skills.test.cjs', 'tests/codex-check.test.cjs', 'tests/ui.test.cjs');
+  run('Model, scenario, evidence and skill tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs', 'tests/cases.test.cjs', 'tests/stations.test.cjs', 'tests/evidence.test.cjs', 'tests/skills.test.cjs', 'tests/codex-check.test.cjs', 'tests/ui.test.cjs', 'tests/projection.test.cjs', 'tests/streams.test.cjs');
 
+  run('Outlet comparison', '--test', 'tests/candidates.test.cjs');
   const lesson = path.join(tmp, 'lesson');
   fs.mkdirSync(path.join(lesson, 'assets'), {recursive:true});
   const entry = path.join(lesson, 'index.html');

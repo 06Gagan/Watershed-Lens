@@ -3692,6 +3692,187 @@ function cancelRouting(){
  el('demCancel').hidden=true;el('demRun').hidden=false;
  el('demRunStatus').textContent='Calculation canceled. The previous map is still available.';
 }
+// EPSG:32610. The terrain bundle supplies Proj4js only after Elevation loads.
+const GeoProjection=(()=>{
+ let transform;
+ function utm(){
+  if(typeof proj4!=='function')throw new Error('Load the elevation grid before converting coordinates.');
+  return transform??=proj4('EPSG:4326','+proj=utm +zone=10 +datum=WGS84 +units=m');
+ }
+ function check(lat,lon,tolerance=0){
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||
+     lat<0-tolerance||lat>84+tolerance||lon< -126-tolerance||lon> -120+tolerance)
+   throw new RangeError('UTM zone 10N requires latitude 0 to 84 and longitude −126 to −120 degrees.');
+ }
+ return {
+  forward(lat,lon){
+   check(lat,lon);
+   // Proj4js uses longitude first. The form reads latitude first.
+   const [east,north]=utm().forward([lon,lat]);
+   return {east,north};
+  },
+  inverse(east,north){
+   if(!Number.isFinite(east)||!Number.isFinite(north)||
+      east<100000||east>900000||north<0||north>9400000)
+    throw new RangeError('Check the UTM zone 10N easting and northing in metres.');
+   const [lon,lat]=utm().inverse([east,north]);
+   // Allow floating point round-off at zone edges, then return valid degrees.
+   check(lat,lon,1e-10);
+   return {lat:Math.max(0,Math.min(84,lat)),lon:Math.max(-126,Math.min(-120,lon))};
+  }
+ };
+})();
+// Strict D8 counts include the target cell. Thresholds describe modeled
+// contributing area on the projected grid, not discharge or observed channels.
+const GeoStreams=(()=>{
+ function check(grid,flow){
+  const n=grid.width*grid.height;
+  if(!Number.isFinite(grid.size)||grid.size<=0||!n||grid.valid.length!==n||
+     flow?.counts?.length!==n||flow.boundary?.length!==n)
+   throw new RangeError('Route this elevation grid before finding streams.');
+  return n;
+ }
+ function extract(grid,flow,minKm2){
+  const n=check(grid,flow);
+  if(!Number.isFinite(minKm2)||minKm2<=0)throw new RangeError('Enter a positive area in km².');
+  const area=grid.size*grid.size;
+  // Recheck the preceding integer in area units. A round trip through km²
+  // can make an exact threshold appear a fraction above an integer count.
+  let minCells=Math.max(1,Math.ceil(minKm2*1e6/area));
+  if(!Number.isSafeInteger(minCells))throw new RangeError('Area threshold is too large.');
+  if((minCells-1)*area/1e6>=minKm2)minCells--;
+  else if(minCells*area/1e6<minKm2)minCells++;
+  const mask=new Uint8Array(n);
+  let total=0;
+  for(let i=0;i<n;i++)if(grid.valid[i]&&flow.counts[i]>=minCells){
+   mask[i]=1;
+   total++;
+  }
+  return {mask,total,minCells};
+ }
+ function snap(grid,flow,mask,east,north,radius,visit){
+  if(mask?.length!==check(grid,flow))throw new RangeError('Stream mask does not match this grid.');
+  if(!Number.isFinite(radius)||radius<0)throw new RangeError('Enter a nonnegative radius in metres.');
+  const {size,width,height,west,south}=grid;
+  if(!Number.isFinite(east)||!Number.isFinite(north)||
+     !(east>=west&&east<grid.east&&north<=grid.north&&north>south))
+   throw new RangeError('Point outside this grid.');
+  const x=east-west,y=grid.north-north;
+  const clipped=radius>Math.min(x,y,grid.east-east,north-south);
+  // Visit only the bounding window and test center distances from the
+  // original point. Rounding the gauge to its pixel first would move it.
+  const left=Math.max(0,Math.floor((x-radius)/size));
+  const right=Math.min(width-1,Math.floor((x+radius)/size));
+  const top=Math.max(0,Math.floor((y-radius)/size));
+  const bottom=Math.min(height-1,Math.floor((y+radius)/size));
+  let index=-1,distance=null,candidates=0,ties=0,noData=false;
+  for(let r=top;r<=bottom;r++){
+   const dy=grid.north-(r+.5)*size-north;
+   for(let c=left;c<=right;c++){
+    const i=r*width+c;
+    if(grid.valid[i]&&!mask[i])continue;
+    const d=Math.hypot(west+(c+.5)*size-east,dy);
+    if(d>radius)continue;
+    if(!grid.valid[i]){noData=true;continue}
+    candidates++;
+    if(visit)visit(i,d);
+    if(distance===null||d<distance){
+     index=i;
+     distance=d;
+     ties=1;
+    }else if(d===distance){
+     // Row-major traversal keeps the first index when areas also tie.
+     ties++;
+     if(flow.counts[i]>flow.counts[index])index=i;
+    }
+   }
+  }
+  return {index,distance,candidates,ties,clipped,noData,
+   areaKm2:index<0?null:flow.counts[index]*(size*size)/1e6,
+   boundary:index<0?0:flow.boundary[index]};
+ }
+ return {extract,snap};
+})();
+// The two rankings describe the search. Evidence tests every qualifying center,
+// even when neither ranking places it first.
+const GeoCandidates=(()=>{
+ function prepare(g,flow,{area=null,tolerance=10,source=null}={}){
+  if(area!==null&&(!Number.isFinite(area)||area<=0))
+   throw new RangeError('Enter a positive reference area in km².');
+  if(area!==null&&(!Number.isFinite(tolerance)||tolerance<0||tolerance>100))
+   throw new RangeError('Area tolerance must be between 0 and 100 percent.');
+  let route=null;
+  if(source!==null){
+   if(!Number.isInteger(source)||!g.valid[source]||flow.next?.length!==g.valid.length)
+    throw new RangeError('Choose a valid routed upstream pixel.');
+   // One forward trace makes membership constant-time for every candidate.
+   route=new Uint8Array(g.valid.length);
+   for(let i=source;i>=0;i=flow.next[i]){
+    if(!g.valid[i]||route[i])throw new Error('Invalid downstream path.');
+    route[i]=1;
+   }
+  }
+  return {area,tolerance,route};
+ }
+ // An upstream edge or gap can hide contributing cells. An area below the
+ // reference range then remains possible, but cannot confirm a match.
+ function verdict(g,f,i,{area,tolerance,route}){
+  if(route&&!route[i])return 'miss';
+  if(area!==null){
+   const measured=f.counts[i]*(g.size*g.size)/1e6;
+   const delta=(measured-area)/area*100;
+   const slack=1e-10;
+   if(delta>tolerance+slack)return 'large';
+   if(f.boundary[i])return 'partial';
+   if(delta< -tolerance-slack)return 'small';
+  }
+  return route||area!==null?'match':'open';
+ }
+ function check(g,flow,i,evidence){
+  if(!Number.isInteger(i)||!g.valid[i])return 'No valid candidate.';
+  const e=prepare(g,flow,evidence);
+  const code=verdict(g,flow,i,e);
+  return {
+   miss:'Excluded · the upstream trace misses this cell.',
+   large:'Excluded · area above the reference range.',
+   small:'Excluded · area below the reference range.',
+   partial:'Uncertain · upstream extent touches an edge or gap.',
+   match:e.route?(e.area===null?'Trace reaches this cell.':'Trace reaches this cell and area fits.'):'Area fits the reference range.',
+   open:'No evidence applied.'
+  }[code];
+ }
+ function compare(g,flow,mask,point,radius,evidence,visit){
+  const e=prepare(g,flow,evidence);
+  let largest=-1,bestDistance=Infinity,eligible=-1,survivors=0,uncertain=0;
+  const search=GeoStreams.snap(g,flow,mask,point.east,point.north,radius,(i,d)=>{
+   // Exact ties keep the first row-major center visited by snap.
+   if(largest<0||flow.counts[i]>flow.counts[largest]||
+      (flow.counts[i]===flow.counts[largest]&&d<bestDistance)){
+    largest=i;bestDistance=d;
+   }
+   const code=verdict(g,flow,i,e);
+   if(visit)visit(i,d,code);
+   if(code==='large'||code==='small'||code==='miss')return;
+   if(code==='partial')uncertain++;
+   if(!survivors)eligible=i;
+   survivors++;
+  });
+  const total=search.candidates;
+  let winner=-1,reason;
+  if(!total)reason='No qualifying stream center in the search.';
+  else if(e.area===null&&!e.route)reason='Add a reference area or an upstream pixel to test the candidates.';
+  else if(search.clipped||search.noData)reason='Inconclusive · the search reaches beyond available terrain.';
+  else if(!survivors)reason='No candidate fits all evidence. Check the point, threshold and observations.';
+  else if(survivors>1)reason='Inconclusive · multiple candidates remain possible.';
+  else if(uncertain)reason='Inconclusive · an edge or gap limits the upstream area.';
+  else{
+   winner=eligible;
+   reason='One modeled candidate fits the supplied evidence. Verify against field records.';
+  }
+  return {nearest:search.index,largest,eligible,total,survivors,uncertain,winner,reason};
+ }
+ return {compare,check,classify:(g,f,i,e)=>verdict(g,f,i,prepare(g,f,e))};
+})();
 let puzzle=null,puzzleCheck=null,playing=false,chosen=-1,trial=null,attempted=false,variantCount=0;
 const puzzleCells=Array.from({length:25},(_,i)=>{
  const b=document.createElement('button');

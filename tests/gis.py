@@ -246,6 +246,67 @@ def compare(name, point):
     return basin, path
 
 
+def compare_investigations():
+    """Rebuild the searches from fixed inputs without using the reported picks."""
+    with rasterio.open(SAMPLE) as ds:
+        z, valid, affine, crs = ds.read(1), ds.read_masks(1) != 0, ds.transform, ds.crs
+    _, nxt, acc, _ = reference(z, valid, affine, crs, "raw", POINTS["raw"])
+    to_grid = Transformer.from_crs(4326, crs, always_xy=True)
+    row, col = np.indices(z.shape)
+    x, y = affine * (col+.5, row+.5)
+    area = acc * abs(affine.determinant) / 1e6
+    for name, lon, lat, station in [
+        ("dutton", -122.168380555556, 42.8908722222222, "USGS-425327122100600"),
+        ("example", -122.050825, 42.900270, None),
+    ]:
+        report = json.loads((OUT / f"{name}-report.json").read_text(encoding="utf-8"))
+        assert report["stationId"] == station
+        assert report["radiusM"] == 300 and report["minAreaKm2"] == 1
+        east, north = to_grid.transform(lon, lat)
+        np.testing.assert_allclose([report["point"][k] for k in ("east", "north")],
+                                   [east, north], atol=.001, rtol=0)
+        # Scan every center, independently of the app's bounded search window.
+        distance = np.hypot(x-east, y-north)
+        ids = np.flatnonzero(valid & (area >= 1) & (distance <= 300)).tolist()
+        assert len(ids) == (7 if station else 10)
+        assert not np.any(valid & (area >= 1) & (distance <= 100))
+        assert sorted(c["index"] for c in report["candidates"]) == ids
+        assert report["total"] == len(ids)
+        for candidate in report["candidates"]:
+            i = candidate["index"]
+            assert candidate["cells"] == acc.flat[i]
+            np.testing.assert_allclose(candidate["areaKm2"], area.flat[i], atol=1e-10, rtol=0)
+            np.testing.assert_allclose(candidate["distanceM"], distance.flat[i], atol=.001, rtol=0)
+        nearest = min(ids, key=lambda i: (distance.flat[i], -acc.flat[i], i))
+        largest = min(ids, key=lambda i: (-acc.flat[i], distance.flat[i], i))
+        assert report["nearest"] == nearest and report["largest"] == largest
+        # The USGS record supplies no area. Only the synthetic case uses 4.2 km² ±1%.
+        remaining = ids if station else [i for i in ids if 4.158 <= area.flat[i] <= 4.242]
+        winner = -1 if station else remaining[0]
+        assert len(remaining) == (7 if station else 1)
+        assert report["survivors"] == len(remaining) and report["winner"] == winner
+        masks = {}
+        for i in {nearest, largest, winner} - {-1}:
+            r, c = divmod(i, z.shape[1])
+            _, _, _, mask = reference(z, valid, affine, crs, "raw", (r+1, c+1))
+            actual = np.fromfile(OUT / f"basin-{i}.bin", dtype=np.uint8).reshape(z.shape)
+            np.testing.assert_array_equal(actual, mask)
+            assert mask.sum() == acc.flat[i]
+            masks[i] = mask
+        shared = int((masks[nearest] & masks[largest]).sum())
+        union = int((masks[nearest] | masks[largest]).sum())
+        assert (shared, union) == (report["overlap"]["shared"], report["overlap"]["union"])
+        if station:
+            assert (shared, union) == (728, 732)
+        else:
+            assert (shared, union) == (0, 1414) and winner not in (nearest, largest)
+            # Contrary evidence: a drop starting on the largest stream misses the match.
+            assert winner in trace(nxt, nearest) and winner not in trace(nxt, largest)
+            assert masks[winner].flat[nearest] and not masks[winner].flat[largest]
+        print(name, "verified centers", len(ids), "nearest distance (m)", distance.flat[nearest],
+              "shared/union", shared, union, "evidence pick", winner, flush=True)
+
+
 def compare_adjacent():
     # The individual comparisons above establish exact agreement with pysheds.
     # Contrast the two sites to catch a one-cell shift even when area matches.
@@ -272,3 +333,4 @@ if __name__ == "__main__":
     for case, outlet in POINTS.items():
         compare(case, outlet)
     compare_adjacent()
+    compare_investigations()

@@ -42,6 +42,29 @@ const dir=process.argv[2];
    if(name==='raw'){
     // Locate the first pixel in UTM metres, then step one 80 m cell south.
     await page.click('#taskInspect');
+    await page.click('#geoLab > summary');
+    for(const key of ['example','dutton']){
+     if(key==='example'){
+      await page.click('#geoExample');
+      await page.click('#geoTrial');
+      await page.click('#geoReport > summary');
+     }else{
+      await page.click('#linkStation > summary');
+      await page.click('#linkApply');
+     }
+     const event=page.waitForEvent('download');
+     await page.click('#geoJson');
+     const file=path.join(dir,key+'-report.json');
+     await (await event).saveAs(file);
+     const fs=require('node:fs');
+     const report=JSON.parse(fs.readFileSync(file,'utf8'));
+     for(const i of new Set([report.nearest,report.largest,report.winner])){
+      if(i<0)continue;
+      const mask=await page.evaluate(index=>Array.from(basinMask(dem,demFlow,index)),i);
+      fs.writeFileSync(path.join(dir,'basin-'+i+'.bin'),Buffer.from(mask));
+     }
+    }
+    await page.click('#geoLab > summary');
     await page.fill('#demX','576120');
     await page.fill('#demY','4750820');
     await page.click('#demLookup button');

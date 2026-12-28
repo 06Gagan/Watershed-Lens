@@ -53,3 +53,13 @@ test('stale page fails verification without being repaired', t => {
   write('index.html', assemble().replace(/\n/g, '\r\n'));
   check(page);
 });
+
+test('nested lesson panels render once and cycles fail before delivery', t => {
+  const {root,write}=fixture(t);
+  write('shell.html','{{lesson.html}}\n<script>\n{{a.js}}\n{{b.js}}\n</script>\n');
+  write('lesson.html','<section>\n{{practice.html}}\n</section>\n');
+  write('practice.html','<button>Practice</button>\n');
+  assert.ok(assemble(root).startsWith('<section>\n<button>Practice</button>\n</section>'));
+  write('practice.html','{{lesson.html}}\n');
+  assert.throws(()=>assemble(root),/Missing or repeated UI source: lesson.html/);
+});

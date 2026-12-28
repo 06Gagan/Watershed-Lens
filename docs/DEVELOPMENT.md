@@ -8,7 +8,7 @@ Run the commands from the repository root with Node.js 24 and Git. Replace the e
 
 Find the screen in [the shell](../src/ui/shell.html). For example, the Crater Lake challenge has [control markup](../src/ui/elevation/view.html), [styles](../src/ui/elevation/style.css) and [edit and stability handlers](../src/ui/elevation/scenario.js). The solver lives separately in [scenario.ts](../src/scenario.ts). The other screen folders are `valleys` (Learn and Analyze), `junction`, `lab`, `teaching` and `stations`.
 
-1. Edit the relevant source. To add a file, put its relative path inside double braces on a line of its own in the shell. Include each HTML, CSS and JavaScript fragment once. Keep the final newline.
+1. Edit the relevant source. To add a file, put its relative path inside double braces on a line of its own in the shell or a nested HTML panel. Resolve paths from `src/ui`. Repeated or circular includes fail the build. Include each HTML, CSS and JavaScript fragment once. Keep the final newline.
 2. Run `npm run build:ui` for page edits or `npm run build` for a full build. Inspect the change in `index.html`. Open it locally and try the affected controls with the keyboard.
 3. Run `npm run verify`. It compares the committed page in memory before testing the offline copy. Include source and generated changes together.
 

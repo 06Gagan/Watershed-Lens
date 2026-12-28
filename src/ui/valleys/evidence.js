@@ -51,7 +51,7 @@ const lessons=[
  ['Where will the drop go?','A drop lands at the top left. Follow each arrow until you reach a bridge. Which bridge will it pass?','Pine bridge','Reed bridge'],
  ['Which land feeds Pine?','Now work backwards. Imagine rain falling on every square. Which squares send a drop through Pine?','Only the stream','Both left columns','The whole valley map'],
  ['Which slope is steeper?','At B3 the height is 7. East drops 4 in one step. Southeast drops 5 across a diagonal. Which way will the drop go?','East to B4','Southeast to C4'],
- ['Will a wider search help?','A gauge measures water passing a point. Our gauge is at Pine. The dashed circle limits where the tool can look. It picks the point fed by the most land. Widen the circle by one square. What happens?','Pine still wins','Reed wins','The arrows turn'],
+ ['Will a wider search help?','Our gauge is at Pine. Of the points inside the dashed circle, the tool picks the one fed by the most land. What changes if we widen it by one square?','Pine still wins','Reed wins','The arrows turn'],
  ['Which bridge should you keep?','Your records come from the gauge at Pine. Which outlet represents that same land after the wider search?','Keep Pine','Move to Reed']
 ];
 const rules=['nearest','largest','downstream'];
@@ -154,17 +154,16 @@ function renderEvidence(eligible){
  el('mapDecision').textContent=active?message:'';
  return {rejected,witness,match:active&&advice.kind==='single'?advice.gauge:null};
 }
-function compareWithPin(pin,target){
- updateCase({from:pin,to:target});
- el('compareView').click();
- if(!narrowMap.matches)el('fromGauge').focus();
-}
-function renderRules({pin,minimum,limit,rule}){
+function ruleSweep({pin,minimum}){
  if(lastSweep?.pin!==pin||lastSweep.minimum!==minimum){
   lastSweep={pin,minimum,...D8.outletSweep(cells,flow,5,pin,minimum)};
  }
- const {path,pool,steps}=lastSweep;
- const picks=D8.outletsAt(lastSweep,limit);
+ return lastSweep;
+}
+function renderRules({pin,minimum,limit,rule}){
+ const sweep=ruleSweep({pin,minimum});
+ const {path,pool,steps}=sweep;
+ const picks=D8.outletsAt(sweep,limit);
  const eligible=pool.slice(0,picks.size);
  const selected=picks[rule];
  el('pin').value=String(pin);
@@ -190,12 +189,12 @@ function renderRules({pin,minimum,limit,rule}){
  el('checkPick').hidden=!hit;
  if(hit){
   el('checkPick').textContent='Compare pin '+address(pin)+' → rule pick '+address(selected);
-  el('checkPick').onclick=()=>compareWithPin(pin,selected);
+  el('checkPick').onclick=()=>openComparison(selected);
  }
  el('compareFit').hidden=evidence.match===null;
  if(evidence.match!==null){
   el('compareFit').textContent='Compare '+address(pin)+' → '+address(evidence.match);
-  el('compareFit').onclick=()=>compareWithPin(pin,evidence.match);
+  el('compareFit').onclick=()=>openComparison(evidence.match);
  }
  el('poolList').innerHTML=eligible.map(p=>'<li>'+address(p.index)+' · distance '+distanceLabel(p.distance2)+
   ' · count '+p.count+(Number.isFinite(p.step)?' · on path':' · off path')+'</li>').join('')||'<li>None in this search.</li>';

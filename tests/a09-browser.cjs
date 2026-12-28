@@ -23,6 +23,8 @@ async function review(browser) {
   const key = name => page.keyboard.press(name);
   const active = () => page.evaluate(() => document.activeElement.id);
   async function press(name) {
+    if(await page.locator('#extraTools').getByRole('button',{name,exact:true,includeHidden:true}).count() &&
+       await page.isHidden('#extraTools'))await page.click('#moreTools');
     await page.getByRole('button',{name,exact:true}).focus();
     await key('Enter');
   }
@@ -1098,6 +1100,11 @@ async function review(browser) {
   assert.ok(await page.isVisible('#queuePanel'));
   await press('Learn');
   assert.ok(await page.isVisible('#lesson'));
+  await require('./keyboard-focus.cjs')(page);
+  await require('./rules-compare.cjs')(page);
+  await require('./mobile-learn.cjs')(page);
+  await require('./fast-track.cjs')(page);
+  await require('./nav-audit.cjs')(page);
   assert.deepEqual(errors,[]);
 }
 

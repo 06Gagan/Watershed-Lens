@@ -5,7 +5,7 @@ main{display:grid;grid-template-columns:1.2fr 1fr;gap:5%;align-items:start}figur
 svg{display:block;width:100%;border-radius:28px;background:#dae5c9}figcaption{font-size:14px;margin:12px 4px}
 section{padding:18px 0}h1{font:normal clamp(34px,4.1vw,56px)/1.03 Georgia,serif;letter-spacing:-1.5px;margin:18px 0}
 button{cursor:pointer;font:inherit;font-weight:600;border:1px solid #96aaa3;background:white;color:#143d3a;padding:11px 16px;border-radius:12px;margin:3px 3px 3px 0}
-button:hover{background:#dcf1e5}button:focus-visible,summary:focus-visible{outline:4px solid #b05412;outline-offset:2px}
+button:hover{background:#dcf1e5}button:focus-visible,summary:focus-visible,#pairTools select:focus-visible,#ruleInputs select:focus-visible{outline:4px solid #b05412;outline-offset:2px}
 .primary{background:#115850;color:white;border-color:#115850}.primary:hover{background:#0a413a}
 #feedback:not(:empty){border-left:4px solid #d27c31;background:#fff7e6;padding:13px;margin:16px 0}
 #progress{display:flex;gap:6px;margin:9px 0 24px}#progress i{height:6px;background:#d8e0d7;flex:1;border-radius:6px}
@@ -77,9 +77,11 @@ button[aria-pressed=true]{background:#115850;color:white}
 #groups b{display:block;font-size:20px}
 .shared{background:#97d8bd}.lost{background:#ffdb98}.gained{background:#ebd9fa}.outside{background:#e5e8e2}
 #baseline{font:inherit;color:inherit;padding:5px;border-radius:8px}
+#pairTools select,#pairTools button,#ruleInputs select{scroll-margin:8px}
 #pairTools{margin-top:8px;padding:8px;background:white;border-radius:12px;border:1px solid #96aaa3;font-size:15px}
 #pairTools:not([hidden]){display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:5px}
 #pairTools select,#pairTools button{color:inherit;font:inherit;border:1px solid #96aaa3;border-radius:8px;padding:7px}
+#pairNotice{flex-basis:100%;text-align:center}
 #pairTools button{background:#e2ece8;font-weight:650;margin:0}
 #compareInfo{background:white;border:1px solid #96aaa3;border-radius:14px;padding:12px;font-size:15px}
 #tour{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
@@ -146,6 +148,19 @@ main[hidden],#traceBox[hidden]{display:none}
 #result:focus-visible{outline:2px solid #115850}
 #junctionTitle:focus{outline:none}
 @media(max-width:480px){#modes{justify-content:center}#modes button{font-size:13px;padding:6px 4px}}
+@media screen and (max-width:760px){
+ #lesson #step{display:inline-block;vertical-align:middle;letter-spacing:1px;color:#115850}
+ #lesson #progress{display:inline-flex;width:32%;vertical-align:middle;margin:0 0 0 12px;gap:4px}
+ #lesson #question{font-size:clamp(24px,7vw,30px);letter-spacing:-.7px;margin:4px 0 6px}
+ #lesson #prompt{font-size:16px;line-height:1.3;margin:0 0 8px}
+ #lesson #lessonMap{width:min(100%,clamp(248px,36svh,340px));margin:auto}
+ #lesson #legend{font-size:14px;line-height:1.3;margin:5px 0 8px}
+ #choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #choices button{font-size:15px;line-height:1.2;padding:5px 3px;margin:0;min-height:44px}
+ #choices button:last-child:nth-child(odd){grid-column:1/-1}
+ #choices button.reveal{background:transparent;border-style:dashed}
+ #lesson #tools{margin-top:14px;border-top:1px solid #c5d4c8;padding-top:12px}
+}
 @media(max-width:760px){#junction{gap:8px}#branchMap{padding:7px}#junction h1{font-size:30px}}
 @media(max-width:760px){
  #searchControls{margin-top:8px;padding:8px 12px;background:white;border:1px solid #96aaa3;border-radius:14px}
@@ -165,4 +180,18 @@ main[hidden],#traceBox[hidden]{display:none}
  body.printing>*:not(#printReport){display:none!important}
  body.printing #printReport{display:block;color:black}
  body.printing{background:white}
+}
+
+#currentTool{border-left:1px solid #96aaa3;padding-left:8px;margin-left:4px;font:600 14px system-ui;letter-spacing:0;color:#115850}
+#modes button{min-height:44px}
+#modes button[aria-pressed=true],#moreTools[aria-describedby]{text-decoration:underline;text-underline-offset:3px}
+@media(min-width:761px){
+ #modes{flex:1;justify-content:flex-end}
+ #modes #extraTools:not([hidden]){justify-content:flex-end}
+}
+#extraTools:not([hidden]){display:flex;flex-basis:100%;flex-wrap:wrap;justify-content:center;gap:3px;padding-top:5px}
+#moreTools[aria-expanded=true]{background:#d4eee1}
+@media(max-width:480px){
+ #modes>button{margin:0;padding:8px 3px;font-size:13px}
+ #modes{gap:3px}
 }

@@ -14,7 +14,10 @@
 {{elevation/style.css}}
 {{guide/style.css}}
 </style>
-<header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
+<header>
+<b>Watershed Lens <span id="currentTool" hidden></span></b>
+<nav id="modes" aria-label="Workspaces"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="moreTools" aria-expanded="false" aria-controls="extraTools">More</button>
+<div id="extraTools" role="group" aria-label="Additional tools" hidden><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></nav></header>
 <dialog id="revealDialog" aria-labelledby="revealTitle">
 <strong id="revealTitle">See the answer in Analyze?</strong>
 <p id="revealText">Analyze shows the complete map. You can return to your unanswered prediction in Learn.</p>
@@ -32,6 +35,7 @@
 <pre id="printReport"></pre>
 <script src="assets/d8.js"></script>
 <script>
+{{map-controls.js}}
 {{valleys/setup.js}}
 {{valleys/evidence.js}}
 {{valleys/draw.js}}

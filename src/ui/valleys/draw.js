@@ -1,4 +1,5 @@
 function draw(){
+ placeLessonMap();
  hideReport();
  if(analyzing)syncReferences();
  const manual=analyzing&&view==='compare';
@@ -27,8 +28,8 @@ function draw(){
  const search=testing?renderRules(analysisCase):null;
  const source=testing?analysisCase.pin:activeSource(analysisCase,analyzing,checking);
  const path=search?.witness??search?.path??D8.trace(cells,source),wide=searching&&r===2,rank=searches[r-1];
- const chosen=manual?analysisCase.to:checking?21:rank[0].index;
- const from=manual?analysisCase.from:checking?16:analyzing?analysisCase.baseline:21;
+ const chosen=manual?analysisCase.to:checking?reflectionCase.to:rank[0].index;
+ const from=manual?analysisCase.from:checking?reflectionCase.from:analyzing?analysisCase.baseline:21;
  const kinds=comparing?showChange(from,chosen,source):null;
  if(manual)explainPair(from,chosen,source,kinds);
  if(analyzing){

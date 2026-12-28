@@ -34,7 +34,7 @@ main{display:grid;grid-template-columns:1.2fr 1fr;gap:5%;align-items:start}figur
 svg{display:block;width:100%;border-radius:28px;background:#dae5c9}figcaption{font-size:14px;margin:12px 4px}
 section{padding:18px 0}h1{font:normal clamp(34px,4.1vw,56px)/1.03 Georgia,serif;letter-spacing:-1.5px;margin:18px 0}
 button{cursor:pointer;font:inherit;font-weight:600;border:1px solid #96aaa3;background:white;color:#143d3a;padding:11px 16px;border-radius:12px;margin:3px 3px 3px 0}
-button:hover{background:#dcf1e5}button:focus-visible,summary:focus-visible{outline:4px solid #b05412;outline-offset:2px}
+button:hover{background:#dcf1e5}button:focus-visible,summary:focus-visible,#pairTools select:focus-visible,#ruleInputs select:focus-visible{outline:4px solid #b05412;outline-offset:2px}
 .primary{background:#115850;color:white;border-color:#115850}.primary:hover{background:#0a413a}
 #feedback:not(:empty){border-left:4px solid #d27c31;background:#fff7e6;padding:13px;margin:16px 0}
 #progress{display:flex;gap:6px;margin:9px 0 24px}#progress i{height:6px;background:#d8e0d7;flex:1;border-radius:6px}
@@ -106,9 +106,11 @@ button[aria-pressed=true]{background:#115850;color:white}
 #groups b{display:block;font-size:20px}
 .shared{background:#97d8bd}.lost{background:#ffdb98}.gained{background:#ebd9fa}.outside{background:#e5e8e2}
 #baseline{font:inherit;color:inherit;padding:5px;border-radius:8px}
+#pairTools select,#pairTools button,#ruleInputs select{scroll-margin:8px}
 #pairTools{margin-top:8px;padding:8px;background:white;border-radius:12px;border:1px solid #96aaa3;font-size:15px}
 #pairTools:not([hidden]){display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:5px}
 #pairTools select,#pairTools button{color:inherit;font:inherit;border:1px solid #96aaa3;border-radius:8px;padding:7px}
+#pairNotice{flex-basis:100%;text-align:center}
 #pairTools button{background:#e2ece8;font-weight:650;margin:0}
 #compareInfo{background:white;border:1px solid #96aaa3;border-radius:14px;padding:12px;font-size:15px}
 #tour{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
@@ -175,6 +177,19 @@ main[hidden],#traceBox[hidden]{display:none}
 #result:focus-visible{outline:2px solid #115850}
 #junctionTitle:focus{outline:none}
 @media(max-width:480px){#modes{justify-content:center}#modes button{font-size:13px;padding:6px 4px}}
+@media screen and (max-width:760px){
+ #lesson #step{display:inline-block;vertical-align:middle;letter-spacing:1px;color:#115850}
+ #lesson #progress{display:inline-flex;width:32%;vertical-align:middle;margin:0 0 0 12px;gap:4px}
+ #lesson #question{font-size:clamp(24px,7vw,30px);letter-spacing:-.7px;margin:4px 0 6px}
+ #lesson #prompt{font-size:16px;line-height:1.3;margin:0 0 8px}
+ #lesson #lessonMap{width:min(100%,clamp(248px,36svh,340px));margin:auto}
+ #lesson #legend{font-size:14px;line-height:1.3;margin:5px 0 8px}
+ #choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #choices button{font-size:15px;line-height:1.2;padding:5px 3px;margin:0;min-height:44px}
+ #choices button:last-child:nth-child(odd){grid-column:1/-1}
+ #choices button.reveal{background:transparent;border-style:dashed}
+ #lesson #tools{margin-top:14px;border-top:1px solid #c5d4c8;padding-top:12px}
+}
 @media(max-width:760px){#junction{gap:8px}#branchMap{padding:7px}#junction h1{font-size:30px}}
 @media(max-width:760px){
  #searchControls{margin-top:8px;padding:8px 12px;background:white;border:1px solid #96aaa3;border-radius:14px}
@@ -194,6 +209,20 @@ main[hidden],#traceBox[hidden]{display:none}
  body.printing>*:not(#printReport){display:none!important}
  body.printing #printReport{display:block;color:black}
  body.printing{background:white}
+}
+
+#currentTool{border-left:1px solid #96aaa3;padding-left:8px;margin-left:4px;font:600 14px system-ui;letter-spacing:0;color:#115850}
+#modes button{min-height:44px}
+#modes button[aria-pressed=true],#moreTools[aria-describedby]{text-decoration:underline;text-underline-offset:3px}
+@media(min-width:761px){
+ #modes{flex:1;justify-content:flex-end}
+ #modes #extraTools:not([hidden]){justify-content:flex-end}
+}
+#extraTools:not([hidden]){display:flex;flex-basis:100%;flex-wrap:wrap;justify-content:center;gap:3px;padding-top:5px}
+#moreTools[aria-expanded=true]{background:#d4eee1}
+@media(max-width:480px){
+ #modes>button{margin:0;padding:8px 3px;font-size:13px}
+ #modes{gap:3px}
 }
 #lab{gap:18px 4%;grid-template-columns:1fr 1fr;font-size:16px}
 #lab section{min-width:0;padding:0}
@@ -534,7 +563,10 @@ main[hidden],#traceBox[hidden]{display:none}
  #guide :is(button,input){scroll-margin-top:55px}
 }
 </style>
-<header><b>Watershed Lens</b><div id="modes"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></header>
+<header>
+<b>Watershed Lens <span id="currentTool" hidden></span></b>
+<nav id="modes" aria-label="Workspaces"><button id="learn" aria-pressed="true">Learn</button><button id="analyze" aria-pressed="false">Analyze</button><button id="moreTools" aria-expanded="false" aria-controls="extraTools">More</button>
+<div id="extraTools" role="group" aria-label="Additional tools" hidden><button id="openLab" aria-pressed="false">Terrain lab</button><button id="openTeaching" aria-pressed="false">Cases</button><button id="openJunction" aria-pressed="false">Junction</button><button id="toggleQueue" aria-controls="queuePanel" aria-expanded="false">Flow queue</button><button id="reset">Start over</button></div></nav></header>
 <dialog id="revealDialog" aria-labelledby="revealTitle">
 <strong id="revealTitle">See the answer in Analyze?</strong>
 <p id="revealText">Analyze shows the complete map. You can return to your unanswered prediction in Learn.</p>
@@ -579,7 +611,7 @@ main[hidden],#traceBox[hidden]{display:none}
 </div>
 </dialog>
 <main id="valleys">
-<figure>
+<figure id="lessonMap">
 <div id="guides" role="group" aria-label="Guided demos">
 <span>Guided demos</span>
 <button id="guideLearn" aria-haspopup="dialog"><span aria-hidden="true">↗</span> Read an arrow</button>
@@ -611,6 +643,7 @@ main[hidden],#traceBox[hidden]{display:none}
 <button id="reviewFacts">Review evidence</button>
 </div>
 <div id="pairTools" hidden>
+<div id="pairNotice" role="status" hidden></div>
 <label>From <select id="fromGauge"></select></label>
 <button id="swap" aria-label="Swap gauges">⇄ Swap</button>
 <label>To <select id="toGauge"></select></label>
@@ -1345,6 +1378,31 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <pre id="printReport"></pre>
 <script src="assets/d8.js"></script>
 <script>
+// A row-major map may show a cropped rectangle with the original grid stride.
+// The caller owns focus, selection and any calculation triggered by a move.
+function mapDestination(event,index,width,height,bounds){
+ if(event.altKey||event.metaKey||event.shiftKey||event.defaultPrevented)return null;
+ const {x,y,w,h}=bounds||{x:0,y:0,w:width,h:height};
+ let col=index%width,row=Math.floor(index/width);
+ if(event.ctrlKey&&event.key!=='Home'&&event.key!=='End')return null;
+ switch(event.key){
+  case 'ArrowLeft': col--;break;
+  case 'ArrowRight': col++;break;
+  case 'ArrowUp': row--;break;
+  case 'ArrowDown': row++;break;
+  case 'Home': col=x;if(event.ctrlKey)row=y;break;
+  case 'End': col=x+w-1;if(event.ctrlKey)row=y+h-1;break;
+  default:return null;
+ }
+ // At a boundary, keep keyboard focus on the map without scrolling the page.
+ event.preventDefault();
+ if(col<x||col>=x+w||row<y||row>=y+h||row*width+col===index)return null;
+ return row*width+col;
+}
+for(const map of document.querySelectorAll('#targets,#demCanvas,#senseMap')){
+ map.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home End Control+Home Control+End');
+ map.setAttribute('aria-description','Home and End move to the row edges. Hold Control to move to the first or last cell of this map.');
+}
 const el=id=>document.getElementById(id);
 const terrain=LensCase.heights;
 const cells=D8.route(terrain);
@@ -1356,11 +1414,13 @@ const reed=D8.watershed(flow,23);
 // The lesson has scripted sources. Analysis keeps a separate user-selected case.
 const initialFacts=[0,19].map(source=>({source,rule:'unknown',reference:''}));
 const ruleExample={pin:6,limit:9,minimum:9,rule:'nearest',landmark:null};
-const defaultCase=Object.freeze({source:0,baseline:21,radius:1,from:16,to:21,facts:initialFacts,skipped:[],...ruleExample});
+// E1 is the drop source. D2 and E2 are the two gauges in the final prediction.
+const reflectionCase=Object.freeze({source:20,from:16,to:21});
+const defaultCase=Object.freeze({source:0,baseline:21,radius:1,from:reflectionCase.from,to:reflectionCase.to,facts:initialFacts,skipped:[],...ruleExample});
 let analysisCase=defaultCase;
 const traceView={step:0};
 function activeSource(activeCase,inAnalysis,reflecting){
- return inAnalysis?activeCase.source:reflecting?20:0;
+ return inAnalysis?activeCase.source:reflecting?reflectionCase.source:0;
 }
 function outletName(i){
  return i===21?'Pine':i===23?'Reed':address(i);
@@ -1554,7 +1614,7 @@ const lessons=[
  ['Where will the drop go?','A drop lands at the top left. Follow each arrow until you reach a bridge. Which bridge will it pass?','Pine bridge','Reed bridge'],
  ['Which land feeds Pine?','Now work backwards. Imagine rain falling on every square. Which squares send a drop through Pine?','Only the stream','Both left columns','The whole valley map'],
  ['Which slope is steeper?','At B3 the height is 7. East drops 4 in one step. Southeast drops 5 across a diagonal. Which way will the drop go?','East to B4','Southeast to C4'],
- ['Will a wider search help?','A gauge measures water passing a point. Our gauge is at Pine. The dashed circle limits where the tool can look. It picks the point fed by the most land. Widen the circle by one square. What happens?','Pine still wins','Reed wins','The arrows turn'],
+ ['Will a wider search help?','Our gauge is at Pine. Of the points inside the dashed circle, the tool picks the one fed by the most land. What changes if we widen it by one square?','Pine still wins','Reed wins','The arrows turn'],
  ['Which bridge should you keep?','Your records come from the gauge at Pine. Which outlet represents that same land after the wider search?','Keep Pine','Move to Reed']
 ];
 const rules=['nearest','largest','downstream'];
@@ -1657,17 +1717,16 @@ function renderEvidence(eligible){
  el('mapDecision').textContent=active?message:'';
  return {rejected,witness,match:active&&advice.kind==='single'?advice.gauge:null};
 }
-function compareWithPin(pin,target){
- updateCase({from:pin,to:target});
- el('compareView').click();
- if(!narrowMap.matches)el('fromGauge').focus();
-}
-function renderRules({pin,minimum,limit,rule}){
+function ruleSweep({pin,minimum}){
  if(lastSweep?.pin!==pin||lastSweep.minimum!==minimum){
   lastSweep={pin,minimum,...D8.outletSweep(cells,flow,5,pin,minimum)};
  }
- const {path,pool,steps}=lastSweep;
- const picks=D8.outletsAt(lastSweep,limit);
+ return lastSweep;
+}
+function renderRules({pin,minimum,limit,rule}){
+ const sweep=ruleSweep({pin,minimum});
+ const {path,pool,steps}=sweep;
+ const picks=D8.outletsAt(sweep,limit);
  const eligible=pool.slice(0,picks.size);
  const selected=picks[rule];
  el('pin').value=String(pin);
@@ -1693,12 +1752,12 @@ function renderRules({pin,minimum,limit,rule}){
  el('checkPick').hidden=!hit;
  if(hit){
   el('checkPick').textContent='Compare pin '+address(pin)+' → rule pick '+address(selected);
-  el('checkPick').onclick=()=>compareWithPin(pin,selected);
+  el('checkPick').onclick=()=>openComparison(selected);
  }
  el('compareFit').hidden=evidence.match===null;
  if(evidence.match!==null){
   el('compareFit').textContent='Compare '+address(pin)+' → '+address(evidence.match);
-  el('compareFit').onclick=()=>compareWithPin(pin,evidence.match);
+  el('compareFit').onclick=()=>openComparison(evidence.match);
  }
  el('poolList').innerHTML=eligible.map(p=>'<li>'+address(p.index)+' · distance '+distanceLabel(p.distance2)+
   ' · count '+p.count+(Number.isFinite(p.step)?' · on path':' · off path')+'</li>').join('')||'<li>None in this search.</li>';
@@ -1707,6 +1766,7 @@ function renderRules({pin,minimum,limit,rule}){
  return {path,selected,eligible:new Set(eligible.map(p=>p.index)),...evidence};
 }
 function draw(){
+ placeLessonMap();
  hideReport();
  if(analyzing)syncReferences();
  const manual=analyzing&&view==='compare';
@@ -1735,8 +1795,8 @@ function draw(){
  const search=testing?renderRules(analysisCase):null;
  const source=testing?analysisCase.pin:activeSource(analysisCase,analyzing,checking);
  const path=search?.witness??search?.path??D8.trace(cells,source),wide=searching&&r===2,rank=searches[r-1];
- const chosen=manual?analysisCase.to:checking?21:rank[0].index;
- const from=manual?analysisCase.from:checking?16:analyzing?analysisCase.baseline:21;
+ const chosen=manual?analysisCase.to:checking?reflectionCase.to:rank[0].index;
+ const from=manual?analysisCase.from:checking?reflectionCase.from:analyzing?analysisCase.baseline:21;
  const kinds=comparing?showChange(from,chosen,source):null;
  if(manual)explainPair(from,chosen,source,kinds);
  if(analyzing){
@@ -1856,13 +1916,60 @@ function draw(){
  if(layer==='Elevation')el('legend').textContent+=' Numbers show terrain height.';
  if(layer==='D8 codes')el('legend').textContent+=' Esri D8 directions · → 1 · ↘ 2 · ↓ 4 · ↙ 8 · ← 16 · ↖ 32 · ↑ 64 · ↗ 128 · • stop.';
 }
-function button(group,label,fn,primary=false){
- const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(primary)b.className='primary';el(group).append(b);
+function showExtraTools(open){
+ el('extraTools').hidden=!open;
+ el('moreTools').setAttribute('aria-expanded',String(open));
 }
+// Some workspaces can also be opened directly from a lesson.
+new MutationObserver(()=>{
+ const active=el('extraTools').querySelector('[aria-pressed=true]');
+ const tool=el('toggleQueue').getAttribute('aria-expanded')==='true'?'Flow queue':active?.textContent;
+ el('currentTool').hidden=!tool;
+ el('currentTool').textContent=tool||'';
+ if(tool)el('moreTools').setAttribute('aria-describedby','currentTool');
+ else el('moreTools').removeAttribute('aria-describedby');
+}).observe(el('extraTools'),{subtree:true,attributeFilter:['aria-pressed','aria-expanded']});
+el('moreTools').onclick=()=>showExtraTools(el('extraTools').hidden);
+el('modes').addEventListener('focusout',event=>{
+ if(event.relatedTarget&&!el('modes').contains(event.relatedTarget))showExtraTools(false);
+});
+document.addEventListener('click',event=>{
+ if(!el('extraTools').hidden&&!el('modes').contains(event.target))showExtraTools(false);
+});
+el('modes').addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!el('extraTools').hidden){
+  showExtraTools(false);
+  el('moreTools').focus();
+ }
+});
+el('modes').addEventListener('click',event=>{
+ if(event.target.closest('button')&&event.target.id!=='moreTools'){
+  const restore=el('extraTools').contains(document.activeElement);
+  showExtraTools(false);
+  if(restore)el('moreTools').focus({preventScroll:true});
+ }
+});
+
+function button(group,label,fn,primary=false){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(primary)b.className='primary';el(group).append(b);return b;
+}
+const predictionHints=[
+ [null,'Start at A1. Follow its first arrow, then look for the next downward arrow.'],
+ ['Can rain on the hillside join the stream? Trace A1.',null,'Try a drop in the rightmost column. Which bridge does it reach?'],
+ [null,'A diagonal is longer. Divide its drop by √2 before comparing slopes.'],
+ ['Look for a new candidate just inside the wider circle. Compare its count.',null,'The radius changes which points qualify. Did any elevation change?'],
+ [null,'A larger watershed can drain different land. Follow the drop from A1 to check the record.']
+];
 function respond(answer){
+ const hint=predictionHints[stage][answer];
+ if(!shown&&hint){
+  el('feedback').textContent='Hint · '+hint+' Try again or reveal the explanation.';
+  el('feedback').scrollIntoView({block:'nearest'});
+  return;
+ }
  if(stage===2){el('cell').value='7';moveFocus(7)}
  shown=true;radius=stage>=3?2:1;draw();
- const correct=answer===[0,1,0,1,0][stage];
+ const correct=answer>=0&&!hint;
  const why=['The first arrow leads right. The drop then travels straight down to Pine. Try tracing the middle square of the top row instead.',
  'Rain on the left hillside also reaches Pine. The two left columns form its watershed, all the land draining through the bridge.',
  'East wins. Its slope is 4, while the diagonal slope is 5 ÷ √2 ≈ 3.54. Inspect B3 to check all eight neighbors.',
@@ -1883,9 +1990,14 @@ function respond(answer){
  button('actions','Try again',()=>start(stage));
  if(stage<lessons.length-1)button('actions','Next challenge →',()=>start(stage+1),true);
  else button('actions','Finish',finish,true);
+ if(narrowMap.matches)el('actions').scrollIntoView({block:'nearest'});
 }
 function compare(r){
  radius=r;draw();el('feedback').textContent=r===1?`Pine wins with ${pine.size}. Reed is outside the search. The flag stays at Pine.`:`Reed wins with ${reed.size}. No land is shared. The drop still passes Pine. Which bridge represents the flag?`;
+}
+function focusQuestion(){
+ el('question').focus();
+ if(narrowMap.matches)el('lesson').scrollIntoView({block:'start'});
 }
 function start(n,focus=true){
  el('actions').hidden=false;
@@ -1895,8 +2007,18 @@ function start(n,focus=true){
  el('question').textContent=title;el('prompt').textContent=prompt;
  for(const k of ['actions','feedback','choices'])el(k).replaceChildren();
  options.forEach((s,i)=>button('choices',s,()=>respond(i)));
- button('choices',n===3?'Skip and reveal':'Show me',()=>respond(-1));
- el('notes').open=false;draw();if(focus)el('question').focus();
+ button('choices',n===3?'Skip and reveal':'Show me',()=>respond(-1)).classList.add('reveal');
+ el('notes').open=false;draw();if(focus)focusQuestion();
+}
+function analyzeReflection(){
+ // Only this explicit action changes the investigation. The header still resumes it.
+ analysisCase=Object.freeze({...analysisCase,...reflectionCase});
+ traceView.step=0;
+ el('cell').value=String(reflectionCase.source);
+ moveFocus(reflectionCase.source);
+ view='compare';
+ mode(true);
+ focusMapControl(el('fromGauge'),'nearest');
 }
 function finish(){
  stage=reflection;shown=false;radius=1;
@@ -1904,17 +2026,22 @@ function finish(){
  el('prompt').textContent='Rain now falls at E1. Which gauge records that drop along with all the land feeding D2?';
  el('notes').open=false;el('inspection').open=false;learnInspector=false;
  for(const k of ['actions','choices','feedback'])el(k).replaceChildren();
- for(const i of [16,21])button('choices',address(i),()=>{
+ for(const i of [reflectionCase.from,reflectionCase.to])button('choices',address(i),()=>{
   shown=true;draw();
-  const correct=D8.watershed(flow,i).has(20);
+  const correct=D8.watershed(flow,i).has(reflectionCase.source);
   el('feedback').textContent=(correct?'You got it. ':'Check the path. ')+
-   'E1 drains straight to E2, below D2. E2 keeps all eight cells feeding D2 and adds E1 and E2. Here the larger area fits the question.';
-  el('actions').hidden=false;
+   'E1 drains straight to E2, below D2. E2 keeps all eight cells feeding D2 and adds E1 and E2. Compare D2 → E2 in Analyze, then swap the gauges. What changes?';
+  const actions=el('actions');
+  actions.replaceChildren();
+  button('actions','Trace E1 in Analyze',analyzeReflection,true);
+  button('actions','Try again',finish);
+  button('actions','Try Junction',()=>switchMap(true));
+  button('actions','Play again',()=>start(0));
+  actions.hidden=false;
+  if(narrowMap.matches)actions.scrollIntoView({block:'nearest'});
  });
- draw();el('question').focus();
  el('actions').hidden=true;
- button('actions','Try again',finish);
- button('actions','Try Junction',()=>switchMap(true),true);button('actions','Play again',()=>start(0),true);
+ draw();focusQuestion();
 }
 el('inspection').ontoggle=draw;
 function moveFocus(i){
@@ -1934,17 +2061,16 @@ for(const i of ids){
   else{el('inspection').open=true;draw()}
  };
  tile.onkeydown=e=>{
-  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-5,ArrowDown:5}[e.key];
-  if(!delta)return;
-  e.preventDefault();
-  if(i+delta<0||i+delta>=ids.length||delta===-1&&i%5===0||delta===1&&i%5===4)return;
-  moveFocus(i+delta);
+  const destination=mapDestination(e,i,5,5);
+  if(destination===null)return;
+  moveFocus(destination);
   el('targets').children[focusCell].focus();
  };
  el('targets').append(tile);
 }
 el('cell').onchange=()=>{moveFocus(Number(el('cell').value));draw()};
 function updateCase(changes){
+ if(changes.from!==undefined||changes.to!==undefined)el('pairNotice').hidden=true;
  if(changes.source!==undefined)traceView.step=0;
  analysisCase=Object.freeze({...analysisCase,...changes});
  draw();
@@ -1959,6 +2085,7 @@ el('layer').onchange=()=>{
  draw();
 };
 function setView(name){
+ el('pairNotice').hidden=true;
  view=name;
  for(const id of ['inspect','outlets','compare','rules'])pressed(id+'View',view===id);
  el('ruleInfo').hidden=view!=='rules';
@@ -1988,6 +2115,8 @@ function requestMap(name,open,demo=false){
  const warning=demo?'This demo may give you a hint.':name+' shows the complete map.';
  el('revealText').textContent=warning+' You can return to your unanswered prediction in Learn.';
  el('revealAnalysis').onclick=()=>{el('revealDialog').close();open()};
+ // The disclosure closes when the dialog opens. Return to a visible trigger on cancel.
+ if(el('extraTools').contains(document.activeElement))el('moreTools').focus({preventScroll:true});
  el('revealDialog').showModal();
 }
 el('analyze').onclick=()=>requestMap('Analyze',()=>mode(true));
@@ -2016,20 +2145,58 @@ for(const rule of rules)el(rule).onclick=()=>updateCase({rule});
 el('example').onclick=()=>{updateCase(ruleExample);el('pin').focus()};
 el('rulesView').onclick=el('tryRules').onclick=()=>{
  setView('rules');
- el('pin').focus({preventScroll:true});
- el('mapAndSearch').scrollIntoView({block:'nearest'});
+ focusMapControl(el('pin'),'nearest');
 };
 el('fromGauge').onchange=()=>updateCase({from:Number(el('fromGauge').value)});
 el('toGauge').onchange=()=>updateCase({to:Number(el('toGauge').value)});
 el('swap').onclick=()=>updateCase({from:analysisCase.to,to:analysisCase.from});
-el('compareView').onclick=()=>{
+// Only a direct handoff from Rules supplies a new pair. A null pick keeps the previous pair.
+function openComparison(target){
+ if(target!=null)analysisCase=Object.freeze({...analysisCase,from:analysisCase.pin,to:target});
  setView('compare');
- if(narrowMap.matches){
-  el('fromGauge').focus({preventScroll:true});
-  el('mapAndSearch').scrollIntoView({block:'start'});
+ if(target===null){
+  el('pairNotice').textContent='No rule pick. Showing the previous pair. Choose From and To manually.';
+  el('pairNotice').hidden=false;
  }
+ if(narrowMap.matches)focusMapControl(el('fromGauge'),'start');
+ else if(target!==undefined)el('fromGauge').focus();
+}
+el('compareView').onclick=()=>{
+ if(view!=='rules')return openComparison();
+ const {limit,rule}=analysisCase;
+ openComparison(D8.outletsAt(ruleSweep(analysisCase),limit)[rule]);
 };
 const narrowMap=matchMedia('(max-width:760px)');
+// Keep the map for context whenever the focused control fits alongside it.
+function revealControl(control){
+ control.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function focusMapControl(control,block){
+ el('mapAndSearch').scrollIntoView({block});
+ control.focus({preventScroll:true});
+ revealControl(control);
+}
+window.addEventListener('resize',()=>{
+ const active=document.activeElement;
+ if(active?.matches('#pairTools select, #pairTools button, #ruleInputs select'))revealControl(active);
+});
+// Move the existing map so reading and tab order follow the phone layout.
+function placeLessonMap(){
+ const compact=narrowMap.matches&&!analyzing&&el('queuePanel').hidden;
+ const figure=el('lessonMap'),lesson=el('lesson');
+ if(compact===(figure.parentElement===lesson))return;
+ const active=document.activeElement;
+ if(compact){
+  el('choices').before(figure);
+  el('actions').after(el('comparison'),el('tools'),el('guides'));
+ }else{
+  el('panel').before(figure);
+  figure.prepend(el('guides'),el('tools'));
+  figure.append(el('comparison'));
+ }
+ if(active&&active!==document.activeElement)active.focus({preventScroll:true});
+}
+narrowMap.addEventListener('change',placeLessonMap);
 function placeSearch(){
  const controls=el('searchControls'),active=document.activeElement;
  if(narrowMap.matches)el('mapAndSearch').append(controls);
@@ -2820,7 +2987,7 @@ el('loadTeaching').onchange=async e=>{
 // Station metadata stays separate from the synthetic terrain and D8 controls.
 const stationButton=document.createElement('button');
 stationButton.id='openStations';stationButton.textContent='Stations';
-el('openTeaching').after(stationButton);
+el('analyze').after(stationButton);
 pressed('openStations',false);
 stationButton.onclick=()=>{
  switchMap(false);setQueue(false);
@@ -4450,8 +4617,7 @@ el('demLookup').onsubmit=e=>{
   view='rules';
   analysisCase=Object.freeze({...analysisCase,...ruleExample,rule,limit:radius()});
   mode(true);
-  el('pin').focus();
-  el('mapAndSearch').scrollIntoView({block:'start'});
+  focusMapControl(el('pin'),'start');
  };
 })();
 start(0,false);

@@ -140,4 +140,11 @@ async function open(page,buffer){
     assert.match(await p.innerText('#senseStatus'),/151, column 224 · 1 reachable cell/);
   });
   console.log('PASS Firefox fractional exports, surface isolation and late comparison replies');
+  await run(firefox,async p=>{
+    await require('./keyboard-focus.cjs')(p);
+    await require('./rules-compare.cjs')(p);
+    await require('./mobile-learn.cjs')(p);
+    await require('./fast-track.cjs')(p);
+    await require('./nav-audit.cjs')(p);
+  });
 })().catch(e=>{console.error(e);process.exitCode=1});

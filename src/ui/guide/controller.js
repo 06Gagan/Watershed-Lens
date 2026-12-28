@@ -118,7 +118,6 @@
   view='rules';
   analysisCase=Object.freeze({...analysisCase,...ruleExample,rule,limit:radius()});
   mode(true);
-  el('pin').focus();
-  el('mapAndSearch').scrollIntoView({block:'start'});
+  focusMapControl(el('pin'),'start');
  };
 })();

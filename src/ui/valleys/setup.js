@@ -9,11 +9,13 @@ const reed=D8.watershed(flow,23);
 // The lesson has scripted sources. Analysis keeps a separate user-selected case.
 const initialFacts=[0,19].map(source=>({source,rule:'unknown',reference:''}));
 const ruleExample={pin:6,limit:9,minimum:9,rule:'nearest',landmark:null};
-const defaultCase=Object.freeze({source:0,baseline:21,radius:1,from:16,to:21,facts:initialFacts,skipped:[],...ruleExample});
+// E1 is the drop source. D2 and E2 are the two gauges in the final prediction.
+const reflectionCase=Object.freeze({source:20,from:16,to:21});
+const defaultCase=Object.freeze({source:0,baseline:21,radius:1,from:reflectionCase.from,to:reflectionCase.to,facts:initialFacts,skipped:[],...ruleExample});
 let analysisCase=defaultCase;
 const traceView={step:0};
 function activeSource(activeCase,inAnalysis,reflecting){
- return inAnalysis?activeCase.source:reflecting?20:0;
+ return inAnalysis?activeCase.source:reflecting?reflectionCase.source:0;
 }
 function outletName(i){
  return i===21?'Pine':i===23?'Reed':address(i);

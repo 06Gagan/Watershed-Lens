@@ -1,7 +1,7 @@
 // Station metadata stays separate from the synthetic terrain and D8 controls.
 const stationButton=document.createElement('button');
 stationButton.id='openStations';stationButton.textContent='Stations';
-el('openTeaching').after(stationButton);
+el('analyze').after(stationButton);
 pressed('openStations',false);
 stationButton.onclick=()=>{
  switchMap(false);setQueue(false);

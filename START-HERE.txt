@@ -11,11 +11,18 @@ Choose a starting point
   slopes and choose Inspect A1 in Analyze. Try Algorithm to see how the
   eight-direction model checks each available neighbor.
 
+  Practice on new grids
+  In Learn, open Predict the next step. Choose the steepest downhill
+  direction or stop at the center. For a worked example, open Why this
+  arrow? > Slopes and trace the selected neighbor in Algorithm.
+
   Investigate a gauge
   Choose Compare outlets. Move the radius from 2 to 3 and compare the
   three picks. Try the record from A1. Close the demo to discard the
   experiment or apply the B2 search settings in Rules. The sample record
   stays in the demo. Your own notes and evidence remain in the case.
+  In Analyze, open Guided investigations to compare two proposals for
+  C2. Save your case before editing settings if you want to keep it.
 
   Design a terrain challenge
 

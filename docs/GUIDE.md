@@ -28,9 +28,19 @@ Try **Swap**. Watch the two gained cells become two lost cells while the drop st
 
 Open **Why this arrow?** to inspect the selected square. Start at B3 for all eight neighbors. Select A1 for a corner or E2 for a stop. The outline shows the inspected cell. The blue drop stays at its original source.
 
+### Predict on unfamiliar grids
+
+Expand **Predict the next step · 4 new grids** in Learn. Read the center height. Choose a neighbor or select the center to stop. These 3×3 windows use the same strict D8 rule as Twin Valleys and have their own heights. Your first correct choices, answers after a hint or retry, and revealed explanations are counted separately. **Practice again** resets those counts. Practice stays in this page and is excluded from investigation exports.
+
+Read **Skills this round** to choose what to review. A first try describes this run only. Repeating gives you the same grids.
+
+In **Learn → Classroom**, print a blank worksheet or save a plain text practice record after finishing at least one grid. Explain one choice and check the preview before sharing. The file includes unfinished skills and excludes investigation notes. **Practice again**, **Start over** and reloading clear the page record. Keep a copy if you need it.
+
 ### From an arrow to the algorithm
 
 In **Learn**, select B3 and open **Why this arrow?**. **Arrow** names the chosen direction. **Slopes** lets you select a neighbor on a small height grid. The dashed outline on the map and the highlighted table row follow the same neighbor. **Algorithm** replays the routing scan clockwise from north. Choose **Next neighbor** to advance, or choose a neighbor to jump directly to its decision. **Finish scan** shows the final direction or stop.
+
+Select the southeast neighbor C4 under **Slopes**. Compare its bar with B4, then choose **Trace this choice in Algorithm** to enter the scan at that same neighbor. Use the slider to step backward to B4 and forward to C4. The comparison changes from the final winner to the best option found before that step. Bars scale to the slopes being compared. Level and uphill steps have no positive bar.
 
 | Step from B3 | Drop | Distance | Slope | Decision |
 | --- | ---: | ---: | ---: | --- |
@@ -48,6 +58,10 @@ Switch **Map** to **D8 codes** to see the direction numbers. East is 1 and south
 After question five, choose **Finish** for a reflection about rain at E1. Compare D2 and E2 before revealing the contributing areas. The inspector pauses during the B3 and E1 predictions and returns after you answer.
 
 ## Explore the same map in Analyze
+
+Open **Guided investigations**. Try **Test the largest area**, then **Follow the arrows**. Both use C2, radius 3 and minimum count 8. Compare each pick with the reported point, then trace B1. Which pick still captures that rain? **Find the control** takes you to the next setting. Use **Back to guided steps** near the map to return. Changing an answer’s inputs updates the instructions.
+
+Choosing a guide leaves the case alone. Changes you make with the normal controls update the current case. Save your original investigation before experimenting if you need both versions. Replaying a case closes the guide.
 
 Choose **Analyze** at any time. Turn on **Cell IDs** and inspect B3. On the keyboard, Tab into the map, move with the arrow keys and press Enter or Space to inspect. Switch between **Arrows**, **Elevation** and **Count**. Inspecting a cell leaves the blue drop at its current source.
 

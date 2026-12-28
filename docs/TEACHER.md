@@ -1,5 +1,13 @@
 # Teacher guide · Watershed Lens
 
+## One change, two routes
+
+Open **Learn → Classroom → Print blank D8 worksheet**. Ask learners to draw both arrows and justify any change before comparing answers. Both grids use unit squares with north up.
+
+In A, east wins with (14 − 9) ÷ 1 = 5. Northeast gives 7 ÷ √2 ≈ 4.95. In B, only the northeast height changes from 7 to 6. Its slope rises to 8 ÷ √2 ≈ 5.66 and beats east. Ask why rounding too early could hide the first difference.
+
+For the separate interactive grids, ask learners to save their practice record before repeating. Use their explanation to discuss one decision. A first try can follow earlier practice on the same grids. The text file is editable and cannot certify mastery.
+
 **Answer key included.** Give learners the [walkthrough](../README.md) and the extracted lesson. Keep this page separate until they have made their predictions.
 
 ## Assign a terrain exercise

@@ -125,9 +125,7 @@ el('senseMap').onclick=e=>{
  senseSource=(f.y+y)*dem.width+f.x+x;drawSense();
 };
 el('senseMap').onkeydown=e=>{
- const f=senseData,d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
- if(!d||!f)return;
- e.preventDefault();e.stopPropagation();
- const x=senseSource%dem.width+d[0],y=Math.floor(senseSource/dem.width)+d[1];
- if(x>=f.x&&x<f.x+f.w&&y>=f.y&&y<f.y+f.h){senseSource=y*dem.width+x;drawSense()}
+ if(!senseData)return;
+ const destination=mapDestination(e,senseSource,dem.width,dem.height,senseData);
+ if(destination!==null){senseSource=destination;drawSense()}
 };

@@ -444,7 +444,6 @@ main[hidden],#traceBox[hidden]{display:none}
 #variantTools{background:#eef4ef;border-radius:9px;margin:8px 0;padding:9px}
 #variantTools p{font-size:14px;margin:5px 0}
 #variantTools input{width:95px}
-#scenarioFeedback[data-pass="false"]{background:#fff2d9;border-left:3px solid #a7460a}
 #stabilityLab{padding:10px;border:1px solid #b8cec6;border-radius:10px;background:#f4f8f6;margin:10px 0}
 #stabilityLab summary{cursor:pointer;font-weight:bold}
 #decisionPanel{border:1px solid #b8cec6;border-radius:10px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
@@ -467,7 +466,9 @@ main[hidden],#traceBox[hidden]{display:none}
 #scenarioBoard button span{font-weight:bold}
 #scenarioBoard button b{font-size:14px;min-height:18px}
 #scenarioBoard button:focus-visible{outline:3px solid #8e3400;outline-offset:1px}
-#scenarioCheck,#scenarioFeedback:not(:empty){padding:8px;background:#e5f2eb;border-radius:8px}
+#scenarioCheck,#scenarioFeedback:not(:empty){padding:8px;border-radius:8px}
+#scenarioCheck,#scenarioFeedback[data-pass="true"]{background:#e5f2eb}
+#scenarioFeedback[data-pass="false"]{background:#fff2d9;border-left:3px solid #a7460a}
 #scenarioError:not(:empty){color:#852d0e}
 #biasLab p{margin:9px 0;line-height:1.4}
 #biasLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
@@ -517,6 +518,25 @@ main[hidden],#traceBox[hidden]{display:none}
 #demLookup button{margin:0}
 #demStatus:not(:empty){padding:9px;background:#fff2da;border-radius:8px}
 #elevation a{color:#115850}
+
+#demTasks{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr;gap:3px;margin:15px 0 10px;padding:4px;background:#dde8df;border-radius:12px}
+#elevation #demTasks button{margin:0;padding:8px 2px;border:0;border-radius:9px;background:transparent;font-size:14px;min-height:44px}
+#elevation #demTasks button:hover{background:#fff}
+#elevation #demTasks button[aria-pressed=true]{color:white;background:#115850}
+#elevation #pixelMoves button{font-size:14px;padding:6px 8px}
+#terrainData{margin-top:16px;padding-top:12px;border-top:1px solid #b7c8bb}
+#exportHint{background:#fff2d9;border-left:3px solid #a7460a;padding:10px}
+#demRunStatus{margin:6px 0}
+#elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
+@media screen and (min-width:761px) and (min-height:650px){
+ #terrainMap{position:sticky;top:0;padding-top:6px}
+ #demFrame{width:min(100%,max(280px,100vh - 390px))}
+}
+@media screen and (max-width:760px){
+ #elevation section{padding-top:6px}
+ #demFrame{width:min(100%,360px)}
+ #elevation #demTasks button{font-size:13px}
+}
 #guides:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:8px 10px;background:#e1ede4;border-radius:14px;margin-bottom:12px}
 #guides>span{font-size:13px;font-weight:700;color:#225449}
 #guides button{font-size:14px;padding:7px 10px;margin:0;border-color:#acc6b8;border-radius:9px}
@@ -889,7 +909,7 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 </section>
 </main>
 <main id="elevation" hidden>
-<section>
+<section id="terrainMap">
 <small>REAL TERRAIN · ELEVATION</small>
 <h1 id="demTitle" tabindex="-1">Elevation grid</h1>
 <div id="demMap" hidden>
@@ -903,16 +923,167 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <button id="demOut" aria-label="Zoom out" disabled>−</button><span id="demScale">1×</span><button id="demIn" aria-label="Zoom in">+</button>
 </div>
 <p id="demRunStatus" role="status">Run D8 to trace downhill flow on the original elevations.</p>
-<div id="flatReport" hidden><span id="flatStats"></span>
-<button id="longFlat">Longest crossing</button>
-<details><summary>How can equal heights drain?</summary>
-<p>Start at equal-height pixels with a lower neighbor. Count eight-neighbor steps back across the flat. Each arrow reduces this count by one. Where routes compete, prefer the next pixel farther from higher ground, then the first clockwise from north.</p>
-<p>A closed flat has no lower exit in this grid. Its pixels stay separate stops. Missing pixels and the outside of the map never provide exits.</p></details></div>
 <div id="demFrame"><canvas id="demCanvas" tabindex="0" aria-label="Elevation grid. Use arrow keys to inspect adjacent pixels." aria-describedby="demHelp"></canvas><span id="demCursor"></span></div>
 <div id="demLegend"><span id="demLow"></span><i></i><span id="demHigh"></span></div>
 <p id="demHelp">North is up. Click a pixel or use the arrow keys. Zoom centers on the selection. Gray marks NoData.</p>
 <p id="demCredit" hidden>Crater Lake, Oregon · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>. The lake surface is nearly level. This grid shows surface elevation, not lake depth.</p>
 </div>
+</section>
+<section>
+<p role="status" id="demStatus"></p>
+<div id="demInfo" hidden>
+<small id="demSize"></small>
+<div id="demReadout" role="status"><strong id="demHeight"></strong><span id="demCell"></span><br><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
+<div id="edgeWarning" role="status"></div>
+<div id="pixelMoves">
+<button id="demMiddle">Middle pixel</button><button id="demPeak">Highest pixel</button><button id="demCorner">Top left</button>
+<button id="demMost" hidden>Largest count</button><button id="demNext" hidden>Next downhill</button>
+</div>
+<div id="demTasks" role="group" aria-label="Terrain task">
+<button id="taskInspect" aria-controls="panelInspect" aria-pressed="true">Inspect</button>
+<button id="taskRouting" aria-controls="panelRouting" aria-pressed="false">Routing</button>
+<button id="taskChallenge" aria-controls="panelChallenge" aria-pressed="false">Challenge</button>
+<button id="taskExport" aria-controls="panelExport" aria-pressed="false">Export</button>
+</div>
+<div id="panelInspect" data-terrain-panel>
+<p id="demExplanation"></p>
+<form id="demLookup">
+<label>Easting (m)<input id="demX" type="number" step="any" required></label>
+<label>Northing (m)<input id="demY" type="number" step="any" required></label>
+<button>Find pixel</button>
+</form>
+<p id="demBounds"></p>
+<p id="demMissing"></p>
+</div>
+<div id="panelRouting" data-terrain-panel hidden>
+<div id="flatReport" hidden><span id="flatStats"></span>
+<button id="longFlat">Longest crossing</button>
+<details><summary>How can equal heights drain?</summary>
+<p>Start at equal-height pixels with a lower neighbor. Count eight-neighbor steps back across the flat. Each arrow reduces this count by one. Where routes compete, prefer the next pixel farther from higher ground, then the first clockwise from north.</p>
+<p>A closed flat has no lower exit in this grid. Its pixels stay separate stops. Missing pixels and the outside of the map never provide exits.</p></details></div>
+<div id="fillTools">
+<small>PRIORITY-FLOOD · WHAT IF?</small>
+<p id="fillPrompt"></p>
+<button id="fillProtect" aria-pressed="false">Preserve lake</button>
+<button id="fillEdges" aria-pressed="false">Fill to grid edges</button>
+<div id="fillStats" role="status"></div>
+<button id="deepest" hidden>Largest fill</button>
+<details><summary>How to interpret a fill</summary>
+<p>The lowest route to a valid outer edge sets the spill height. Preserving a pixel adds its original height as an internal endpoint. NoData blocks passage. Isolated regions without an endpoint stay unchanged and unscored.</p>
+<p>Fill depth is the increase in elevation. Volume sums that increase over pixel footprints. Neither measures actual lake depth or stored water. Check survey data, imagery and known outlets before accepting a change. Filling can create level surfaces where strict D8 still stops.</p></details>
+</div>
+<details id="gisCheck" hidden>
+<summary>How does pysheds compare here?</summary>
+<p>At this filled lake center, Lens goes northeast ↗ and pysheds 0.5 goes east →. Both routes end at row 5, column 256.</p>
+<p>Trace upstream instead. Lens finds 36 cells and pysheds finds 38. Only the center is shared. The two methods break ties across level ground differently. This comparison uses the bundled sample and edge fill only.</p>
+</details>
+<details id="splitLab">
+<summary>Compare D8 and split flow</summary>
+<p>Try <strong>Highest pixel</strong>. D8 sends everything one way. Switch methods to see how the same terrain can split flow.</p>
+<div id="splitMethods" role="group" aria-label="Split flow method">
+<button id="useMfd" aria-pressed="true">MFD · slope power</button>
+<button id="useDinf" aria-pressed="false">D∞ · angle</button>
+</div>
+<label id="powerLabel">Slope power <select id="splitPower"><option value="1">1 · proportional</option><option value="2">2 · squared</option><option value="4">4 · steeper paths favored</option></select></label>
+<p id="splitCaption"></p>
+<div id="splitGrid"></div>
+<p id="facetNote" hidden></p>
+<p id="splitResult" role="status"></p>
+<details><summary>How are shares calculated?</summary>
+<p><strong>MFD</strong> (multiple flow direction) divides each positive drop by the distance to its neighbor. Diagonals travel √2 times as far. Raise each slope to the selected power, then divide by the sum of those weights.</p>
+<p><strong>D∞</strong> (D-infinity) tests eight triangles, each joining the center, a side and an adjacent diagonal. The steepest downhill direction can fall between two arrows. Split the 45° sector by angle. An exact arrow receives everything. At edges or gaps only valid triangles and downhill edges compete. Displayed percentages are rounded.</p>
+<p>Each valid pixel adds one unit. Only downhill steps count here, even when Resolve flats is on. Equal heights and missing pixels receive no share. A stop keeps its total. Shares describe modeled contributions, not probabilities or measured discharge.</p>
+<p id="splitBalance"></p>
+</details>
+</details>
+<details id="senseLab">
+<summary>How sensitive is this watershed?</summary>
+<p>Keep one target fixed. Compare how much of each upstream pixel reaches it under different assumptions.</p>
+<button id="senseDemo">Try lake example</button>
+<div id="senseCompare" role="group" aria-label="What to compare">
+<button id="byPower" aria-pressed="true">Slope powers</button>
+<button id="byMethod" aria-pressed="false">Routing methods</button>
+</div>
+<div id="sensePower" hidden><label>MFD power <select id="methodPower"><option>1</option><option>2</option><option>4</option></select></label></div>
+<p id="senseStatus" role="status"></p>
+<div id="senseReport" hidden>
+<div id="senseChoices">
+<button aria-pressed="true"><span></span><strong></strong></button>
+<button aria-pressed="false"><span></span><strong></strong></button>
+<button aria-pressed="false"><span></span><strong></strong></button>
+</div>
+<p id="senseReadout" role="status"></p>
+<p id="senseRange"></p>
+<details id="gaugePair">
+<summary>Are we counting flow twice?</summary>
+<p>Pin the current pixel as A, then select B on the main map. Or compare this pixel with its next strict D8 neighbor in one step.</p>
+<button id="gaugePin">Pin A</button>
+<button id="gaugeNext">Compare next D8 cell</button>
+<button id="gaugeClear" hidden>Clear A</button>
+<p id="gaugeHint"></p>
+<div id="gaugeResult" hidden aria-live="polite">
+<p id="gaugeLink"></p>
+<div id="gaugeBar" aria-hidden="true"><i></i><i></i><i></i></div>
+<p id="gaugeParts"></p>
+<dl id="pairMath">
+<div><dt>A</dt><dd id="gaugeFirst"></dd></div>
+<div><dt>B</dt><dd id="gaugeSecond"></dd></div>
+<div><dt>Subtract shared flow</dt><dd id="gaugeShared"></dd></div>
+<div><dt>Counted once</dt><dd id="gaugeCombined"></dd></div>
+</dl>
+<p id="gaugeArea"></p>
+</div>
+<details><summary>Check the whole grid</summary>
+<p id="gaugeMass"></p>
+<p>Each valid pixel adds one unit. Add the totals at all final stops to check the balance. Adding intermediate readings can count the same contribution repeatedly. These units represent modeled area, not measured discharge.</p>
+</details>
+</details>
+<button id="senseZoom" aria-pressed="false">Target close-up</button>
+<canvas id="senseMap" tabindex="0" aria-label="Upstream shares. Use arrow keys to inspect a source without moving the target." aria-describedby="senseLegend"></canvas>
+<p id="senseLegend">Darker teal means a larger share, up to 100%. Cream means zero, gray means missing. The black cross marks the target. Click or use arrow keys to move the orange source ring.</p>
+<p id="senseSource" role="status"></p>
+<button id="senseMax">Largest share change</button>
+<details id="shareExports">
+<summary>Export the comparison</summary>
+<p>Save the selected model’s full grid of shares from 0 to 1. The CSV compares all five settings at this target and includes a pinned pair when available.</p>
+<button id="saveShare">Share GeoTIFF</button>
+<button id="saveComparison">Comparison CSV</button>
+<p id="shareStatus" role="status"></p>
+</details>
+<details><summary>Why does the area change?</summary>
+<p>Each pixel contributes its area multiplied by the fraction that reaches the target. These fractions can change even when the same pixels have downhill paths. Increasing the power favors steeper paths, which may lead elsewhere.</p>
+<p>D8 sends everything to one neighbor. D∞ follows an angle to one or two neighbors. MFD shares flow among all lower neighbors. For each source we add its contributions along every path to the target. A path that carries 60% and then 50% delivers 30% of the original unit.</p>
+<p>All comparisons use the same heights and exclude equal-height crossings. The main map and its basin mask still use D8. The spread measures sensitivity to these settings, not a confidence interval.</p>
+</details>
+</div>
+</details>
+<details id="biasLab">
+<summary>Does the grid steer flow?</summary>
+<p>Rotate a synthetic slope. Try 22° and then 23° on the plane. Watch the three directions below. Your elevation map stays unchanged.</p>
+<div id="biasSetup">
+<label>Terrain<select id="biasShape"><option value="plane">Plane</option><option value="cone">Cone</option><option value="bowl">Bowl</option></select></label>
+<label>MFD power<select id="biasPower"><option>1</option><option>2</option><option>4</option></select></label>
+</div>
+<label for="biasAngle">Downhill angle · <b id="biasDegrees"></b> north of east</label>
+<input id="biasAngle" type="range" min="0" max="90" value="20">
+<label for="biasSteps">Grid moves · <b id="biasCount"></b></label>
+<input id="biasSteps" type="range" min="1" max="10" value="10">
+<div id="biasMethods" role="group" aria-label="Direction from the start to the center of the final distribution">
+<button aria-pressed="true">D8<strong></strong></button>
+<button aria-pressed="false">D∞<strong></strong></button>
+<button aria-pressed="false">MFD<strong></strong></button>
+</div>
+<canvas id="biasCanvas" width="690" height="690" role="img" aria-label="Synthetic flow experiment" aria-describedby="biasStats biasKey"></canvas>
+<p id="biasKey">Dashed line · downhill reference. Solid line · center of the moving flow. Darker squares receive larger final shares.</p>
+<p id="biasStats" role="status"></p>
+<details><summary>How to read the experiment</summary>
+<p>One unit starts at the white dot. The angles on the buttons point from there to the weighted center after the selected moves. On a plane, D8 switches from east to northeast as the angle passes 22.5°.</p>
+<p>Offset measures how far that center lies to either side of the reference line. Spread measures how widely the final shares fan out around their center, perpendicular to the reference. Both use cell widths. A centered result can still be widely spread.</p>
+<p>A plane has parallel downhill paths. A cone slopes away from its peak and a bowl slopes toward its bottom. A move can cross a side or a diagonal, so equal moves need not cover equal distances. This experiment measures geometry, not travel time.</p>
+</details>
+</details>
+</div>
+<div id="panelChallenge" data-terrain-panel hidden>
 <details id="scenarioLab">
 <summary>Design a terrain challenge</summary>
 <p>Can you steer the drop to a different edge by changing one or two heights? Try a local 5 × 5 window. The full terrain stays unchanged.</p>
@@ -1013,138 +1184,9 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p>Rows A–E run downward. Columns 1–5 run right. The center of the window comes from the original grid, even if a filled layer is visible. Heights are shown in metres to one decimal. D8 uses the stored heights and chooses the steepest downhill slope, clockwise from north for ties.</p>
 <p>Only unlocked interior cells other than the start can change. Try a whole number of metres up or down. Each attempt starts fresh. The route ends at the first edge cell it touches or at an interior stop. This local exercise cannot establish a real outlet or recommend earthworks.</p></details>
 </details>
-<details id="biasLab">
-<summary>Does the grid steer flow?</summary>
-<p>Rotate a synthetic slope. Try 22° and then 23° on the plane. Watch the three directions below. Your elevation map stays unchanged.</p>
-<div id="biasSetup">
-<label>Terrain<select id="biasShape"><option value="plane">Plane</option><option value="cone">Cone</option><option value="bowl">Bowl</option></select></label>
-<label>MFD power<select id="biasPower"><option>1</option><option>2</option><option>4</option></select></label>
 </div>
-<label for="biasAngle">Downhill angle · <b id="biasDegrees"></b> north of east</label>
-<input id="biasAngle" type="range" min="0" max="90" value="20">
-<label for="biasSteps">Grid moves · <b id="biasCount"></b></label>
-<input id="biasSteps" type="range" min="1" max="10" value="10">
-<div id="biasMethods" role="group" aria-label="Direction from the start to the center of the final distribution">
-<button aria-pressed="true">D8<strong></strong></button>
-<button aria-pressed="false">D∞<strong></strong></button>
-<button aria-pressed="false">MFD<strong></strong></button>
-</div>
-<canvas id="biasCanvas" width="690" height="690" role="img" aria-label="Synthetic flow experiment" aria-describedby="biasStats biasKey"></canvas>
-<p id="biasKey">Dashed line · downhill reference. Solid line · center of the moving flow. Darker squares receive larger final shares.</p>
-<p id="biasStats" role="status"></p>
-<details><summary>How to read the experiment</summary>
-<p>One unit starts at the white dot. The angles on the buttons point from there to the weighted center after the selected moves. On a plane, D8 switches from east to northeast as the angle passes 22.5°.</p>
-<p>Offset measures how far that center lies to either side of the reference line. Spread measures how widely the final shares fan out around their center, perpendicular to the reference. Both use cell widths. A centered result can still be widely spread.</p>
-<p>A plane has parallel downhill paths. A cone slopes away from its peak and a bowl slopes toward its bottom. A move can cross a side or a diagonal, so equal moves need not cover equal distances. This experiment measures geometry, not travel time.</p>
-</details>
-</details>
-</section>
-<section>
-<button id="demSample">Load Crater Lake</button><button id="demDownload" hidden>Save sample TIFF</button>
-<p><label>Open a local elevation GeoTIFF<input id="demFile" type="file" accept=".tif,.tiff,image/tiff"></label></p>
-<p role="status" id="demStatus"></p>
-<div id="demInfo" hidden>
-<small id="demSize"></small>
-<div id="demReadout" role="status"><strong id="demHeight"></strong><span id="demCell"></span><br><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
-<details id="splitLab">
-<summary>Compare D8 and split flow</summary>
-<p>Try <strong>Highest pixel</strong>. D8 sends everything one way. Switch methods to see how the same terrain can split flow.</p>
-<div id="splitMethods" role="group" aria-label="Split flow method">
-<button id="useMfd" aria-pressed="true">MFD · slope power</button>
-<button id="useDinf" aria-pressed="false">D∞ · angle</button>
-</div>
-<label id="powerLabel">Slope power <select id="splitPower"><option value="1">1 · proportional</option><option value="2">2 · squared</option><option value="4">4 · steeper paths favored</option></select></label>
-<p id="splitCaption"></p>
-<div id="splitGrid"></div>
-<p id="facetNote" hidden></p>
-<p id="splitResult" role="status"></p>
-<details><summary>How are shares calculated?</summary>
-<p><strong>MFD</strong> (multiple flow direction) divides each positive drop by the distance to its neighbor. Diagonals travel √2 times as far. Raise each slope to the selected power, then divide by the sum of those weights.</p>
-<p><strong>D∞</strong> (D-infinity) tests eight triangles, each joining the center, a side and an adjacent diagonal. The steepest downhill direction can fall between two arrows. Split the 45° sector by angle. An exact arrow receives everything. At edges or gaps only valid triangles and downhill edges compete. Displayed percentages are rounded.</p>
-<p>Each valid pixel adds one unit. Only downhill steps count here, even when Resolve flats is on. Equal heights and missing pixels receive no share. A stop keeps its total. Shares describe modeled contributions, not probabilities or measured discharge.</p>
-<p id="splitBalance"></p>
-</details>
-</details>
-<details id="senseLab">
-<summary>How sensitive is this watershed?</summary>
-<p>Keep one target fixed. Compare how much of each upstream pixel reaches it under different assumptions.</p>
-<button id="senseDemo">Try lake example</button>
-<div id="senseCompare" role="group" aria-label="What to compare">
-<button id="byPower" aria-pressed="true">Slope powers</button>
-<button id="byMethod" aria-pressed="false">Routing methods</button>
-</div>
-<div id="sensePower" hidden><label>MFD power <select id="methodPower"><option>1</option><option>2</option><option>4</option></select></label></div>
-<p id="senseStatus" role="status"></p>
-<div id="senseReport" hidden>
-<div id="senseChoices">
-<button aria-pressed="true"><span></span><strong></strong></button>
-<button aria-pressed="false"><span></span><strong></strong></button>
-<button aria-pressed="false"><span></span><strong></strong></button>
-</div>
-<p id="senseReadout" role="status"></p>
-<p id="senseRange"></p>
-<details id="gaugePair">
-<summary>Are we counting flow twice?</summary>
-<p>Pin the current pixel as A, then select B on the main map. Or compare this pixel with its next strict D8 neighbor in one step.</p>
-<button id="gaugePin">Pin A</button>
-<button id="gaugeNext">Compare next D8 cell</button>
-<button id="gaugeClear" hidden>Clear A</button>
-<p id="gaugeHint"></p>
-<div id="gaugeResult" hidden aria-live="polite">
-<p id="gaugeLink"></p>
-<div id="gaugeBar" aria-hidden="true"><i></i><i></i><i></i></div>
-<p id="gaugeParts"></p>
-<dl id="pairMath">
-<div><dt>A</dt><dd id="gaugeFirst"></dd></div>
-<div><dt>B</dt><dd id="gaugeSecond"></dd></div>
-<div><dt>Subtract shared flow</dt><dd id="gaugeShared"></dd></div>
-<div><dt>Counted once</dt><dd id="gaugeCombined"></dd></div>
-</dl>
-<p id="gaugeArea"></p>
-</div>
-<details><summary>Check the whole grid</summary>
-<p id="gaugeMass"></p>
-<p>Each valid pixel adds one unit. Add the totals at all final stops to check the balance. Adding intermediate readings can count the same contribution repeatedly. These units represent modeled area, not measured discharge.</p>
-</details>
-</details>
-<button id="senseZoom" aria-pressed="false">Target close-up</button>
-<canvas id="senseMap" tabindex="0" aria-label="Upstream shares. Use arrow keys to inspect a source without moving the target." aria-describedby="senseLegend"></canvas>
-<p id="senseLegend">Darker teal means a larger share, up to 100%. Cream means zero, gray means missing. The black cross marks the target. Click or use arrow keys to move the orange source ring.</p>
-<p id="senseSource" role="status"></p>
-<button id="senseMax">Largest share change</button>
-<details id="shareExports">
-<summary>Export the comparison</summary>
-<p>Save the selected model’s full grid of shares from 0 to 1. The CSV compares all five settings at this target and includes a pinned pair when available.</p>
-<button id="saveShare">Share GeoTIFF</button>
-<button id="saveComparison">Comparison CSV</button>
-<p id="shareStatus" role="status"></p>
-</details>
-<details><summary>Why does the area change?</summary>
-<p>Each pixel contributes its area multiplied by the fraction that reaches the target. These fractions can change even when the same pixels have downhill paths. Increasing the power favors steeper paths, which may lead elsewhere.</p>
-<p>D8 sends everything to one neighbor. D∞ follows an angle to one or two neighbors. MFD shares flow among all lower neighbors. For each source we add its contributions along every path to the target. A path that carries 60% and then 50% delivers 30% of the original unit.</p>
-<p>All comparisons use the same heights and exclude equal-height crossings. The main map and its basin mask still use D8. The spread measures sensitivity to these settings, not a confidence interval.</p>
-</details>
-</div>
-</details>
-<div id="fillTools">
-<small>PRIORITY-FLOOD · WHAT IF?</small>
-<p id="fillPrompt"></p>
-<button id="fillProtect" aria-pressed="false">Preserve lake</button>
-<button id="fillEdges" aria-pressed="false">Fill to grid edges</button>
-<div id="fillStats" role="status"></div>
-<button id="deepest" hidden>Largest fill</button>
-<details><summary>How to interpret a fill</summary>
-<p>The lowest route to a valid outer edge sets the spill height. Preserving a pixel adds its original height as an internal endpoint. NoData blocks passage. Isolated regions without an endpoint stay unchanged and unscored.</p>
-<p>Fill depth is the increase in elevation. Volume sums that increase over pixel footprints. Neither measures actual lake depth or stored water. Check survey data, imagery and known outlets before accepting a change. Filling can create level surfaces where strict D8 still stops.</p></details>
-</div>
-<div id="edgeWarning" role="status"></div>
-<details id="gisCheck" hidden>
-<summary>How does pysheds compare here?</summary>
-<p>At this filled lake center, Lens goes northeast ↗ and pysheds 0.5 goes east →. Both routes end at row 5, column 256.</p>
-<p>Trace upstream instead. Lens finds 36 cells and pysheds finds 38. Only the center is shared. The two methods break ties across level ground differently. This comparison uses the bundled sample and edge fill only.</p>
-</details>
-<button id="demMiddle">Middle pixel</button><button id="demPeak">Highest pixel</button><button id="demCorner">Top left</button>
-<button id="demMost" hidden>Largest count</button><button id="demNext" hidden>Next downhill</button>
+<div id="panelExport" data-terrain-panel hidden>
+<p id="exportHint" role="status"></p>
 <details id="gisPanel" hidden>
 <summary>Export this pixel’s watershed</summary>
 <p>The mask marks all cells that reach the selected pixel, including itself. Compare the same pixel and surface in your GIS.</p>
@@ -1153,19 +1195,17 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <button id="gisPath">Route GeoJSON</button>
 <p>GeoTIFF uses the grid projection. CSV lists valid cells with one-based rows and columns. GeoJSON follows the selected pixel downstream in longitude and latitude.</p>
 </details>
-<p id="demExplanation"></p>
-<form id="demLookup">
-<label>Easting (m)<input id="demX" type="number" step="any" required></label>
-<label>Northing (m)<input id="demY" type="number" step="any" required></label>
-<button>Find pixel</button>
-</form>
-<p id="demBounds"></p>
-<p id="demMissing"></p>
+<button id="demDownload" hidden>Save sample TIFF</button>
 </div>
+</div>
+<div id="terrainData">
+<button id="demSample">Load Crater Lake</button>
+<p><label>Open a local elevation GeoTIFF<input id="demFile" type="file" accept=".tif,.tiff,image/tiff"></label></p>
 <details><summary>Supported files and limits</summary>
 <p>Use a single uncompressed grayscale Int16, UInt16 or Float32 image up to 1024 × 1024 and 8 MiB. Use square north-up PixelIsArea cells in WGS 84 UTM with a metre band unit or metre vertical GeoKey. No overviews, scale adjustments or external masks.</p>
 <p>GeoTIFF.js reads the file locally. D8 chooses the steepest downhill neighbor clockwise from north on ties. Resolve flats adds level crossings where an exit exists. NoData cells are skipped. Counts include the selected pixel and may omit upstream land outside this grid. Filling is optional. Only GeoJSON export reprojects coordinates.</p>
 </details>
+</div>
 </section></main>
 <main id="stations" hidden>
 <section>
@@ -3500,10 +3540,10 @@ function setPuzzle(c,origin,play,variant=null){
  preparePuzzle(play);
 }
 function preparePuzzle(play){
- playing=play;chosen=-1;trial=null;attempted=false;
+ playing=play;chosen=-1;clearTrial();attempted=false;
  puzzleCheck=Scenario.solve(puzzle);
  el('variantNext').disabled=!puzzle.seed||puzzle.seed===999999||variantCount<2;
- el('scenarioError').textContent=el('scenarioFeedback').textContent='';
+ el('scenarioError').textContent='';
  el('scenarioActive').hidden=false;
  el('scenarioAuthor').hidden=el('scenarioSetup').hidden=play;
  el('scenarioTrial').hidden=!play;
@@ -3659,7 +3699,7 @@ function paintPuzzle(){
 function choosePuzzleCell(i){
  if(playing){
   if(secondEdit()?.cell===i)el('secondCell').value='';
-  chosen=i;trial=null;el('scenarioFeedback').textContent='';paintPuzzle();return;
+  chosen=i;clearTrial();paintPuzzle();return;
  }
  clearVariant();
  const tool=el('scenarioTool').value;
@@ -3667,14 +3707,28 @@ function choosePuzzleCell(i){
  else puzzle[tool]=i;
  preparePuzzle(false);
 }
+function clearTrial(){
+ trial=null;
+ const feedback=el('scenarioFeedback');
+ feedback.textContent='';
+ delete feedback.dataset.pass;
+}
 function testPuzzle(){
  const delta=Number(el('scenarioDelta').value);
  trial=Scenario.grade(puzzle,chosen,delta,secondEdit());attempted=true;
- el('scenarioFeedback').dataset.pass=String(trial.accepted);
- el('scenarioFeedback').textContent=describePlan(trial)+' · '+
-  (!trial.success?'Goal missed. Try another change.':trial.optimal?
-  'Accepted. Goal reached with a minimum edit.':trial.accepted?'Accepted. Can you use a smaller change?':
-  'Goal reached. A smaller edit is required to pass.');
+ const feedback=el('scenarioFeedback');
+ feedback.dataset.pass=String(trial.accepted);
+ let result;
+ if(!trial.success){
+  const end=trial.path.at(-1);
+  result='Goal missed. The drop '+(Scenario.rim(end)?'reached the grid edge at ':'stopped at ')+address(end)+
+   '. The goal is '+address(puzzle.goal)+'.';
+ }else if(!trial.accepted){
+  result='Goal reached. A smaller edit is required to pass.';
+ }else{
+  result=trial.optimal?'Accepted. Goal reached with a minimum edit.':'Accepted. Goal reached. Can you use a smaller change?';
+ }
+ feedback.textContent=result+' · '+describePlan(trial);
  paintPuzzle();
 }
 function clearVariant(){
@@ -3717,7 +3771,7 @@ el('scenarioBudget').onchange=e=>{if(puzzle){clearVariant();puzzle.budget=Number
 el('scenarioTool').onchange=()=>{if(puzzle)paintPuzzle()};
 el('scenarioPlay').onclick=()=>{preparePuzzle(true);puzzleCells.find(b=>!b.disabled)?.focus()};
 el('scenarioEdit').onclick=()=>{preparePuzzle(false);el('scenarioTool').focus()};
-el('secondCell').onchange=el('secondDelta').onchange=el('scenarioDelta').onchange=()=>{trial=null;el('scenarioFeedback').textContent='';paintPuzzle()};
+el('secondCell').onchange=el('secondDelta').onchange=el('scenarioDelta').onchange=()=>{clearTrial();paintPuzzle()};
 el('scenarioApply').onclick=testPuzzle;
 el('scenarioUndo').onclick=()=>preparePuzzle(true);
 function applyPlan({cell,delta,second}){
@@ -3979,11 +4033,9 @@ el('senseMap').onclick=e=>{
  senseSource=(f.y+y)*dem.width+f.x+x;drawSense();
 };
 el('senseMap').onkeydown=e=>{
- const f=senseData,d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
- if(!d||!f)return;
- e.preventDefault();e.stopPropagation();
- const x=senseSource%dem.width+d[0],y=Math.floor(senseSource/dem.width)+d[1];
- if(x>=f.x&&x<f.x+f.w&&y>=f.y&&y<f.y+f.h){senseSource=y*dem.width+x;drawSense()}
+ if(!senseData)return;
+ const destination=mapDestination(e,senseSource,dem.width,dem.height,senseData);
+ if(destination!==null){senseSource=destination;drawSense()}
 };
 let splitJob=null,splitData=null,useAngle=false;
 function stopSplit(){
@@ -4358,9 +4410,12 @@ function setDemLayer(accumulation,flat=false){
 }
 function drawViewport(col,row,center){
  const canvas=el('demCanvas'),w=dem.width/demZoom,h=dem.height/demZoom;
- if(center||col<viewX||col>=viewX+w||row<viewY||row>=viewY+h){
-  viewX=Math.max(0,Math.min(dem.width-w,Math.floor(col+.5-w/2)));
-  viewY=Math.max(0,Math.min(dem.height-h,Math.floor(row+.5-h/2)));
+ // The viewport may span fractional cells. Follow the same pixel center
+ // used by the cursor and route overlay, including when moving by keyboard.
+ const cx=col+.5,cy=row+.5;
+ if(center||cx<=viewX||cx>=viewX+w||cy<=viewY||cy>=viewY+h){
+  viewX=Math.max(0,Math.min(dem.width-w,cx-w/2));
+  viewY=Math.max(0,Math.min(dem.height-h,cy-h/2));
  }
  const scale=Math.min(1024/Math.max(w,h),16);
  const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
@@ -4375,7 +4430,12 @@ function drawViewport(col,row,center){
  const info=el('demFlowInfo');
  info.textContent='';
  el('edgeWarning').textContent='';
- el('gisPanel').hidden=!demFlow||depthView||!dem.valid[selectedPixel];
+ const hint=!dem.valid[selectedPixel]?'Select a pixel with elevation data to export its watershed.':
+  depthView?'Switch from Fill depth to Filled heights to work with a surface.':
+  !demFlow?'Run D8 on the current surface to enable watershed exports.':'';
+ el('gisPanel').hidden=!!hint;
+ el('exportHint').textContent=hint;
+ el('exportHint').hidden=!hint;
  el('gisCheck').hidden=!(sampleGrid&&conditioned&&flood?.anchor===-1&&demFlow?.steps&&!depthView&&selectedPixel===128*256+128);
  if(!demFlow||depthView){el('demMost').hidden=el('demNext').hidden=true;return}
  el('demMost').hidden=el('demNext').hidden=false;
@@ -4484,11 +4544,9 @@ el('demCanvas').onclick=e=>{
  selectPixel(row*dem.width+col);
 };
 el('demCanvas').onkeydown=e=>{
- const [dx,dy]=({ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]})[e.key]||[];
- if(dx===undefined)return;
- e.preventDefault();
- const col=selectedPixel%dem.width+dx,row=Math.floor(selectedPixel/dem.width)+dy;
- if(row>=0&&col>=0&&row<dem.height&&col<dem.width)selectPixel(row*dem.width+col);
+ if(!dem)return;
+ const destination=mapDestination(e,selectedPixel,dem.width,dem.height);
+ if(destination!==null)selectPixel(destination);
 };
 el('demLookup').onsubmit=e=>{
  e.preventDefault();
@@ -4497,6 +4555,18 @@ el('demLookup').onsubmit=e=>{
   selectPixel(row*dem.width+col);el('demStatus').textContent='';
  }catch(error){el('demStatus').textContent=error.message}
 };
+// Tasks change the controls, leaving the grid, routing worker and drafts in place.
+for(const button of el('demTasks').querySelectorAll('button')){
+ button.onclick=()=>{
+  for(const item of el('demTasks').querySelectorAll('button')){
+   pressed(item.id,item===button);
+   el(item.getAttribute('aria-controls')).hidden=item!==button;
+  }
+  if(button.id==='taskChallenge')el('scenarioLab').open=true;
+  if(button.id==='taskExport')el('gisPanel').open=true;
+  el('demTasks').scrollIntoView({block:'nearest'});
+ };
+}
 // Keep the sandbox independent of the saved case until an explicit handoff.
 (() => {
  const dialog=el('guide'), map=el('guideMap');

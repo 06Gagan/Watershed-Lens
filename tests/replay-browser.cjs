@@ -97,6 +97,7 @@ async function open(page,buffer){
   await run(firefox,async p=>{
     await p.click('#openElevation');
     await p.waitForSelector('#demInfo:visible');
+    await p.click('#taskRouting');
     await p.click('#senseLab > summary');
     await p.click('#senseDemo');
     await p.waitForSelector('#senseReport:visible');
@@ -141,10 +142,16 @@ async function open(page,buffer){
   });
   console.log('PASS Firefox fractional exports, surface isolation and late comparison replies');
   await run(firefox,async p=>{
+    await p.click('#openElevation');
+    await p.waitForSelector('#demCanvas');
+    await require('./terrain-zoom.cjs')(p);
     await require('./keyboard-focus.cjs')(p);
     await require('./rules-compare.cjs')(p);
+    await require('./goal-feedback.cjs')(p);
     await require('./mobile-learn.cjs')(p);
+    await require('./terrain-tasks.cjs')(p);
     await require('./fast-track.cjs')(p);
     await require('./nav-audit.cjs')(p);
+    await require('./map-controls.cjs')(p);
   });
 })().catch(e=>{console.error(e);process.exitCode=1});

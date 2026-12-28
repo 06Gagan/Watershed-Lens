@@ -599,7 +599,7 @@ async function review(browser) {
   assert.equal(await page.inputValue('#demX'),'572680');
   assert.equal(await page.inputValue('#demY'),'4754500');
   await audit('Real terrain and keyboard inspection');
-  await page.locator('#scenarioLab > summary').press('Enter');
+  await page.click('#taskChallenge');
   await page.waitForSelector('#scenarioBoard:visible');
   const square=i=>page.locator('#scenarioBoard button').nth(i);
   assert.equal(await page.innerText('#scenarioRoute'),'Original · C3 → D4 → E5');
@@ -773,6 +773,7 @@ async function review(browser) {
   await press('Zoom out');
   await press('Highest pixel');
   assert.match(await page.textContent('#demFlowInfo'),/Next row 151, column 223/);
+  await page.click('#taskRouting');
   await page.click('#splitLab > summary');
   await page.waitForFunction(()=>document.querySelector('#splitBalance').textContent.includes('65,536 units at 8,282 stops'));
   assert.equal(await page.locator('#splitGrid button').count(),8);
@@ -914,6 +915,7 @@ async function review(browser) {
   await press('Top left');
   await page.locator('#demCanvas').press('ArrowDown');
   assert.equal(await page.inputValue('#demY'),'4764660');
+  await page.click('#taskInspect');
   await page.fill('#demX','582880');
   await press('Find pixel');
   assert.match(await page.textContent('#demStatus'),/outside/);
@@ -931,6 +933,7 @@ async function review(browser) {
   assert.match(await page.textContent('#flatStats'),/^0 new level arrows · 8,050/);
   assert.match(await page.textContent('#demFlowInfo'),/Closed flat/);
   assert.ok(await page.isDisabled('#demNext'));
+  await page.click('#taskRouting');
   await press('Fill to grid edges');
   await page.waitForSelector('#fillEdges[aria-pressed=true]');
   assert.match(await page.textContent('#fillInspect'),/1,880.51 m → filled 2,031.838 m.*151.328 m/);
@@ -944,11 +947,12 @@ async function review(browser) {
   assert.match(await page.textContent('#demFlowInfo'),/45 → 44/);
   await page.click('#gisCheck summary');
   assert.match(await page.innerText('#gisCheck'),/36 cells and pysheds finds 38/);
-  await page.click('#gisPanel summary');
+  await page.click('#taskExport');
   await audit('GIS comparison and export controls');
   await press('Next level step');
   assert.ok(await page.isHidden('#gisCheck'));
   assert.match(await page.textContent('#demFlowInfo'),/44 → 43/);
+  await page.click('#taskRouting');
   await press('Longest crossing');
   await audit('Flat steps and crossing');
   await press('Middle pixel');
@@ -969,6 +973,7 @@ async function review(browser) {
   assert.match(await page.textContent('#flatStats'),/297 new level arrows · 8,081/);
   assert.match(await page.textContent('#demFlowInfo'),/Closed flat/);
   const sampleFile=page.waitForEvent('download');
+  await page.click('#taskExport');
   await press('Save sample TIFF');
   const samplePath=await (await sampleFile).path();
   assert.ok(require('fs').readFileSync(samplePath).equals(require('fs').readFileSync(require.resolve('../fixtures/crater-lake.tif'))));
@@ -979,6 +984,7 @@ async function review(browser) {
   assert.equal(await page.isDisabled('#demAccum'),true);
   await page.setInputFiles('#demFile',{name:'bad.tif',mimeType:'image/tiff',buffer:Buffer.from('bad TIFF')});
   await page.getByText(/Previous grid retained/).waitFor();
+  await require('./terrain-zoom.cjs')(page);
   await press('Stations');
   if(process.env.GHI_TABLE){
     for(const order of ['A','B']){
@@ -1102,9 +1108,12 @@ async function review(browser) {
   assert.ok(await page.isVisible('#lesson'));
   await require('./keyboard-focus.cjs')(page);
   await require('./rules-compare.cjs')(page);
+  await require('./goal-feedback.cjs')(page);
   await require('./mobile-learn.cjs')(page);
+  await require('./terrain-tasks.cjs')(page);
   await require('./fast-track.cjs')(page);
   await require('./nav-audit.cjs')(page);
+  await require('./map-controls.cjs')(page);
   assert.deepEqual(errors,[]);
 }
 

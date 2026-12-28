@@ -19,6 +19,7 @@ SAMPLE = Path("fixtures/crater-lake.tif")
 # One-based fixed pour points, independent of any future change in the UI peak.
 POINTS = {"slope": (5, 5), "gap": (5, 5), "raw": (14, 244),
           "control": (129, 129), "filled": (129, 129)}
+ADJACENT = {"north": (175, 172), "south": (176, 172)}
 CODES = (64, 128, 1, 2, 4, 8, 16, 32)
 OFFSETS = ((-1,0),(-1,1),(0,1),(1,1),(1,0),(1,-1),(0,-1),(-1,-1))
 
@@ -176,7 +177,7 @@ def compare_shares(name, z, valid, affine, crs):
 
 
 def compare(name, point):
-    with rasterio.open(SAMPLE if name in ("raw","control","filled") else OUT / (name+".tif")) as ds:
+    with rasterio.open(OUT / (name+".tif") if name in ("slope","gap") else SAMPLE) as ds:
         z, valid, affine, crs = ds.read(1), ds.read_masks(1) != 0, ds.transform, ds.crs
     if name == "raw":
         compare_angles(z, affine, crs)
@@ -242,6 +243,23 @@ def compare(name, point):
         assert (cell(path[1]),cell(other[1])) == ("r128c130","r129c130")
         assert cell(path[-1]) == cell(other[-1]) == "r5c256"
         assert (OUT / "filled-differences.csv").read_text() == Path("docs/crater-flat-differences.csv").read_text()
+    return basin, path
+
+
+def compare_adjacent():
+    # The individual comparisons above establish exact agreement with pysheds.
+    # Contrast the two sites to catch a one-cell shift even when area matches.
+    north, first = compare("north", ADJACENT["north"])
+    south, second = compare("south", ADJACENT["south"])
+    assert north.sum() == south.sum() == 77
+    for mask in (north, south):
+        assert not mask[[0,-1],:].any() and not mask[:,[0,-1]].any()
+    assert first[1:] == second[1:] and len(first) == 33
+    assert divmod(first[1], north.shape[1]) == (175,172)  # one-based r176c173
+    shared, union = int((north & south).sum()), int((north | south).sum())
+    assert (shared, union) == (0, 154)
+    print("Adjacent basins: equal area, intersection/union", shared, union,
+          "shared path after first step", len(first)-1, flush=True)
 
 
 if __name__ == "__main__":
@@ -253,3 +271,4 @@ if __name__ == "__main__":
     subprocess.run(["node", "tests/gis-exports.cjs", str(OUT), *sys.argv[1:]], check=True)
     for case, outlet in POINTS.items():
         compare(case, outlet)
+    compare_adjacent()

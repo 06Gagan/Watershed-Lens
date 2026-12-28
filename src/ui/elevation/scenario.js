@@ -32,10 +32,10 @@ function setPuzzle(c,origin,play,variant=null){
  preparePuzzle(play);
 }
 function preparePuzzle(play){
- playing=play;chosen=-1;trial=null;attempted=false;
+ playing=play;chosen=-1;clearTrial();attempted=false;
  puzzleCheck=Scenario.solve(puzzle);
  el('variantNext').disabled=!puzzle.seed||puzzle.seed===999999||variantCount<2;
- el('scenarioError').textContent=el('scenarioFeedback').textContent='';
+ el('scenarioError').textContent='';
  el('scenarioActive').hidden=false;
  el('scenarioAuthor').hidden=el('scenarioSetup').hidden=play;
  el('scenarioTrial').hidden=!play;
@@ -191,7 +191,7 @@ function paintPuzzle(){
 function choosePuzzleCell(i){
  if(playing){
   if(secondEdit()?.cell===i)el('secondCell').value='';
-  chosen=i;trial=null;el('scenarioFeedback').textContent='';paintPuzzle();return;
+  chosen=i;clearTrial();paintPuzzle();return;
  }
  clearVariant();
  const tool=el('scenarioTool').value;
@@ -199,14 +199,28 @@ function choosePuzzleCell(i){
  else puzzle[tool]=i;
  preparePuzzle(false);
 }
+function clearTrial(){
+ trial=null;
+ const feedback=el('scenarioFeedback');
+ feedback.textContent='';
+ delete feedback.dataset.pass;
+}
 function testPuzzle(){
  const delta=Number(el('scenarioDelta').value);
  trial=Scenario.grade(puzzle,chosen,delta,secondEdit());attempted=true;
- el('scenarioFeedback').dataset.pass=String(trial.accepted);
- el('scenarioFeedback').textContent=describePlan(trial)+' · '+
-  (!trial.success?'Goal missed. Try another change.':trial.optimal?
-  'Accepted. Goal reached with a minimum edit.':trial.accepted?'Accepted. Can you use a smaller change?':
-  'Goal reached. A smaller edit is required to pass.');
+ const feedback=el('scenarioFeedback');
+ feedback.dataset.pass=String(trial.accepted);
+ let result;
+ if(!trial.success){
+  const end=trial.path.at(-1);
+  result='Goal missed. The drop '+(Scenario.rim(end)?'reached the grid edge at ':'stopped at ')+address(end)+
+   '. The goal is '+address(puzzle.goal)+'.';
+ }else if(!trial.accepted){
+  result='Goal reached. A smaller edit is required to pass.';
+ }else{
+  result=trial.optimal?'Accepted. Goal reached with a minimum edit.':'Accepted. Goal reached. Can you use a smaller change?';
+ }
+ feedback.textContent=result+' · '+describePlan(trial);
  paintPuzzle();
 }
 function clearVariant(){
@@ -249,7 +263,7 @@ el('scenarioBudget').onchange=e=>{if(puzzle){clearVariant();puzzle.budget=Number
 el('scenarioTool').onchange=()=>{if(puzzle)paintPuzzle()};
 el('scenarioPlay').onclick=()=>{preparePuzzle(true);puzzleCells.find(b=>!b.disabled)?.focus()};
 el('scenarioEdit').onclick=()=>{preparePuzzle(false);el('scenarioTool').focus()};
-el('secondCell').onchange=el('secondDelta').onchange=el('scenarioDelta').onchange=()=>{trial=null;el('scenarioFeedback').textContent='';paintPuzzle()};
+el('secondCell').onchange=el('secondDelta').onchange=el('scenarioDelta').onchange=()=>{clearTrial();paintPuzzle()};
 el('scenarioApply').onclick=testPuzzle;
 el('scenarioUndo').onclick=()=>preparePuzzle(true);
 function applyPlan({cell,delta,second}){

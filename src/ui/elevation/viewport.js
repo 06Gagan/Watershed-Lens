@@ -111,9 +111,12 @@ function setDemLayer(accumulation,flat=false){
 }
 function drawViewport(col,row,center){
  const canvas=el('demCanvas'),w=dem.width/demZoom,h=dem.height/demZoom;
- if(center||col<viewX||col>=viewX+w||row<viewY||row>=viewY+h){
-  viewX=Math.max(0,Math.min(dem.width-w,Math.floor(col+.5-w/2)));
-  viewY=Math.max(0,Math.min(dem.height-h,Math.floor(row+.5-h/2)));
+ // The viewport may span fractional cells. Follow the same pixel center
+ // used by the cursor and route overlay, including when moving by keyboard.
+ const cx=col+.5,cy=row+.5;
+ if(center||cx<=viewX||cx>=viewX+w||cy<=viewY||cy>=viewY+h){
+  viewX=Math.max(0,Math.min(dem.width-w,cx-w/2));
+  viewY=Math.max(0,Math.min(dem.height-h,cy-h/2));
  }
  const scale=Math.min(1024/Math.max(w,h),16);
  const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
@@ -128,7 +131,12 @@ function drawViewport(col,row,center){
  const info=el('demFlowInfo');
  info.textContent='';
  el('edgeWarning').textContent='';
- el('gisPanel').hidden=!demFlow||depthView||!dem.valid[selectedPixel];
+ const hint=!dem.valid[selectedPixel]?'Select a pixel with elevation data to export its watershed.':
+  depthView?'Switch from Fill depth to Filled heights to work with a surface.':
+  !demFlow?'Run D8 on the current surface to enable watershed exports.':'';
+ el('gisPanel').hidden=!!hint;
+ el('exportHint').textContent=hint;
+ el('exportHint').hidden=!hint;
  el('gisCheck').hidden=!(sampleGrid&&conditioned&&flood?.anchor===-1&&demFlow?.steps&&!depthView&&selectedPixel===128*256+128);
  if(!demFlow||depthView){el('demMost').hidden=el('demNext').hidden=true;return}
  el('demMost').hidden=el('demNext').hidden=false;
@@ -237,11 +245,9 @@ el('demCanvas').onclick=e=>{
  selectPixel(row*dem.width+col);
 };
 el('demCanvas').onkeydown=e=>{
- const [dx,dy]=({ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]})[e.key]||[];
- if(dx===undefined)return;
- e.preventDefault();
- const col=selectedPixel%dem.width+dx,row=Math.floor(selectedPixel/dem.width)+dy;
- if(row>=0&&col>=0&&row<dem.height&&col<dem.width)selectPixel(row*dem.width+col);
+ if(!dem)return;
+ const destination=mapDestination(e,selectedPixel,dem.width,dem.height);
+ if(destination!==null)selectPixel(destination);
 };
 el('demLookup').onsubmit=e=>{
  e.preventDefault();
@@ -250,3 +256,15 @@ el('demLookup').onsubmit=e=>{
   selectPixel(row*dem.width+col);el('demStatus').textContent='';
  }catch(error){el('demStatus').textContent=error.message}
 };
+// Tasks change the controls, leaving the grid, routing worker and drafts in place.
+for(const button of el('demTasks').querySelectorAll('button')){
+ button.onclick=()=>{
+  for(const item of el('demTasks').querySelectorAll('button')){
+   pressed(item.id,item===button);
+   el(item.getAttribute('aria-controls')).hidden=item!==button;
+  }
+  if(button.id==='taskChallenge')el('scenarioLab').open=true;
+  if(button.id==='taskExport')el('gisPanel').open=true;
+  el('demTasks').scrollIntoView({block:'nearest'});
+ };
+}

@@ -28,7 +28,7 @@ For zero-based row r and column c, the center is (west + (c + 0.5) × spacing, n
 
 ## One-cell inverse design
 
-Forward routing asks where a drop goes on a given surface. Inverse design starts with a desired destination and searches for an edit that produces it. In **Elevation → Design a terrain challenge**, the example uses the original Crater Lake heights around row 192, column 194. Within this 5 × 5 window letters run down and numbers run right. The starting route is C3 → D4 → E5. Try to reach E4 within a three-metre budget.
+Forward routing asks where a drop goes on a given surface. Inverse design starts with a desired destination and searches for an edit that produces it. In **Elevation → Challenge**, the example uses the original Crater Lake heights around row 192, column 194. Within this 5 × 5 window letters run down and numbers run right. The starting route is C3 → D4 → E5. Try to reach E4 within a three-metre budget.
 
 **Author.** Use the example or select a pixel on the main map and choose **Use selected pixel**. The window must have 25 valid cells and always uses the original heights. Choose any interior start and any rim goal. Lock interior cells to protect them. The start and rim are always protected. Set a budget from one to ten metres.
 
@@ -44,7 +44,7 @@ Version 2 also stores the grading rule and an optional seed. When a seed is pres
 
 ## Two-cell inverse design
 
-Choose **Elevation → Design a terrain challenge → Two-cell example**. The Crater Lake window stays the same. This time the goal is C5. Select C4 on the grid, keep −1 m and test. Then select D4 under **Second cell**, choose +1 m and test again.
+Choose **Elevation → Challenge → Two-cell example**. The Crater Lake window stays the same. This time the goal is C5. Select C4 on the grid, keep −1 m and test. Then select D4 under **Second cell**, choose +1 m and test again.
 
 | C4 | D4 | First rim contact along the D8 route | Total change |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Both routing modes mark valid cells touching the grid edge or a missing neighbor
 
 ## Fractional routing
 
-Open **Compare D8 and split flow** to compare strict D8 with slope-weighted multiple flow direction (MFD) on the same surface. The panel uses the original elevations or the active filled copy, even on the fill-depth view. It always skips equal heights, including when the main map resolves flats. The orange path, accumulation layer and basin mask use the main map's D8 routing method. The separate comparison panel exports fractional shares.
+Open **Routing → Compare D8 and split flow** to compare strict D8 with slope-weighted multiple flow direction (MFD) on the same surface. The panel uses the original elevations or the active filled copy, even on the fill-depth view. It always skips equal heights, including when the main map resolves flats. The orange path, accumulation layer and basin mask use the main map's D8 routing method. The separate comparison panel exports fractional shares.
 
 For each lower valid neighbor, compute slope = elevation drop / center distance. A side move crosses one pixel width and a diagonal crosses √2 widths. For power p, divide each slope raised to p by the sum of all positive slopes raised to p. Common width cancels on square cells. The implementation scales by the largest slope before exponentiation. Power 1 gives proportional shares. Powers 2 and 4 favor steeper slopes. These are sensitivity settings without site calibration. Equal steepest slopes retain equal shares at every power.
 
@@ -275,6 +275,8 @@ The same cells must drain to the same pixel for two watersheds to agree exactly.
 | 5 × 5 slope, strict D8 | 5, 5 | 0 | 0 | 25 / 25 | 25 / 25 |
 | Same slope with missing center | 5, 5 | 0 | 0 | 24 / 24 | 24 / 24 |
 | Original Crater Lake, strict D8 | 14, 244 | 0 | 0 | 6,602 / 6,602 | 6,602 / 6,602 |
+| Original, northern point | 175, 172 | 0 | 0 | 77 / 77 | 77 / 77 |
+| Original, southern point | 176, 172 | 0 | 0 | 77 / 77 | 77 / 77 |
 | Edge fill, strict D8 | 129, 129 | 0 | 0 | 1 / 1 | 1 / 1 |
 | Edge fill, each tool resolves flats | 129, 129 | 1,866 | 3,092 | 36 / 38 | 1 / 73 |
 
@@ -283,6 +285,14 @@ Across all 65,536 Crater Lake cells the two independent fills agree in elevation
 After flat resolution, the center goes northeast to (128, 130) in Lens and east to (129, 130) in pysheds. Both end at (5, 256). Upstream, the two areas are 0.2304 and 0.2432 km². The sole shared pixel is the center, so overlap is 1/73 or 1.37%. A shared final stop can hide a different branch. This example is an artificial fill scenario. It cannot establish a real lake outlet.
 
 Lens uses a decreasing hop count and retains every downhill choice. [pysheds 0.5](https://pypi.org/project/pysheds/0.5/) adds a small gradient before recomputing slopes. The [per-cell report](crater-flat-differences.csv) separates 1,758 choices involving a level move, 108 other changed downhill choices, and 1,623 cells with unchanged receivers but different counts or membership. Categories describe observed differences. They do not identify a correct real-world flow path.
+
+### Same area, different land
+
+In **Elevation**, load Crater Lake, choose **Heights → Run D8** and open **Inspect**. Enter easting 576120 and northing 4750820 in metres (EPSG:32610) and choose **Find pixel**. At row 175, column 172, choose **Export → Basin GeoTIFF**. Focus the map with Tab and press ↓ once to move 80 m south. Export the basin for row 176, column 172 as well.
+
+Each point receives 77 cells (0.4928 km²). The routes meet immediately at row 176, column 173 and follow the same 32 pixels to row 195, column 199. Yet the two upstream masks share **0 of 154 cells**. Neither touches the grid edge. An area check or a shared downstream stop would miss this one-pixel location error.
+
+The table compares Lens with pysheds at **each** location. The zero overlap compares the **two locations** with each other. The [browser driver](../tests/gis-exports.cjs) exports both masks, routes and grid tables for the [independent computation](../tests/gis.py). The pair was selected from the sample for its equal counts. This is a reproducible software check on real terrain, not a held-out observation of a field gauge.
 
 ### Reproduce
 
@@ -301,7 +311,7 @@ The [browser driver](../tests/gis-exports.cjs) downloads actual files in a fresh
 
 ### Export another location
 
-After routing, select a valid pixel and open **Export this pixel’s watershed**. File names record the surface, routing mode and one-based selection. Save the original terrain separately.
+After routing, select a valid pixel and choose **Export**. File names record the surface, routing mode and one-based selection. Save the original terrain separately.
 
 - **Basin GeoTIFF** uses the original UTM grid. Values are 1 inside, 0 outside and 255 for NoData. Open it over the original DEM in a GIS.
 - **Grid CSV** lists valid pixels with active heights, receiver coordinates (blank at stops), contributing counts, basin membership and selected pixel. Boundary flags 1, 2 and 3 mean edge, missing neighbor or both anywhere upstream. Flat steps are blank for strict D8, −2 for closed flats, −1 for other terrain, 0 at exits and positive for level crossings.

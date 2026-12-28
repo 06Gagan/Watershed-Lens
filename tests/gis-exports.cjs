@@ -14,9 +14,19 @@ const dir=process.argv[2];
    return Array.from(valid,(_,i)=>TerrainGrid.split(width,height,values,valid,i,'dinf').angle??-1);
   });
   require('node:fs').writeFileSync(path.join(dir,'raw-angles.json'),JSON.stringify(angles));
+  async function exportPixel(name){
+   console.log(name,await page.innerText('#demCell'),await page.innerText('#demFlowInfo'));
+   await page.click('#taskExport');
+   for(const [button,ext] of [['Mask','tif'],['Path','geojson'],['Table','csv']]){
+    const download=page.waitForEvent('download');
+    await page.click('#gis'+button);
+    await (await download).saveAs(path.join(dir,name+'-lens.'+ext));
+   }
+  }
   for(const name of ['raw','control','filled','slope','gap']){
    if(name==='control'){
     await page.click('#demMiddle');
+    await page.click('#taskRouting');
     await page.click('#fillEdges');
     await page.waitForSelector('#fillEdges[aria-pressed=true]');
    }
@@ -28,14 +38,19 @@ const dir=process.argv[2];
    await page.waitForSelector(name==='filled'?'#flatLayer[aria-pressed=true]':'#demMost:visible');
    await page.click(name==='raw'?'#demMost':'#demMiddle');
    if(name==='slope'||name==='gap')await page.evaluate(()=>selectPixel(dem.width*dem.height-1,true));
-   console.log(name,await page.innerText('#demCell'),await page.innerText('#demFlowInfo'));
-   if(!await page.locator('#gisPanel').evaluate(el=>el.open))await page.click('#gisPanel summary');
-   for(const [button,ext] of [['Mask','tif'],['Path','geojson'],['Table','csv']]){
-    const download=page.waitForEvent('download');
-    await page.click('#gis'+button);
-    await (await download).saveAs(path.join(dir,name+'-lens.'+ext));
+   await exportPixel(name);
+   if(name==='raw'){
+    // Locate the first pixel in UTM metres, then step one 80 m cell south.
+    await page.click('#taskInspect');
+    await page.fill('#demX','576120');
+    await page.fill('#demY','4750820');
+    await page.click('#demLookup button');
+    await exportPixel('north');
+    await page.locator('#demCanvas').press('ArrowDown');
+    await exportPixel('south');
    }
    if(name==='raw'||name==='gap'){
+    await page.click('#taskRouting');
     await page.click('#senseLab > summary');
     if(name==='raw')await page.click('#senseDemo');
     await page.waitForSelector('#senseReport:visible');

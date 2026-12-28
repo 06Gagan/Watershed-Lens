@@ -47,7 +47,6 @@
 #variantTools{background:#eef4ef;border-radius:9px;margin:8px 0;padding:9px}
 #variantTools p{font-size:14px;margin:5px 0}
 #variantTools input{width:95px}
-#scenarioFeedback[data-pass="false"]{background:#fff2d9;border-left:3px solid #a7460a}
 #stabilityLab{padding:10px;border:1px solid #b8cec6;border-radius:10px;background:#f4f8f6;margin:10px 0}
 #stabilityLab summary{cursor:pointer;font-weight:bold}
 #decisionPanel{border:1px solid #b8cec6;border-radius:10px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
@@ -70,7 +69,9 @@
 #scenarioBoard button span{font-weight:bold}
 #scenarioBoard button b{font-size:14px;min-height:18px}
 #scenarioBoard button:focus-visible{outline:3px solid #8e3400;outline-offset:1px}
-#scenarioCheck,#scenarioFeedback:not(:empty){padding:8px;background:#e5f2eb;border-radius:8px}
+#scenarioCheck,#scenarioFeedback:not(:empty){padding:8px;border-radius:8px}
+#scenarioCheck,#scenarioFeedback[data-pass="true"]{background:#e5f2eb}
+#scenarioFeedback[data-pass="false"]{background:#fff2d9;border-left:3px solid #a7460a}
 #scenarioError:not(:empty){color:#852d0e}
 #biasLab p{margin:9px 0;line-height:1.4}
 #biasLab select{font:inherit;padding:5px;border-radius:6px;max-width:100%}
@@ -120,3 +121,22 @@
 #demLookup button{margin:0}
 #demStatus:not(:empty){padding:9px;background:#fff2da;border-radius:8px}
 #elevation a{color:#115850}
+
+#demTasks{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr;gap:3px;margin:15px 0 10px;padding:4px;background:#dde8df;border-radius:12px}
+#elevation #demTasks button{margin:0;padding:8px 2px;border:0;border-radius:9px;background:transparent;font-size:14px;min-height:44px}
+#elevation #demTasks button:hover{background:#fff}
+#elevation #demTasks button[aria-pressed=true]{color:white;background:#115850}
+#elevation #pixelMoves button{font-size:14px;padding:6px 8px}
+#terrainData{margin-top:16px;padding-top:12px;border-top:1px solid #b7c8bb}
+#exportHint{background:#fff2d9;border-left:3px solid #a7460a;padding:10px}
+#demRunStatus{margin:6px 0}
+#elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
+@media screen and (min-width:761px) and (min-height:650px){
+ #terrainMap{position:sticky;top:0;padding-top:6px}
+ #demFrame{width:min(100%,max(280px,100vh - 390px))}
+}
+@media screen and (max-width:760px){
+ #elevation section{padding-top:6px}
+ #demFrame{width:min(100%,360px)}
+ #elevation #demTasks button{font-size:13px}
+}

@@ -1,0 +1,58 @@
+<details id="projectDesk">
+<summary>Investigation project · compare and ask</summary>
+<p>Keep up to 12 gauge reports across terrain changes. Save a project file before reloading. Files include coordinates and station IDs. No terrain files or notes are copied.</p>
+<label>Project name<input id="deskName" maxlength="80" value="Gauge investigation"></label>
+<div class="geoActions">
+<button id="deskSave">Save project JSON</button>
+<button id="deskNew">New project</button>
+</div>
+<label>Add project or gauge report · JSON, up to 4 MiB<input id="deskFile" type="file" accept=".json,application/json"></label>
+<p id="deskStatus" role="status"></p>
+<div id="deskCapture">
+<strong>Current gauge search</strong>
+<p id="deskLive"></p>
+<label>Report label<input id="deskLabel" placeholder="Optional, e.g. Smaller radius" maxlength="80"></label>
+<button id="deskAdd" class="primary" disabled>Add current report</button>
+</div>
+<p id="deskCount"></p>
+<div id="deskReview" hidden>
+<label>A · Review this report<select id="deskA"></select></label>
+<label>B · Compare with<select id="deskB"></select></label>
+<p id="deskFocus"></p>
+<details>
+<summary>Manage report A</summary>
+<label>Report label<input id="deskEdit" maxlength="80"></label>
+<button id="deskRename">Rename A</button>
+<button id="deskRemove">Remove A</button>
+</details>
+<div id="deskPair" hidden>
+<h2>Compare A and B</h2>
+<p id="deskSummary"></p>
+<ul id="deskWarnings"></ul>
+<div id="deskTop"></div>
+<details><summary>More measurements and settings</summary><div id="deskRows"></div></details>
+</div>
+<h2>Review findings</h2>
+<p id="deskFlagCount" role="status"></p>
+<div id="deskFlags"></div>
+<details id="deskReport">
+<summary>Preview and download investigation report</summary>
+<p>Check names, station IDs and coordinates before sharing. Save the project JSON separately to reopen your work.</p>
+<p id="deskReportError" role="alert"></p>
+<button id="deskDownload" class="primary">Download report (.txt)</button>
+<pre id="deskPreview" tabindex="0" role="region" aria-label="Investigation report preview"></pre>
+</details>
+<h2>Ask about report A</h2>
+<p>Offline, rule-based answers use the saved reports. Imported values are supplied by the file. They have not been independently checked against terrain.</p>
+<div id="deskPrompts" class="geoActions"></div>
+<form id="deskAsk">
+<label>Your question<input id="deskQuestion" maxlength="300" placeholder="Why this result?" required></label>
+<button class="primary">Ask</button>
+</form>
+<div id="deskAnswer" role="status" aria-atomic="true" hidden>
+<strong id="deskReply"></strong>
+<ul id="deskEvidence"></ul>
+<p id="deskLimit"></p>
+</div>
+</div>
+</details>

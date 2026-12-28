@@ -4,6 +4,7 @@ const GeoReport=(()=>{
  let snapshot=null;
  function clear(){
   snapshot=null;panel.hidden=true;preview.textContent='';
+  ProjectDesk.current(null);
  }
  function summarize(s){
   const {grid:g,evidence:e,overlap:o}=s;
@@ -62,15 +63,16 @@ const GeoReport=(()=>{
     outcome,
     schema:'watershed-lens/gauge-1',origin,stationId:station?.id??null,reportedAreaKm2:station?.area??null,
     point:{east:p.east,north:p.north},radiusM:r,...search,
-    grid:{width,height,west,north,size,epsg,source:sampleGrid?'USGS 3DEP · Crater Lake':'Local GeoTIFF'},
+    grid:{width,height,west,north,size,epsg,datasetId:g.datasetId??null,source:sampleGrid?'USGS 3DEP · Crater Lake':'Local GeoTIFF'},
     surface:!conditioned?'original':flood.anchor<0?'filled to edges':'filled with protected pixel '+flood.anchor,
-    resolveFlats:!!f.steps,evidence:{...e,simulated:trial},
+    resolveFlats:!!f.steps,evidence:{...e,tolerance:e.area===null?null:e.tolerance,simulated:trial},
     total:a.total,survivors:a.survivors,uncertain:a.uncertain,reason:a.reason,
     nearest:a.nearest,largest:a.largest,winner:a.winner,overlap,
     truncated:rows.size<a.total,candidates:Array.from(rows.values())
    };
    preview.textContent=summarize(snapshot);
    panel.hidden=false;
+   ProjectDesk.current(snapshot);
   }
   return {visit,publish};
  }

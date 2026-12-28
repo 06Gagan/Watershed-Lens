@@ -44,6 +44,8 @@ function verify(tmp) {
   run('Outlet comparison and station linkage', '--test', 'tests/candidates.test.cjs', 'tests/basins.test.cjs', 'tests/linkstation.test.cjs');
   run('Large grids, resolution and depression scenarios','--test','tests/large-route.test.cjs','tests/resolution.test.cjs','tests/depressions.test.cjs');
   run('Monte Carlo membership and validation','--test','tests/trials.test.cjs','tests/validation.test.cjs');
+  run('Investigation projects and grounded explanations','--test','tests/projects.test.cjs','tests/datasets.test.cjs','tests/advisor.test.cjs');
+  run('Investigation screening, text reports and assistant reliability','--test','tests/flags.test.cjs','tests/brief.test.cjs','tests/advisor-eval.test.cjs');
   const lesson = path.join(tmp, 'lesson');
   fs.mkdirSync(path.join(lesson, 'assets'), {recursive:true});
   const entry = path.join(lesson, 'index.html');

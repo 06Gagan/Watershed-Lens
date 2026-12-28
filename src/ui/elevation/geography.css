@@ -1,0 +1,14 @@
+#geoLab{margin:12px 0;border:1px solid #a4bbb2;background:#f5faf7;border-radius:14px;padding:12px}
+#geoLab summary{font-weight:700;color:#134e45;cursor:pointer;padding:4px}
+#geoLab select{font:inherit;border:1px solid #77958b;border-radius:8px;padding:6px;background:white;color:inherit;max-width:100%}
+.geoFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.geoActions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#geoLab label{display:block;font-size:14px;font-weight:600}
+#geoLab input{display:block;margin-top:3px;min-width:0;font-variant-numeric:tabular-nums}
+#geoMap{width:100%;height:auto;display:block;cursor:crosshair}
+#geoLayer,#geoKey{font-size:14px}
+#geoLayer{white-space:pre-line}
+#geoZoom{display:block;width:100%;max-width:320px;margin:8px auto}
+#geoResult{border-left:4px solid #0e6959;background:#e4f1eb;padding:10px;white-space:pre-line;font:15px/1.55 system-ui}
+#geoResult[data-error]{border-color:#ac430c;background:#fff1db}
+#geoLab :focus-visible{outline:3px solid #984911;outline-offset:2px}

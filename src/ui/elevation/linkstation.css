@@ -1,0 +1,6 @@
+#linkStation{border-block:1px solid #b2c7bd;padding:6px 0;margin:12px 0;overflow-wrap:anywhere}
+#linkStation select{display:block;width:100%;margin:6px 0}
+#linkStation a{color:#00554a}
+#linkStation #linkApply{margin:10px 0;min-height:44px;white-space:normal}
+#linkStatus:empty{display:none}
+#linkStatus{font-weight:600}

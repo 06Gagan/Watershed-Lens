@@ -1,0 +1,8 @@
+#geoBasins{margin-top:14px;padding-top:12px;border-top:1px solid #9ab7ae}
+#basinSummary,#basinWarning{white-space:pre-line;margin:8px 0}
+#basinCanvas{width:100%;height:auto;display:block;border-radius:8px}
+#basinLegend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;margin:8px 0}
+#basinLegend span{border-bottom:5px solid #007c79;padding:3px}
+#basinLegend span:nth-child(2){border-color:#c16716}
+#basinLegend span:nth-child(3){border-color:#533f8b}
+#basinWarning:not(:empty){background:#fff1db;border-left:4px solid #ac430c;padding:8px}

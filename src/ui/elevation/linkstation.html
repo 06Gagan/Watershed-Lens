@@ -1,0 +1,24 @@
+<details id="linkStation">
+<summary>Use a station record</summary>
+<label>Source
+<select id="linkChoice">
+<option value="dutton">USGS · Dutton Creek</option>
+<option value="selected">Selection in Stations</option>
+<option value="manual">Enter a local record</option>
+</select></label>
+<p id="linkDutton"><a href="https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items/USGS-425327122100600?f=json" target="_blank" rel="noopener">USGS-425327122100600</a> · Dutton Creek at Pacific Crest Trail, Oregon. 42.890872° N, 122.168381° W. Original location NAD83, accuracy ±1 arcsecond. The published GeoJSON point has no drainage area. Its position does not verify a modeled stream.</p>
+<p id="linkGhi" hidden>Use the selected record’s reported CWC coordinates and CWC area if known. Indian stations lie outside the Oregon sample. Load a matching terrain first. <a href="https://zenodo.org/records/7563600" target="_blank" rel="noopener">Goteti (2023), GHI v2301</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+<form id="linkForm" autocomplete="off" novalidate>
+<div id="linkManual" hidden>
+<label>Station ID<input id="linkId" maxlength="80"></label>
+<div class="geoFields">
+<label>Latitude (°)<input type="number" step="any" id="linkLat"></label>
+<label>Longitude (°)<input type="number" step="any" id="linkLon"></label>
+</div>
+<label>Reported area (km², optional)<input type="number" step="any" id="linkArea"></label>
+<p>Use WGS 84 decimal degrees. Entries stay in this page. Leave out personal information.</p>
+</div>
+<button id="linkApply">Check coverage and use station</button>
+</form>
+<p role="status" id="linkStatus"></p>
+</details>

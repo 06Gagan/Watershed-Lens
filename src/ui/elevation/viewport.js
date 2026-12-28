@@ -108,6 +108,7 @@ function setDemLayer(accumulation,flat=false){
  el('demLegend').querySelector('i').hidden=flat&&!demFlow.resolved;
  if(depthView)el('demHelp').textContent='Red marks the deepest fill on a square-root scale. Cream is unchanged. Gray means NoData or isolated. Use the arrows to inspect.';
  paintElevation(conditioned?{...dem,values:flood.filled}:dem);selectPixel(selectedPixel);
+ GeoLab.refresh();
 }
 function drawViewport(col,row,center){
  const canvas=el('demCanvas'),w=dem.width/demZoom,h=dem.height/demZoom;

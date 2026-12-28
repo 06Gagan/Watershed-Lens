@@ -1,0 +1,26 @@
+<section id="geoDecision" hidden aria-labelledby="decisionName">
+<h2 id="decisionName">Which stream fits?</h2>
+<p id="geoRank"></p>
+<div class="geoFields">
+<label>Reference area (km²)<input type="number" id="geoReference" min="0" step="any" placeholder="Optional"></label>
+<label>Tolerance (%)<input type="number" id="geoTolerance" min="0" max="100" step="any" value="10"></label>
+</div>
+<p>Use a separately reported drainage area. Choose the tolerance to reflect its uncertainty. For a known upstream tributary, select a pixel on the main map and trace it here.</p>
+<div class="geoActions">
+<button id="geoTrace">Use selected pixel as upstream</button>
+<button id="geoForget">Clear evidence</button>
+</div>
+<p id="geoTraceLabel"></p>
+<button id="geoTest" class="primary">Test all candidates</button>
+<button id="geoTrial" hidden>Try simulated 4.2 km² ±1%</button>
+<div id="geoVerdict" role="status"></div>
+<div id="geoRanks"></div>
+<label id="geoPairLabel" hidden>Compare upstream land
+<select id="geoPair">
+<option value="rules">Nearest vs largest</option>
+<option value="near">Nearest vs evidence match</option>
+<option value="large">Largest vs evidence match</option>
+</select></label>
+<p id="geoPairNames"></p>
+{{elevation/basins.html}}
+</section>

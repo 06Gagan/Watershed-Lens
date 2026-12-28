@@ -586,6 +586,45 @@ body>.d8Worksheet{display:none}
  #demFrame{width:min(100%,360px)}
  #elevation #demTasks button{font-size:13px}
 }
+#geoLab{margin:12px 0;border:1px solid #a4bbb2;background:#f5faf7;border-radius:14px;padding:12px}
+#geoLab summary{font-weight:700;color:#134e45;cursor:pointer;padding:4px}
+#geoLab select{font:inherit;border:1px solid #77958b;border-radius:8px;padding:6px;background:white;color:inherit;max-width:100%}
+.geoFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.geoActions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#geoLab label{display:block;font-size:14px;font-weight:600}
+#geoLab input{display:block;margin-top:3px;min-width:0;font-variant-numeric:tabular-nums}
+#geoMap{width:100%;height:auto;display:block;cursor:crosshair}
+#geoLayer,#geoKey{font-size:14px}
+#geoLayer{white-space:pre-line}
+#geoZoom{display:block;width:100%;max-width:320px;margin:8px auto}
+#geoResult{border-left:4px solid #0e6959;background:#e4f1eb;padding:10px;white-space:pre-line;font:15px/1.55 system-ui}
+#geoResult[data-error]{border-color:#ac430c;background:#fff1db}
+#geoLab :focus-visible{outline:3px solid #984911;outline-offset:2px}
+#geoDecision{margin-top:15px;border-top:1px solid #a6bcb4}
+#geoDecision h2{font-size:21px;margin:14px 0 4px}
+#geoRanks>div{display:grid;gap:6px;background:white;margin-bottom:10px;padding:12px;border:1px solid #abc5bb;border-radius:10px;font-size:15px}
+#geoRanks button{justify-self:start}
+#geoVerdict{background:#fdf0d5;color:#60400a;padding:12px;margin:12px 0;white-space:pre-line}
+#geoVerdict[data-match]{background:#d6f0e7;color:#0e493a}
+#geoTraceLabel:empty,#geoStationName:empty{display:none}
+#geoStationName{font-weight:700;overflow-wrap:anywhere}
+#geoPair{display:block;margin-top:6px;width:100%}
+#geoLab #geoPairLabel[hidden]{display:none}
+#geoBasins small{letter-spacing:normal;font-weight:400;font-size:14px}
+#geoBasins{margin-top:14px;padding-top:12px;border-top:1px solid #9ab7ae}
+#basinSummary,#basinWarning{white-space:pre-line;margin:8px 0}
+#basinCanvas{width:100%;height:auto;display:block;border-radius:8px}
+#basinLegend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;margin:8px 0}
+#basinLegend span{border-bottom:5px solid #007c79;padding:3px}
+#basinLegend span:nth-child(2){border-color:#c16716}
+#basinLegend span:nth-child(3){border-color:#533f8b}
+#basinWarning:not(:empty){background:#fff1db;border-left:4px solid #ac430c;padding:8px}
+#linkStation{border-block:1px solid #b2c7bd;padding:6px 0;margin:12px 0;overflow-wrap:anywhere}
+#linkStation select{display:block;width:100%;margin:6px 0}
+#linkStation a{color:#00554a}
+#linkStation #linkApply{margin:10px 0;min-height:44px;white-space:normal}
+#linkStatus:empty{display:none}
+#linkStatus{font-weight:600}
 #guides:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:8px 10px;background:#e1ede4;border-radius:14px;margin-bottom:12px}
 #guides>span{font-size:13px;font-weight:700;color:#225449}
 #guides button{font-size:14px;padding:7px 10px;margin:0;border-color:#acc6b8;border-radius:9px}
@@ -1071,6 +1110,91 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <button id="taskExport" aria-controls="panelExport" aria-pressed="false">Export</button>
 </div>
 <div id="panelInspect" data-terrain-panel>
+<details id="geoLab">
+<summary>Locate a gauge · GPS and streams</summary>
+<p id="geoIntro"></p>
+<details id="linkStation">
+<summary>Use a station record</summary>
+<label>Source
+<select id="linkChoice">
+<option value="dutton">USGS · Dutton Creek</option>
+<option value="selected">Selection in Stations</option>
+<option value="manual">Enter a local record</option>
+</select></label>
+<p id="linkDutton"><a href="https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items/USGS-425327122100600?f=json" target="_blank" rel="noopener">USGS-425327122100600</a> · Dutton Creek at Pacific Crest Trail, Oregon. 42.890872° N, 122.168381° W. Original location NAD83, accuracy ±1 arcsecond. The published GeoJSON point has no drainage area. Its position does not verify a modeled stream.</p>
+<p id="linkGhi" hidden>Use the selected record’s reported CWC coordinates and CWC area if known. Indian stations lie outside the Oregon sample. Load a matching terrain first. <a href="https://zenodo.org/records/7563600" target="_blank" rel="noopener">Goteti (2023), GHI v2301</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+<form id="linkForm" autocomplete="off" novalidate>
+<div id="linkManual" hidden>
+<label>Station ID<input id="linkId" maxlength="80"></label>
+<div class="geoFields">
+<label>Latitude (°)<input type="number" step="any" id="linkLat"></label>
+<label>Longitude (°)<input type="number" step="any" id="linkLon"></label>
+</div>
+<label>Reported area (km², optional)<input type="number" step="any" id="linkArea"></label>
+<p>Use WGS 84 decimal degrees. Entries stay in this page. Leave out personal information.</p>
+</div>
+<button id="linkApply">Check coverage and use station</button>
+</form>
+<p role="status" id="linkStatus"></p>
+</details>
+<p id="geoStationName"></p>
+<form id="geoForm" novalidate>
+<div class="geoActions"><button type="button" id="geoExample">Try sample point</button><button type="button" id="geoSelected">Use selected pixel</button></div>
+<label>Coordinates <select id="geoMode"><option value="utm">Projected metres</option><option value="gps">GPS · WGS 84</option></select></label>
+<div class="geoFields">
+<label><span id="geoFirst">Easting (m)</span><input id="geoX" required type="number" step="any"></label>
+<label><span id="geoSecond">Northing (m)</span><input id="geoY" required type="number" step="any"></label>
+<label>Min area (km²)<input type="number" id="geoArea" value="1" step="any" required></label>
+<label>Radius (m)<input type="number" id="geoRadius" value="300" min="0" step="any" required></label>
+</div>
+<button class="primary" id="geoFind">Find nearest stream</button>
+</form>
+<p id="geoLayer"></p>
+<canvas id="geoMap" role="img" aria-label="Terrain and modeled streams" aria-describedby="geoKey geoResult"></canvas>
+<p id="geoKey">Blue · stream cells &nbsp; ○ reported &nbsp; ◇ suggested &nbsp; Gray · missing terrain. Click the map or enter coordinates above.</p>
+<div id="geoDetail" hidden>
+<strong id="geoWindow"></strong>
+<canvas id="geoZoom" role="img" aria-labelledby="geoWindow" aria-describedby="geoResult"></canvas>
+</div>
+<div id="geoResult" role="status" aria-atomic="true"></div>
+<button id="geoInspect" hidden>Inspect suggested pixel on main map</button>
+<section id="geoDecision" hidden aria-labelledby="decisionName">
+<h2 id="decisionName">Which stream fits?</h2>
+<p id="geoRank"></p>
+<div class="geoFields">
+<label>Reference area (km²)<input type="number" id="geoReference" min="0" step="any" placeholder="Optional"></label>
+<label>Tolerance (%)<input type="number" id="geoTolerance" min="0" max="100" step="any" value="10"></label>
+</div>
+<p>Use a separately reported drainage area. Choose the tolerance to reflect its uncertainty. For a known upstream tributary, select a pixel on the main map and trace it here.</p>
+<div class="geoActions">
+<button id="geoTrace">Use selected pixel as upstream</button>
+<button id="geoForget">Clear evidence</button>
+</div>
+<p id="geoTraceLabel"></p>
+<button id="geoTest" class="primary">Test all candidates</button>
+<button id="geoTrial" hidden>Try simulated 4.2 km² ±1%</button>
+<div id="geoVerdict" role="status"></div>
+<div id="geoRanks"></div>
+<label id="geoPairLabel" hidden>Compare upstream land
+<select id="geoPair">
+<option value="rules">Nearest vs largest</option>
+<option value="near">Nearest vs evidence match</option>
+<option value="large">Largest vs evidence match</option>
+</select></label>
+<p id="geoPairNames"></p>
+<div id="geoBasins" hidden>
+<strong>Upstream land · D8</strong>
+<p id="basinSummary"></p>
+<canvas id="basinCanvas" role="img" aria-label="Upstream areas around the two outlets" aria-describedby="basinSummary basinLegend basinWarning"></canvas>
+<div id="basinLegend">
+<span>○ A only</span><span>◇ B only</span><span>Shared</span>
+</div>
+<small>North up · cropped to both catchments. Symbols mark outlets. Counts include each outlet. Gray marks missing terrain.</small>
+<p id="basinWarning"></p>
+</div>
+</section>
+<p>Area includes the cell itself. A higher threshold keeps fewer channels. A wider search can cross a drainage divide. A nearby cell is a proposal, not confirmation of a gauge.</p>
+</details>
 <p id="demExplanation"></p>
 <form id="demLookup">
 <label>Easting (m)<input id="demX" type="number" step="any" required></label>
@@ -3873,6 +3997,314 @@ const GeoCandidates=(()=>{
  }
  return {compare,check,classify:(g,f,i,e)=>verdict(g,f,i,prepare(g,f,e))};
 })();
+// A north-up local basemap. Terrain colors encode relative height, never land cover.
+const GeoMap=(()=>{
+ const ink='#153e3d',paper='#f5f7ef',water='#0060bf';
+ const relief=new WeakMap();
+ function terrain(g){
+  if(relief.has(g))return relief.get(g);
+  const tile=document.createElement('canvas');
+  tile.width=g.width;tile.height=g.height;
+  const ctx=tile.getContext('2d'),image=ctx.createImageData(g.width,g.height);
+  const palette=[[91,145,123],[165,192,142],[218,211,166],[207,176,142],[255,250,227]];
+  for(let i=0;i<g.values.length;i++){
+   const p=i*4,z=g.values[i],x=i%g.width;
+   if(!g.valid[i]){image.data.set([177,179,185,255],p);continue}
+   const rise=j=>g.valid[j]?g.values[j]-z:0;
+   const dx=(x<g.width-1?rise(i+1):0)-(x?rise(i-1):0);
+   const dy=rise(i+g.width)-rise(i-g.width);
+   // Northwest lighting. Use raw slopes even when the stream overlay is conditioned.
+   const light=Math.max(.54,Math.min(1.32,1+.52*(dx+dy)/g.size));
+   const level=4*(z-g.min)/(g.max-g.min||1),k=Math.min(3,Math.floor(level));
+   for(let c=0;c<3;c++)image.data[p+c]=light*(palette[k][c]*(1+k-level)+palette[k+1][c]*(level-k));
+   image.data[p+3]=255;
+  }
+  ctx.putImageData(image,0,0);relief.set(g,tile);
+  return tile;
+ }
+ function frame(g){
+  const cell=900/Math.max(g.width,g.height),w=g.width*cell,h=g.height*cell;
+  const width=Math.max(660,Math.ceil(w)+112),height=Math.max(220,Math.ceil(h)+112);
+  return {cell,w,h,width,height,x:(width-w)/2,y:(height-h)/2};
+ }
+ function location(canvas,event,g){
+  const rect=canvas.getBoundingClientRect(),f=frame(g);
+  const x=(event.clientX-rect.left)*f.width/rect.width-f.x;
+  const y=(event.clientY-rect.top)*f.height/rect.height-f.y;
+  if(!(x>=0&&y>=0&&x<f.w&&y<f.h))return null;
+  return {east:g.west+x*g.size/f.cell,north:g.north-y*g.size/f.cell};
+ }
+ function axes(ctx,g,f){
+  const {w,h,cell}=f,m=g.size/cell;
+  const geographic=g.epsg===32610&&g.west>=562400&&g.east<=582880&&g.south>=4744300&&g.north<=4764780;
+  ctx.font='600 31px system-ui';ctx.fillStyle=ink;
+  ctx.textBaseline='middle';ctx.textAlign='center';
+  for(const vertical of [true,false]){
+   const length=vertical?w:h;
+   const count=length>=710?3:length>=435?2:length>=210?1:0;
+   for(let i=0;i<count;i++){
+    const offset=length*(i+.5)/count;
+    const east=g.west+(vertical?offset*m:0),north=g.north-(vertical?0:offset*m);
+    const coord=geographic?GeoProjection.inverse(east,north):null;
+    const label=coord?(vertical?Math.abs(coord.lon).toFixed(3)+'°W':coord.lat.toFixed(3)+'°N'):
+     Math.round(vertical?east:north)+(vertical?' E':' N');
+    ctx.save();
+    if(vertical)ctx.translate(offset,0);
+    else{ctx.translate(0,offset);ctx.rotate(-Math.PI/2)}
+    ctx.fillText(label,0,-27,length/count-8);
+    ctx.restore();
+    // Geographic labels refer to the exact edge crossing. Follow the same
+    // meridian/parallel across the map rather than treating UTM as unrotated.
+    ctx.beginPath();
+    ctx.moveTo(vertical?offset:0,vertical?0:offset);
+    for(let j=1;j<=8;j++){
+     const d=(vertical?h:w)*j/8;
+     let along=offset;
+     if(coord){
+      const other=GeoProjection.inverse(vertical?east:g.west+d*m,vertical?g.north-d*m:north);
+      const xy=vertical?GeoProjection.forward(other.lat,coord.lon):GeoProjection.forward(coord.lat,other.lon);
+      along=(vertical?xy.east-g.west:g.north-xy.north)/m;
+     }
+     ctx.lineTo(vertical?along:d,vertical?d:along);
+    }
+    ctx.save();ctx.setLineDash([9,9]);ctx.strokeStyle='rgba(20,52,48,.44)';ctx.lineWidth=2;
+    ctx.stroke();ctx.restore();
+   }
+  }
+  ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect(0,0,w,h);
+  const max=230*m,unit=10**Math.floor(Math.log10(max)),distance=unit*(max>=5*unit?5:max>=2*unit?2:1);
+  const len=distance/m;
+  ctx.save();ctx.translate(-f.x+20,h+27);
+  ctx.fillRect(0,-4,len,8);ctx.fillRect(0,-13,4,17);ctx.fillRect(len-4,-13,4,17);
+  ctx.textAlign='left';
+  ctx.fillText(distance>=1000?distance/1000+' km':Number(distance.toPrecision(4))+' m',len+12,0,180);
+  ctx.textAlign='right';ctx.fillText('↑ Grid N',f.width-40,0);ctx.restore();
+ }
+ function draw(canvas,g,mask,point,pick,radius=null){
+  const f=frame(g);
+  if(radius!==null){
+   // Fit the search disk and leave room for its outline. Keep cell centers exact.
+   const scale=300/Math.max(radius,g.size*1.5);
+   f.width=f.height=660;
+   f.cell=g.size*scale;
+   f.w=g.width*f.cell;f.h=g.height*f.cell;
+   f.x=330-(point.east-g.west)*scale;f.y=330-(g.north-point.north)*scale;
+  }
+  const {cell,w,h}=f;
+  canvas.width=f.width;canvas.height=f.height;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=paper;ctx.fillRect(0,0,f.width,f.height);
+  ctx.translate(f.x,f.y);
+  ctx.drawImage(terrain(g),0,0,w,h);
+  if(radius===null)axes(ctx,g,f);
+  if(mask){
+   ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.fillStyle=water;
+   for(let i=0;i<mask.length;i++)if(mask[i]&&g.valid[i]){
+    const left=(i%g.width)*cell,top=Math.floor(i/g.width)*cell;
+    if(left+cell < -f.x||top+cell < -f.y||left>f.width-f.x||top>f.height-f.y)continue;
+    ctx.fillRect(left,top,Math.max(1,cell),Math.max(1,cell));
+    if(radius!==null&&cell>14){
+     ctx.fillStyle='white';ctx.fillRect(left+cell/2-3,top+cell/2-3,6,6);ctx.fillStyle=water;
+    }
+   }
+   ctx.restore();
+  }
+  const x=point&&(point.east-g.west)*cell/g.size,y=point&&(g.north-point.north)*cell/g.size;
+  if(radius!==null){
+   ctx.save();ctx.beginPath();ctx.arc(x,y,radius*(cell/g.size),0,Math.PI*2);
+   ctx.strokeStyle='white';ctx.lineWidth=7;ctx.stroke();
+   ctx.strokeStyle=ink;ctx.lineWidth=4;ctx.setLineDash([12,8]);ctx.stroke();ctx.restore();
+  }
+  const u=(pick%g.width+.5)*cell,v=(Math.floor(pick/g.width)+.5)*cell;
+  const snapped=Number.isInteger(pick)&&pick>=0&&pick<g.values.length;
+  if(point&&snapped){
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);
+   ctx.strokeStyle='white';ctx.lineWidth=7;ctx.stroke();
+   ctx.setLineDash([10,8]);ctx.strokeStyle=ink;ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([]);
+  }
+  if(point){
+   ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);
+   ctx.lineWidth=11;ctx.strokeStyle='white';ctx.stroke();
+   ctx.lineWidth=6;ctx.strokeStyle='#b23e00';ctx.stroke();
+  }
+  if(snapped){
+   ctx.save();ctx.translate(u,v);ctx.rotate(Math.PI/4);
+   ctx.fillStyle='#62238f';ctx.fillRect(-8,-8,16,16);
+   ctx.lineWidth=3;ctx.strokeStyle='white';ctx.strokeRect(-8,-8,16,16);ctx.restore();
+  }
+ }
+ return {draw,location};
+})();
+// Keep the reported location independent of both the main cursor and the proposal.
+const GeoLab=(()=>{
+ const panel=el('geoLab'),canvas=el('geoMap'),mode=el('geoMode');
+ const x=el('geoX'),y=el('geoY'),result=el('geoResult'),inspect=el('geoInspect');
+ let grid,point=null,pick=null,network=null,lastFlow,lastArea,submitted=false;
+ const gps=()=>mode.value==='gps';
+ let simulated=false,station=null;
+ function detach(){
+  simulated=false;
+  station=null;
+  el('linkStatus').textContent='';
+  el('geoStationName').textContent='';
+  GeoDecision.reset();
+ }
+ function link({east,north,area,id}){
+  detach();
+  station={id,area,origin:el('linkChoice').value};
+  mode.value='utm';labels();x.value=east;y.value=north;
+  el('geoStationName').textContent='Linked point · '+id+(area==null?' · No published area supplied':' · Reference '+area+' km²');
+  GeoDecision.reset(area);
+  search(true);
+ }
+ const fixed=n=>Number(n.toFixed(8));
+ function labels(){
+  el('geoFirst').textContent=gps()?'Latitude (°)':'Easting (m)';
+  el('geoSecond').textContent=gps()?'Longitude (°)':'Northing (m)';
+ }
+ function coords(p){
+  let label=metres(p.east)+' E · '+metres(p.north)+' N';
+  if(grid.epsg===32610){
+   try{
+    const {lat,lon}=GeoProjection.inverse(p.east,p.north);
+    label+=' · '+lat.toFixed(6)+'°, '+lon.toFixed(6)+'°';
+   }catch{} // Some projected TIFF extents are outside the geographic input domain.
+  }
+  return label;
+ }
+ function setFields(p){
+  let pair;
+  if(gps()){
+   try{const g=GeoProjection.inverse(p.east,p.north);pair=[g.lat,g.lon]}
+   catch{mode.value='utm'}
+  }
+  labels();
+  [x.value,y.value]=(pair||[p.east,p.north]).map(fixed);
+ }
+ function center(i){
+  const c=TerrainGrid.center(grid,Math.floor(i/grid.width),i%grid.width);
+  return {east:c.x,north:c.y};
+ }
+ function read(){
+  const a=x.valueAsNumber,b=y.valueAsNumber;
+  if(!Number.isFinite(a)||!Number.isFinite(b))throw Error('Enter both coordinates.');
+  const p=gps()?GeoProjection.forward(a,b):{east:a,north:b};
+  const {row,col}=TerrainGrid.locate(grid,p.east,p.north);
+  if(!grid.valid[row*grid.width+col])throw Error('Reported point falls on NoData. Choose a surveyed pixel.');
+  return p;
+ }
+ function draw(){
+  GeoMap.draw(canvas,grid,network?.mask||null,point,pick);
+  const radius=el('geoRadius').valueAsNumber;
+  const zoom=network&&point&&radius>0&&radius<Math.max(grid.width,grid.height)*grid.size*.4;
+  el('geoDetail').hidden=!zoom;
+  if(zoom){
+   el('geoWindow').textContent='Search circle · '+metres(radius)+' radius';
+   GeoMap.draw(el('geoZoom'),grid,network.mask,point,pick,radius);
+  }
+  inspect.hidden=pick===null;
+  el('geoLayer').textContent='EPSG:'+grid.epsg+' · '+metres(grid.size)+' cells · Original relief'+
+   (network?'\n'+(conditioned?'Filled':'Raw')+' D8'+(demFlow.steps?' with flats':'')+' · ≥ '+network.minCells+' contributing cells · '+network.total.toLocaleString('en-US')+' stream cells':'');
+ }
+ function clear(text,error=false){
+  GeoDecision.clear();
+  point=pick=network=null;
+  result.textContent=text;
+  result.toggleAttribute('data-error',error);
+  if(panel.open)draw();
+  inspect.hidden=true;
+ }
+ function search(run=false){
+  GeoDecision.clear();
+  submitted=true;
+  pick=null;point=null;
+  result.removeAttribute('data-error');
+  try{
+   point=read();
+   const area=el('geoArea').valueAsNumber,radius=el('geoRadius').valueAsNumber;
+   if(!(area>0)||!(radius>=0))throw Error('Enter a positive area and a radius of zero or more.');
+   if(!demFlow){
+    network=null;
+    result.textContent='Waiting for D8. Select Find nearest stream to run or retry.';
+    draw();
+    if(run&&!activeRoute&&!el('demRun').disabled)startRouting();
+    return;
+   }
+   if(!network||lastFlow!==demFlow||lastArea!==area){
+    network=GeoStreams.extract(grid,demFlow,area);
+    lastArea=area;lastFlow=demFlow;
+   }
+   const s=GeoStreams.snap(grid,demFlow,network.mask,point.east,point.north,radius);
+   const lines=['Reported · '+coords(point)];
+   if(s.index<0)lines.push('No stream cell within '+metres(radius)+'. Check the minimum area and search radius.');
+   else{
+    pick=s.index;
+    lines.push('Suggested · Row '+(1+Math.floor(pick/grid.width))+' · Column '+(pick%grid.width+1),
+     coords(center(pick)),metres(s.distance)+' displacement · '+Number(s.areaKm2.toPrecision(6))+' km² upstream · '+s.candidates+' candidate cells');
+    if(s.ties>1)lines.push(s.ties+' equally near. Prefer larger area, then earlier row and column.');
+   }
+   if(s.clipped||s.noData)lines.push('Search incomplete · '+[s.clipped?'grid edge':'',s.noData?'missing data':''].filter(Boolean).join(' and ')+'.');
+   if(s.boundary)lines.push('Upstream area may be truncated by '+[s.boundary&1?'a grid edge':'',s.boundary&2?'NoData':''].filter(Boolean).join(' and ')+'.');
+   result.textContent=lines.join('\n');
+   draw();
+   GeoDecision.show(grid,demFlow,network.mask,point,radius,simulated,
+    {station,minAreaKm2:area,minCells:network.minCells,clipped:s.clipped,noData:s.noData,ties:s.ties});
+  }catch(e){submitted=false;clear(e.message,true)}
+ }
+ function example(){
+  detach();simulated=true;
+  mode.value='gps';labels();
+  x.value=42.900270;y.value=-122.050825;
+  el('geoArea').value=1;el('geoRadius').value=300;
+ }
+ function refresh(){
+  if(!dem)return;
+  if(grid!==dem){
+   grid=dem;submitted=false;lastFlow=null;
+   detach();GeoStation.reset(grid);
+   el('geoExample').hidden=!sampleGrid;
+   mode.querySelector('[value=gps]').disabled=grid.epsg!==32610;
+   el('geoIntro').textContent=sampleGrid?'Compare a simulated GPS point with a real stream station on USGS terrain. The diamond marks the nearest eligible center.':
+    'Use your terrain’s projected coordinates'+(grid.epsg===32610?' or WGS 84 latitude and longitude':'')+'. The diamond marks the nearest eligible center.';
+   if(sampleGrid)example();
+   else{mode.value='utm';setFields(center(selectedPixel))}
+   clear('Choose Find nearest stream to calculate D8 if needed.');
+  }
+  if(!panel.open){network=lastFlow=null;return}
+  if(submitted)search();else draw();
+ }
+ panel.ontoggle=refresh;
+ el('geoForm').onsubmit=e=>{e.preventDefault();search(true)};
+ for(const input of el('geoForm').querySelectorAll('input'))input.oninput=()=>{
+  if(input===x||input===y)detach();
+  submitted=false;clear('Settings changed. Find the nearest stream to update.');
+ };
+ mode.onchange=()=>{
+  detach();
+  const p=point;
+  if(p)setFields(p);
+  else{x.value=y.value='';labels()}
+  submitted=false;clear('Enter or check the new coordinates, then find the nearest stream.');
+ };
+ el('geoExample').onclick=()=>{example();search(true)};
+ el('geoSelected').onclick=()=>{
+  detach();
+  // A zero-radius search must retain the exact projected cell center.
+  mode.value='utm';
+  const p=center(selectedPixel);
+  labels();x.value=p.east;y.value=p.north;search(true);
+ };
+ canvas.onclick=e=>{
+  const p=GeoMap.location(canvas,e,grid);
+  if(p){detach();mode.value='utm';setFields(p);search(true)}
+ };
+ inspect.onclick=()=>{
+  if(pick===null)return;
+  selectPixel(pick,true);
+  el('demCanvas').focus();
+ };
+ return {refresh,link};
+})();
 let puzzle=null,puzzleCheck=null,playing=false,chosen=-1,trial=null,attempted=false,variantCount=0;
 const puzzleCells=Array.from({length:25},(_,i)=>{
  const b=document.createElement('button');
@@ -4664,6 +5096,237 @@ el('demIn').onclick=()=>{demZoom=Math.min(8,demZoom*2);selectPixel(selectedPixel
 el('demOut').onclick=()=>{demZoom=Math.max(1,demZoom/2);selectPixel(selectedPixel,true)};
 el('demAccum').onclick=()=>setDemLayer(true);
 el('demSurface').onclick=()=>switchSurface(false,false);
+const GeoBasins=(()=>{
+ function compare(g,flow,a,b){
+  if(![a,b].every(i=>Number.isInteger(i)&&g.valid[i]&&flow.counts[i]))
+   throw new RangeError('Choose two valid routed cells.');
+  // Reuse the export traversal. The first mask becomes a compact map of membership.
+  const mask=basinMask(g,flow,a),other=a===b?mask:basinMask(g,flow,b);
+  let shared=0,left=g.width,right=0,top=g.height,bottom=0;
+  for(let i=0;i<mask.length;i++){
+   if(mask[i]===255)continue;
+   if(other[i])mask[i]|=2;
+   if(!mask[i])continue;
+   if(mask[i]===3)shared++;
+   const x=i%g.width,y=Math.floor(i/g.width);
+   left=Math.min(left,x);right=Math.max(right,x);
+   top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  const union=flow.counts[a]+flow.counts[b]-shared;
+  return {mask,shared,union,left,right,top,bottom};
+ }
+ function draw(g,a,b,{mask,left,right,top,bottom}){
+  const canvas=el('basinCanvas');
+  const width=right-left+1,height=bottom-top+1;
+  const scale=720/Math.max(width,height);
+  canvas.width=800;canvas.height=Math.max(200,Math.ceil(height*scale)+80);
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#edf1e9';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.translate((canvas.width-width*scale)/2,(canvas.height-height*scale)/2);
+  const tile=document.createElement('canvas');
+  tile.width=width;tile.height=height;
+  const surface=tile.getContext('2d'),pixels=surface.createImageData(width,height);
+  const colors=[[237,241,233,255],[0,124,121,255],[193,103,22,255],[83,63,139,255]];
+  const missing=[167,174,180,255];
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const id=mask[(top+y)*g.width+left+x];
+   pixels.data.set(colors[id]||missing,4*(y*width+x));
+  }
+  surface.putImageData(pixels,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(tile,0,0,width*scale,height*scale);
+  for(const i of a===b?[a]:[a,b]){
+   ctx.save();
+   ctx.translate((i%g.width-left+.5)*scale,(Math.floor(i/g.width)-top+.5)*scale);
+   ctx.beginPath();
+   if(i===a)ctx.arc(0,0,19,0,2*Math.PI);
+   else{ctx.rotate(Math.PI/4);ctx.rect(-11,-11,22,22)}
+   ctx.lineWidth=11;ctx.strokeStyle='white';ctx.stroke();
+   ctx.lineWidth=5;ctx.strokeStyle='#102b30';ctx.stroke();ctx.restore();
+  }
+ }
+ function clear(){
+  el('geoBasins').hidden=true;
+  el('basinSummary').textContent=el('basinWarning').textContent='';
+  el('basinCanvas').width=1;
+ }
+ function show(g,flow,a,b){
+  clear();
+  const data=compare(g,flow,a,b),{shared,union}=data;
+  const cells=n=>n+' '+(n===1?'cell':'cells');
+  const lines=[],warnings=[];
+  for(const [label,i] of [['A',a],['B',b]]){
+   const count=flow.counts[i],flags=flow.boundary[i];
+   lines.push(label+' · row '+(Math.floor(i/g.width)+1)+', column '+(i%g.width+1)+' · '+cells(count)+' · '+cells(count-shared)+' exclusive');
+   if(flags)warnings.push(label+' may be incomplete near '+[flags&1?'a grid edge':'',flags&2?'NoData':''].filter(Boolean).join(' and ')+'.');
+  }
+  lines.push('Shared · '+cells(shared)+' of '+union+' in the union ('+Number((100*shared/union).toPrecision(4))+'%).');
+  lines.push(a===b?'Both picks use the same outlet.':!shared?'No upstream land is shared.':
+   (shared===flow.counts[a]?'A drains through B.':'B drains through A.'));
+  draw(g,a,b,data);
+  el('basinSummary').textContent=lines.join('\n');
+  el('basinWarning').textContent=warnings.join('\n');
+  el('geoBasins').hidden=false;
+  return {shared,union};
+ }
+ return {compare,show,clear};
+})();
+const GeoDecision=(()=>{
+ const panel=el('geoDecision'),cards=el('geoRanks'),status=el('geoVerdict');
+ const area=el('geoReference'),tolerance=el('geoTolerance');
+ let context=null,source=null,trial=false;
+ function clear(){
+  context=null;panel.hidden=true;
+  cards.replaceChildren();status.textContent='';
+  GeoBasins.clear();
+ }
+ function reset(reference=null){
+  clear();source=null;trial=false;
+  area.value=reference??'';tolerance.value=10;
+  el('geoTraceLabel').textContent='';
+ }
+ const addressOf=(i,g)=>'Row '+(1+Math.floor(i/g.width))+' · Column '+(1+i%g.width);
+ function invalidate(){
+  cards.replaceChildren();GeoBasins.clear();
+  el('geoPairLabel').hidden=true;
+  el('geoPairNames').textContent='';
+  el('geoPair').onchange=null;
+  status.removeAttribute('data-match');
+  status.textContent='Evidence changed. Test all candidates again.';
+ }
+ function evaluate(){
+  if(!context)return;
+  invalidate();
+  const {g,f,mask,p,r}=context;
+  const e={area:area.value===''&&!area.validity.badInput?null:area.valueAsNumber,tolerance:tolerance.valueAsNumber,source};
+  try{
+   const a=GeoCandidates.compare(g,f,mask,p,r,e);
+   if(!a.total){
+    panel.hidden=true;
+    return;
+   }
+   const {nearest,largest,winner}=a;
+   el('geoRank').textContent=nearest===largest?'Both rules choose the same pixel.':'The nearest and largest rules choose different pixels.';
+   status.toggleAttribute('data-match',winner>=0);
+   status.textContent=(trial?'Simulated area · ':'')+a.survivors+' of '+a.total+(a.survivors===1?' remains':' remain')+
+    (a.uncertain?' · '+a.uncertain+' uncertain':'')+'\n'+a.reason;
+   for(const i of new Set([nearest,largest,winner])){
+    if(i<0)continue;
+    const labels=[];
+    if(i===nearest)labels.push('A · Nearest');
+    if(i===largest)labels.push('B · Largest area');
+    if(i===winner)labels.push('Evidence match');
+    const row=document.createElement('div'),name=document.createElement('strong');
+    name.textContent=labels.join(' / ');
+    const {x,y}=TerrainGrid.center(g,Math.floor(i/g.width),i%g.width);
+    const detail=document.createElement('span');
+    detail.textContent=addressOf(i,g)+' · '+metres(Math.hypot(x-p.east,y-p.north))+' away · '+
+     Number((f.counts[i]*g.size*g.size/1e6).toPrecision(6))+' km²';
+    const note=document.createElement('span');
+    note.textContent=GeoCandidates.check(g,f,i,e)+(f.boundary[i]?' Upstream coverage may be incomplete.':'');
+    const button=document.createElement('button');
+    button.textContent='Inspect '+addressOf(i,g);
+    button.onclick=()=>{selectPixel(i,true);el('demCanvas').focus()};
+    row.append(name,detail,note,button);cards.append(row);
+   }
+   const pair=el('geoPair');
+   pair.value='rules';
+   el('geoPairLabel').hidden=winner<0||winner===nearest||winner===largest;
+   pair.onchange=()=>{
+    const large=pair.value==='large',rules=pair.value==='rules';
+    el('geoPairNames').textContent=(large?'A · Largest':'A · Nearest')+(rules?' / B · Largest':' / B · Evidence match');
+    return GeoBasins.show(g,f,large?largest:nearest,rules?largest:winner);
+   };
+   pair.onchange();
+  }catch(err){status.textContent=err.message}
+ }
+ function show(g,f,mask,p,r,isExample,settings){
+  context={g,f,mask,p,r,isExample,settings};panel.hidden=false;
+  el('geoTrial').hidden=!isExample;
+  evaluate();
+ }
+ el('geoTest').onclick=evaluate;
+ el('geoTrace').onclick=()=>{
+  if(!context.g.valid[selectedPixel]){
+   invalidate();status.textContent='Choose an upstream pixel with an elevation.';return;
+  }
+  source=selectedPixel;
+  el('geoTraceLabel').textContent='Upstream · '+addressOf(source,context.g);
+  evaluate();
+ };
+ el('geoForget').onclick=()=>{
+  source=null;trial=false;area.value='';tolerance.value=10;
+  el('geoTraceLabel').textContent='';evaluate();
+ };
+ el('geoTrial').onclick=()=>{
+  trial=true;area.value=4.2;tolerance.value=1;evaluate();
+ };
+ area.oninput=()=>{trial=false;invalidate()};
+ tolerance.oninput=invalidate;
+ return {clear,reset,show};
+})();
+const GeoStation=(()=>{
+ // GeoJSON longitude and latitude from the USGS monitoring-location item linked in the panel.
+ const dutton={id:'USGS-425327122100600',lat:42.8908722222222,lon:-122.168380555556,area:null};
+ function project(g,{id,lat,lon,area}){
+  if(typeof id!=='string'||!id.trim())throw Error('Enter a station ID.');
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat< -80||lat>84||Math.abs(lon)>180)
+   throw Error('Check latitude and longitude in WGS 84 decimal degrees within UTM coverage.');
+  if(area!==null&&(!Number.isFinite(area)||area<=0))throw Error('Use a positive reported area or leave it blank.');
+  const zone=g.epsg%100,south=g.epsg>=32701;
+  const outside='Station outside this grid. Load overlapping terrain in Elevation.';
+  // Avoid projecting a point on the far side of the world onto the local UTM sheet.
+  const offset=Math.abs((lon-(6*zone-183)+540)%360-180);
+  if(offset>=90||lat*(south?-1:1)<0)throw Error(outside);
+  const [east,north]=proj4('EPSG:4326','+proj=utm +zone='+zone+(south?' +south':'')+' +datum=WGS84 +units=m',[lon,lat]);
+  if(!(east>=g.west&&east<g.east&&north>g.south&&north<=g.north))throw Error(outside);
+  const col=Math.floor((east-g.west)/g.size),row=Math.floor((g.north-north)/g.size);
+  if(!g.valid[row*g.width+col])throw Error('Station falls on NoData. Check terrain coverage.');
+  return {id:id.trim(),east,north,area};
+ }
+ function selected(){
+  const row=stationTable?.rows.find(r=>r.id===el('stationPick').value);
+  if(!row)throw Error('Import a GHI table in Stations and select a record first.');
+  return {id:row.id,lat:row.values.cwc_lat,lon:row.values.cwc_lon,area:row.values.cwc_area};
+ }
+ function reset(grid){
+  const choice=el('linkChoice'),form=el('linkForm'),status=el('linkStatus');
+  function update(){
+   el('linkDutton').hidden=choice.value!=='dutton';
+   el('linkGhi').hidden=choice.value!=='selected';
+   el('linkManual').hidden=choice.value!=='manual';
+   status.textContent='';
+   if(choice.value==='selected'){
+    try{status.textContent='Current selection · '+selected().id}
+    catch(e){status.textContent=e.message}
+   }
+  }
+  form.reset();
+  choice.value='dutton';
+  choice.onchange=update;
+  form.oninput=update;
+  el('linkStation').ontoggle=update;
+  el('openElevation').addEventListener('click',refreshSelection);
+  update();
+  form.onsubmit=e=>{
+   e.preventDefault();
+   try{
+    const area=el('linkArea');
+    const record=choice.value==='dutton'?dutton:choice.value==='selected'?selected():{
+     id:el('linkId').value,lat:el('linkLat').valueAsNumber,lon:el('linkLon').valueAsNumber,
+     area:area.value===''&&!area.validity.badInput?null:area.valueAsNumber
+    };
+    const station=project(grid,record);
+    GeoLab.link(station);
+    status.textContent='Transferred '+station.id+' · '+(station.area===null?'area unknown':station.area+' km² reported')+'.';
+   }catch(error){status.textContent=error.message+' Search unchanged.'}
+  };
+ }
+ function refreshSelection(){
+  if(el('linkChoice').value==='selected')el('linkChoice').onchange();
+ }
+ return {reset,project,dutton};
+})();
 function terrainLibrary(){
  if(!terrainBundle)terrainBundle=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
@@ -4774,6 +5437,7 @@ function setDemLayer(accumulation,flat=false){
  el('demLegend').querySelector('i').hidden=flat&&!demFlow.resolved;
  if(depthView)el('demHelp').textContent='Red marks the deepest fill on a square-root scale. Cream is unchanged. Gray means NoData or isolated. Use the arrows to inspect.';
  paintElevation(conditioned?{...dem,values:flood.filled}:dem);selectPixel(selectedPixel);
+ GeoLab.refresh();
 }
 function drawViewport(col,row,center){
  const canvas=el('demCanvas'),w=dem.width/demZoom,h=dem.height/demZoom;

@@ -1,0 +1,28 @@
+<details id="geoLab">
+<summary>Locate a gauge · GPS and streams</summary>
+<p id="geoIntro"></p>
+{{elevation/linkstation.html}}
+<p id="geoStationName"></p>
+<form id="geoForm" novalidate>
+<div class="geoActions"><button type="button" id="geoExample">Try sample point</button><button type="button" id="geoSelected">Use selected pixel</button></div>
+<label>Coordinates <select id="geoMode"><option value="utm">Projected metres</option><option value="gps">GPS · WGS 84</option></select></label>
+<div class="geoFields">
+<label><span id="geoFirst">Easting (m)</span><input id="geoX" required type="number" step="any"></label>
+<label><span id="geoSecond">Northing (m)</span><input id="geoY" required type="number" step="any"></label>
+<label>Min area (km²)<input type="number" id="geoArea" value="1" step="any" required></label>
+<label>Radius (m)<input type="number" id="geoRadius" value="300" min="0" step="any" required></label>
+</div>
+<button class="primary" id="geoFind">Find nearest stream</button>
+</form>
+<p id="geoLayer"></p>
+<canvas id="geoMap" role="img" aria-label="Terrain and modeled streams" aria-describedby="geoKey geoResult"></canvas>
+<p id="geoKey">Blue · stream cells &nbsp; ○ reported &nbsp; ◇ suggested &nbsp; Gray · missing terrain. Click the map or enter coordinates above.</p>
+<div id="geoDetail" hidden>
+<strong id="geoWindow"></strong>
+<canvas id="geoZoom" role="img" aria-labelledby="geoWindow" aria-describedby="geoResult"></canvas>
+</div>
+<div id="geoResult" role="status" aria-atomic="true"></div>
+<button id="geoInspect" hidden>Inspect suggested pixel on main map</button>
+{{elevation/decision.html}}
+<p>Area includes the cell itself. A higher threshold keeps fewer channels. A wider search can cross a drainage divide. A nearby cell is a proposal, not confirmation of a gauge.</p>
+</details>

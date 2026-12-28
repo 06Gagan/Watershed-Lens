@@ -256,7 +256,31 @@ Open **How sensitive is this watershed? → Export the comparison**. The active 
 
 The GIS test opens ten actual share downloads in Rasterio for the original lake target and a southern UTM fixture with a missing center. NumPy computes independent reference weights from neighboring elevations and propagates target shares in elevation order. It checks every valid exported pixel at relative tolerance 10⁻⁶ and absolute tolerance 10⁻¹², metadata and missing pixels, then checks CSV areas and totals at relative tolerance 10⁻⁹. This is a second implementation of the Lens conventions. It is separate from the pysheds angle comparison and supplies no field calibration.
 
+## Compare terrain assumptions
+
+In **Elevation → Routing**, expand **Compare grid size, depressions and routing**. Each run uses a copy of the original heights. The shortcuts move the main cursor. The study leaves the current routing and any filled copy intact. Change the selected pixel to discard the result. Save the JSON first to retain the measurements.
+
+* **Resolution.** Align 2 × 2 and 4 × 4 blocks at the northwest corner and take Float32 mean heights. Omit incomplete strips at the east and south. Any missing height invalidates its entire block. Track the block containing the original target. An unavailable target has no area estimate. The larger footprint can collect different land even without moving the ground point.
+* **Depressions.** Compare edge-only Priority-Flood with a second run that also seeds the target at its original elevation. Resolve flats on each result. The first changed direction is in row-major order. Protecting a pixel does not force it to be an outlet. The lake-center example changes 9,253 flow directions. These are alternative model assumptions.
+* **Methods.** Run strict D8, D∞ and MFD with slope power 2 on the native grid. Multiply the inclusive contribution by cell area. Each method must conserve one input unit per valid cell across all stops within a relative tolerance of 10⁻⁹. A warm-up precedes three timed rounds with rotating order. The worker reports median kernel time, excluding startup, transfer and rendering.
+
+At the Dutton Creek candidate (row 196, column 67), strict D8 yields 4.6592, 4.7616 and 4.1984 km² at 80, 160 and 320 m respectively. At 80 m, D∞ gives about 3.321 km² and MFD about 2.413 km². The latter two weight land by the fraction reaching this target. No measured discharge or verified catchment area is implied.
+
+## Uncertainty and validation
+
+The Monte Carlo experiment fixes the selected outlet and perturbs every valid elevation, including the outlet, independently within a uniform ±error range. Each trial starts from the original surface, uses Float64 perturbed heights and routes strict D8. Missing cells stay missing. The model permits 1–200 trials, a 0–100 m half-range and an unsigned 32-bit seed. Mulberry32 samples valid cells in row-major order. At zero error the identical result is reused. Keep the original terrain and settings for reproduction.
+
+For each cell, divide the number of trials reaching the outlet by the total trials. The resulting frequency describes the chosen model and sample. It is distinct from fractional routing within a single trial. The elevation errors are hypothetical and ignore spatial correlation. A boundary can change substantially when an upstream channel diverts or a small pit forms. The minimum and maximum describe the sampled range, not a confidence interval.
+
+The JSON records the zero-based row-major target, grid geometry, parameters, original count, per-trial contributing counts, area summaries in km² and coverage warnings. The Float32 GeoTIFF stores frequencies from 0 to 1 with −1 for NoData. The [GIS check](../tests/gis.py) verifies the raster transform, totals and zero-error mask against the raw pysheds catchment.
+
+The live dashboard memoizes forward paths across the current D8 graph. It checks valid neighbors, cycles, terminal totals, target membership and upstream coverage flags. A pass establishes internal consistency only. The historical GIS comparisons are separate. Independent tools can disagree when resolving filled flats.
+
 ## Local D8 benchmark
+
+The v0.11 worker packs pending donor counts into unused flag bits during traversal. Queues use 16-bit pixel addresses through 65,536 cells and 32-bit addresses above that size. On Float32 terrain, strict D8 arrays occupy 16 or 18 bytes per pixel respectively. Flat resolution adds eight bytes per pixel. A local Chromium run measured 1, 4.5 and 18 MiB of strict D8 arrays at 256², 512² and 1024². These figures exclude browser overhead and other active models.
+
+### Historical comparison before the queue change
 
 Run `npm run benchmark:terrain` after building. These are example timings from offline Chromium 145.0.7632.6 on Windows, with Node 24.12.0 for memory checks. Larger squares repeat the sample as a computational load. They have no geographic interpretation.
 

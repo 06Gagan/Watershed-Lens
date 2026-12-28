@@ -246,6 +246,20 @@ Learn and Terrain lab use synthetic grids. Elevation uses a bundled USGS sample 
 
 ## Inspect a real elevation grid
 
+### Compare grid size, depressions and routing
+
+Choose **Elevation → Routing → Compare grid size, depressions and routing**. Select **Dutton Creek candidate** and **Run comparison**. Read the first group of bars to see how area changes with grid size. In the third group the grid stays fixed and only the routing method changes. Save the JSON before changing targets.
+
+Try **Lake center** next. Compare the two fill rules. Water on a flat lake surface is a useful reminder that a modeled stop can represent a real depression. The [experiment notes](ELEVATION.md#compare-terrain-assumptions) explain the units and limits.
+
+### Inspect an uncertain boundary
+
+In **Elevation → Routing**, open **Watershed uncertainty · Monte Carlo** and choose **Use Dutton Creek candidate**. Keep ±1 m, 24 trials and seed 42. Select **Run trials → Find a variable cell**. Row 184, column 68 drains to the target in 12 of 24 trials. Move with the arrow keys and use **Return to target** to check the fixed outlet. The preview crops to the sampled footprint. The GeoTIFF retains the full grid.
+
+Save both files before editing. Change the error to zero and run again. The same 728 pixels should contribute every time. Change only the seed to explore sampling variability with a nonzero error.
+
+For a separate check, choose **Run D8 → Scientific validation → Check current D8**. Compare the count from forward paths with the stored accumulation. The live check follows the current surface and routing settings. The simulation always starts from the original terrain. See [trial assumptions](ELEVATION.md#uncertainty-and-validation).
+
 ### Locate a gauge
 
 On a fresh page, choose **Elevation → Inspect → Locate a gauge → Try sample point**. The point is fictional. The original USGS elevations are real. The app calculates D8 locally and draws modeled channels in blue. Compare the reported circle with the suggested diamond in the close-up.

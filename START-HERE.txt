@@ -100,6 +100,11 @@ Open More > Cases to try WL1, WL2 or WL3. Use Save response after checking
 your prediction. The file includes your written explanation and hint use.
 Review it in Cases > Instructor tools, separate from Analyze case files.
 
+In Elevation > Routing, open Watershed uncertainty. Use the Dutton Creek
+candidate and run trials. Find a variable cell, then set the height error
+to zero and rerun. For a separate check, run D8 and open Scientific
+validation. The assumed height errors are examples, not survey estimates.
+
 Use Compare to check any two watersheds. Flow queue shows how
 contributing cells are counted. Junction gives you a different map to try.
 If the map is blank, check that assets/d8.js was extracted with index.html.

@@ -1,0 +1,33 @@
+<details id="scienceLab">
+<summary>Compare grid size, depressions and routing</summary>
+<p>Choose a pixel on the main map. How much land drains to it if you change one assumption at a time?</p>
+<div id="scienceCases">
+<div class="geoActions">
+<button id="studyCreek">Dutton Creek candidate</button>
+<button id="studyLake">Lake center</button>
+</div>
+<p>These shortcuts move the map cursor. The creek example is the nearest modeled cell in the 300 m search at 1 km² on raw D8. Its position is unconfirmed.</p>
+</div>
+<p id="sciencePoint"></p>
+<div class="geoActions">
+<button id="scienceRun" class="primary">Run comparison</button>
+<button id="scienceStop" hidden>Cancel comparison</button>
+<button id="scienceSave" hidden>Save comparison JSON</button>
+</div>
+<p id="scienceStatus" role="status"></p>
+<div id="scienceResults" hidden>
+<h2>Upstream area by scenario</h2>
+<h3>1 · Change the grid size</h3>
+<p>Strict D8 on original heights and block means. The target follows the same ground point. Each coarser cell covers more land.</p>
+<div id="scienceScale"></div>
+<h3>2 · Change the fill rule</h3>
+<p>Compare filling to valid edges with also protecting the target height. Both runs resolve flats. Protection does not force water to stop.</p>
+<div id="scienceFill"></div>
+<p id="scienceDelta"></p>
+<h3>3 · Change the routing method</h3>
+<p>Original heights, native grid. D8 sends all flow one way. D∞ can divide it between two neighbors. MFD splits across lower neighbors using squared slopes.</p>
+<div id="scienceTiming"></div>
+<p id="scienceBalance"></p>
+<p>Timings are local worker medians after warm-up, excluding startup and transfer. Speed cannot establish which method fits a real catchment.</p>
+</div>
+</details>

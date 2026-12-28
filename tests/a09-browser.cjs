@@ -1111,6 +1111,7 @@ async function review(browser) {
   await require('./goal-feedback.cjs')(page);
   await require('./mobile-learn.cjs')(page);
   await require('./terrain-tasks.cjs')(page);
+  await require('./terrain-study.cjs')(page);
   await require('./geography.cjs')(page);
   await require('./geo-decision.cjs')(page);
   await require('./geo-report.cjs')(page);

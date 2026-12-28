@@ -150,6 +150,7 @@ async function open(page,buffer){
     await require('./goal-feedback.cjs')(p);
     await require('./mobile-learn.cjs')(p);
     await require('./terrain-tasks.cjs')(p);
+    await require('./terrain-study.cjs')(p);
     await require('./geography.cjs')(p);
     await require('./geo-decision.cjs')(p);
     await require('./geo-report.cjs')(p);

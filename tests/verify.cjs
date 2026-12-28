@@ -42,7 +42,7 @@ function verify(tmp) {
   run('Model, scenario, evidence and skill tests', '--test', 'tests/d8.test.cjs', 'tests/a05.test.cjs', 'tests/cases.test.cjs', 'tests/stations.test.cjs', 'tests/evidence.test.cjs', 'tests/skills.test.cjs', 'tests/codex-check.test.cjs', 'tests/ui.test.cjs', 'tests/projection.test.cjs', 'tests/streams.test.cjs');
 
   run('Outlet comparison and station linkage', '--test', 'tests/candidates.test.cjs', 'tests/basins.test.cjs', 'tests/linkstation.test.cjs');
-  run('Large grids','--test','tests/large-route.test.cjs');
+  run('Large grids, resolution and depression scenarios','--test','tests/large-route.test.cjs','tests/resolution.test.cjs','tests/depressions.test.cjs');
   const lesson = path.join(tmp, 'lesson');
   fs.mkdirSync(path.join(lesson, 'assets'), {recursive:true});
   const entry = path.join(lesson, 'index.html');

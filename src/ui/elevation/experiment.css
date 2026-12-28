@@ -1,0 +1,11 @@
+#scienceLab{border:1px solid #9ab7ae;padding:12px;border-radius:12px;background:#f6faf7;margin:12px 0}
+#scienceLab summary{font-weight:700;color:#104e47;cursor:pointer;padding:6px 0}
+#scienceResults h3{font-size:17px;margin-bottom:6px}
+#scienceResults p{line-height:1.45}
+#scienceLab .studyRow{padding:10px 0;border-top:1px solid #bed1c9;display:grid;gap:5px;font:14px/1.45 system-ui;font-variant-numeric:tabular-nums}
+#scienceLab .studyRow strong{font-size:15px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+#scienceLab .studyBar{display:block;height:7px;background:#dceae4;border-radius:5px;overflow:hidden}
+#scienceLab .studyBar i{display:block;background:#126755;height:100%}
+#scienceLab #scienceFill i{background:#98530e}
+#scienceStatus:not(:empty),#scienceDelta,#scienceBalance{padding:10px;background:#e4f1eb;color:#123b38;border-left:3px solid #146754}
+#scienceLab button{min-height:44px;white-space:normal}

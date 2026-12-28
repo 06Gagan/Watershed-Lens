@@ -586,6 +586,17 @@ body>.d8Worksheet{display:none}
  #demFrame{width:min(100%,360px)}
  #elevation #demTasks button{font-size:13px}
 }
+#scienceLab{border:1px solid #9ab7ae;padding:12px;border-radius:12px;background:#f6faf7;margin:12px 0}
+#scienceLab summary{font-weight:700;color:#104e47;cursor:pointer;padding:6px 0}
+#scienceResults h3{font-size:17px;margin-bottom:6px}
+#scienceResults p{line-height:1.45}
+#scienceLab .studyRow{padding:10px 0;border-top:1px solid #bed1c9;display:grid;gap:5px;font:14px/1.45 system-ui;font-variant-numeric:tabular-nums}
+#scienceLab .studyRow strong{font-size:15px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+#scienceLab .studyBar{display:block;height:7px;background:#dceae4;border-radius:5px;overflow:hidden}
+#scienceLab .studyBar i{display:block;background:#126755;height:100%}
+#scienceLab #scienceFill i{background:#98530e}
+#scienceStatus:not(:empty),#scienceDelta,#scienceBalance{padding:10px;background:#e4f1eb;color:#123b38;border-left:3px solid #146754}
+#scienceLab button{min-height:44px;white-space:normal}
 #geoLab{margin:12px 0;border:1px solid #a4bbb2;background:#f5faf7;border-radius:14px;padding:12px}
 #geoLab summary{font-weight:700;color:#134e45;cursor:pointer;padding:4px}
 #geoLab select{font:inherit;border:1px solid #77958b;border-radius:8px;padding:6px;background:white;color:inherit;max-width:100%}
@@ -1213,6 +1224,39 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p id="demMissing"></p>
 </div>
 <div id="panelRouting" data-terrain-panel hidden>
+<details id="scienceLab">
+<summary>Compare grid size, depressions and routing</summary>
+<p>Choose a pixel on the main map. How much land drains to it if you change one assumption at a time?</p>
+<div id="scienceCases">
+<div class="geoActions">
+<button id="studyCreek">Dutton Creek candidate</button>
+<button id="studyLake">Lake center</button>
+</div>
+<p>These shortcuts move the map cursor. The creek example is the nearest modeled cell in the 300 m search at 1 km² on raw D8. Its position is unconfirmed.</p>
+</div>
+<p id="sciencePoint"></p>
+<div class="geoActions">
+<button id="scienceRun" class="primary">Run comparison</button>
+<button id="scienceStop" hidden>Cancel comparison</button>
+<button id="scienceSave" hidden>Save comparison JSON</button>
+</div>
+<p id="scienceStatus" role="status"></p>
+<div id="scienceResults" hidden>
+<h2>Upstream area by scenario</h2>
+<h3>1 · Change the grid size</h3>
+<p>Strict D8 on original heights and block means. The target follows the same ground point. Each coarser cell covers more land.</p>
+<div id="scienceScale"></div>
+<h3>2 · Change the fill rule</h3>
+<p>Compare filling to valid edges with also protecting the target height. Both runs resolve flats. Protection does not force water to stop.</p>
+<div id="scienceFill"></div>
+<p id="scienceDelta"></p>
+<h3>3 · Change the routing method</h3>
+<p>Original heights, native grid. D8 sends all flow one way. D∞ can divide it between two neighbors. MFD splits across lower neighbors using squared slopes.</p>
+<div id="scienceTiming"></div>
+<p id="scienceBalance"></p>
+<p>Timings are local worker medians after warm-up, excluding startup and transfer. Speed cannot establish which method fits a real catchment.</p>
+</div>
+</details>
 <div id="flatReport" hidden><span id="flatStats"></span>
 <button id="longFlat">Longest crossing</button>
 <details><summary>How can equal heights drain?</summary>
@@ -2689,6 +2733,7 @@ function clearJunction(){
 }
 function switchMap(open){
  if(!el('elevation').hidden){
+  TerrainStudy.leave();
   cancelRouting();
   el('splitLab').open=false;stopSplit();
   el('senseLab').open=false;stopSense();
@@ -3824,6 +3869,218 @@ function cancelRouting(){
  el('demCancel').hidden=true;el('demRun').hidden=false;
  el('demRunStatus').textContent='Calculation canceled. The previous map is still available.';
 }
+// Serialized into the offline analysis worker. Each scale starts at the native NW corner.
+function scienceGrid(g,target,factor){
+ const {width:w,height:h,west,north}=g;
+ if(![1,2,4].includes(factor))throw new RangeError('Choose a scale of 1, 2 or 4.');
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||g.values.length!==w*h||
+    g.valid.length!==w*h||!Number.isFinite(g.size)||g.size<=0)
+  throw new RangeError('Invalid source grid.');
+ const width=Math.floor(w/factor),height=Math.floor(h/factor),size=g.size*factor;
+ const n=width*height,block=factor*factor,cropped=w*h-n*block;
+ // Share the read-only native arrays within the worker. Preserve fractional means on integer DEMs.
+ const values=factor===1?g.values:new Float32Array(n);
+ const valid=factor===1?g.valid:new Uint8Array(n);
+ let cells=0;
+ if(factor===1){
+  for(let i=0;i<n;i++)if(valid[i])cells++;
+ }else{
+  for(let r=0;r<height;r++){
+   blocks:for(let c=0;c<width;c++){
+    let sum=0;
+    for(let dy=0;dy<factor;dy++){
+     const start=(r*factor+dy)*w+c*factor;
+     for(let j=start;j<start+factor;j++){
+      // Averaging only the remaining heights could create a route across a data gap.
+      if(!g.valid[j])continue blocks;
+      sum+=g.values[j];
+     }
+    }
+    const i=r*width+c;
+    values[i]=sum/block;
+    valid[i]=1;
+    cells++;
+   }
+  }
+ }
+ let mapped=-1;
+ if(Number.isInteger(target)&&target>=0&&target<w*h){
+  const row=Math.floor(target/(w*factor)),col=Math.floor((target%w)/factor);
+  const i=row*width+col;
+  if(row<height&&col<width&&valid[i])mapped=i;
+ }
+ return {width,height,size,west,north,values,valid,target:mapped,cells,cropped,missing:n-cells};
+}
+// Both runs use the same flat rule. The protected pixel is a fill seed only.
+// Keep this function self-contained so it can run in the offline worker.
+function scienceDepressions(g,target,fill,route){
+ const {width,height,values,valid,size}=g;
+ if(!Number.isInteger(target)||target<0||target>=width*height||!valid[target])
+  throw new RangeError('Choose a valid pixel for the depression comparison.');
+ function run(anchor){
+  const {filled,changed,volume,maxDepth,unreached}=fill(width,height,values,valid,size,anchor);
+  const flow=route(width,height,filled,valid,true);
+  const targetCells=flow.counts[target];
+  // Retain only the two arrays needed for cell-by-cell comparison.
+  return {filled,next:flow.next,summary:{
+   changed,volume,maxDepth,unreached,targetCells,areaKm2:targetCells*size*size/1e6,
+   stops:flow.stops,resolved:flow.resolved,closed:flow.closed,
+   boundary:flow.boundary[target],targetNext:flow.next[target]
+  }};
+ }
+ const edge=run(-1);
+ const kept=run(target);
+ let changedHeights=0,changedRoutes=0,firstChange=-1;
+ for(let i=0;i<valid.length;i++){
+  if(!valid[i])continue;
+  if(edge.filled[i]!==kept.filled[i])changedHeights++;
+  if(edge.next[i]!==kept.next[i]){
+   if(firstChange<0)firstChange=i;
+   changedRoutes++;
+  }
+ }
+ return {edge:edge.summary,protected:kept.summary,changedRoutes,changedHeights,firstChange};
+}
+// Runs in an isolated worker. Each experiment starts with the original elevations.
+function runTerrainStudy(input,target,progress){
+ const {width,height,size,values,valid}=input;
+ const scales=[];
+ let native;
+ for(const factor of [1,2,4]){
+  progress('Comparing grid sizes · '+factor+'×');
+  const g=scienceGrid(input,target,factor);
+  if(factor===1)native=g;
+  const {width,height,size,cells,cropped,missing}=g;
+  const row={factor,width,height,size,cells,cropped,missing,target:g.target};
+  if(g.target>=0){
+   const f=route(width,height,g.values,g.valid);
+   const n=f.counts[g.target];
+   Object.assign(row,{areaKm2:n*size*size/1e6,count:n,boundary:f.boundary[g.target],
+    next:f.next[g.target],heightM:g.values[g.target],bytes:f.bytes});
+  }
+  scales.push(row);
+ }
+ progress('Comparing edge fill and protected fill…');
+ const fill=scienceDepressions(native,target,priorityFlood,route);
+ const methods=['d8','dinf',2];
+ const runs=methods.map(method=>({method,times:[]}));
+ function measure(entry,record){
+  const start=performance.now();
+  const f=entry.method==='d8'?route(width,height,values,valid):
+   fractional(width,height,values,valid,entry.method,split);
+  const elapsed=performance.now()-start;
+  if(record)entry.times.push(elapsed);
+  let total=f.total;
+  if(entry.method==='d8'){
+   total=0;
+   for(let i=0;i<valid.length;i++)if(valid[i]&&f.next[i]<0)total+=f.counts[i];
+  }
+  if(!Number.isFinite(total)||Math.abs(total-native.cells)>1e-9*native.cells)
+   throw Error('Terminal contributions do not balance.');
+  const contribution=f.counts[target];
+  if(entry.contribution!==undefined&&entry.contribution!==contribution)throw Error('Repeated runs disagree.');
+  Object.assign(entry,{contribution,areaKm2:contribution*size*size/1e6,terminalTotal:total,
+   boundary:f.boundary[target],stops:f.stops});
+ }
+ progress('Warming up three routing methods…');
+ for(const row of runs)measure(row,false);
+ for(let i=0;i<3;i++){
+  progress('Benchmarking methods · round '+(i+1)+' of 3');
+  for(let j=0;j<3;j++)measure(runs[(i+j)%3],true);
+ }
+ for(const row of runs)row.medianMs=[...row.times].sort((a,b)=>a-b)[1];
+ return {scales,fill,runs};
+}
+const TerrainStudy=(()=>{
+ const panel=el('scienceLab'),status=el('scienceStatus'),results=el('scienceResults');
+ const run=el('scienceRun'),stop=el('scienceStop'),save=el('scienceSave');
+ let worker=null,grid=null,index=-1,snapshot=null;
+ function cancel(message='Comparison canceled.'){
+  worker?.terminate();worker=null;
+  stop.hidden=true;run.hidden=false;
+  status.textContent=message;
+ }
+ function update(){
+  if(grid===dem&&index===selectedPixel)return;
+  grid=dem;index=selectedPixel;
+  el('scienceCases').hidden=!sampleGrid;
+  cancel('');snapshot=null;results.hidden=save.hidden=true;
+  run.disabled=!grid.valid[index];
+  el('sciencePoint').textContent='Original terrain · '+senseLocation(index)+
+   (run.disabled?' · NoData. Choose a valid pixel.':' · '+metres(grid.values[index])+' elevation');
+ }
+ const fmt=x=>x.toLocaleString('en-US',Number.isInteger(x)?{}:{maximumSignificantDigits:6});
+ const units=(n,label)=>fmt(n)+' '+label+(n===1?'':'s');
+ function warning(flag){
+  return flag?' · Area may be incomplete near '+[flag&1?'the edge':'',flag&2?'NoData':''].filter(Boolean).join(' and '):'';
+ }
+ function chart(id,rows){
+  const max=Math.max(...rows.map(r=>r.areaKm2||0));
+  el(id).replaceChildren(...rows.map(r=>{
+   const item=document.createElement('div'),title=document.createElement('strong'),value=document.createElement('span');
+   item.className='studyRow';
+   value.textContent=r.areaKm2===undefined?'Unavailable':fmt(r.areaKm2)+' km²';
+   title.append(r.label,value);item.append(title);
+   if(r.areaKm2!==undefined){
+    const bar=document.createElement('span'),ink=document.createElement('i');
+    bar.className='studyBar';ink.style.width=(100*r.areaKm2/max)+'%';
+    bar.append(ink);item.append(bar);
+   }
+   item.append(r.detail+warning(r.boundary));
+   return item;
+  }));
+ }
+ function render(data){
+  const {scales,fill,runs}=data;
+  chart('scienceScale',scales.map(s=>({...s,label:metres(s.size)+' cells',
+   detail:(s.target<0?'Target cropped or missing':s.width+' × '+s.height+' · '+units(s.count,'contributing cell')+' · '+metres(s.heightM)+' target elevation')+
+    (s.cropped?' · '+fmt(s.cropped)+' source pixels cropped':'')+(s.missing?' · '+fmt(s.missing)+' missing blocks':'')})));
+  chart('scienceFill',[fill.edge,fill.protected].map((s,i)=>({...s,label:i?'Protect target':'Edges only',
+   detail:fmt(s.changed)+' cells raised · '+fmt(s.volume)+' m³ of terrain fill · '+metres(s.maxDepth)+' maximum rise'+
+    (s.unreached?' · '+fmt(s.unreached)+' isolated cells':'')})));
+  el('scienceDelta').textContent=fmt(fill.changedHeights)+' heights and '+fmt(fill.changedRoutes)+' flow directions differ.'+
+   (fill.firstChange>=0?' First routing difference at '+senseLocation(fill.firstChange)+'.':'')+
+   ' Fill volume represents a terrain edit, not lake storage.';
+  chart('scienceTiming',runs.map((r,i)=>({...r,label:['D8','D∞','MFD · p = 2'][i],
+   detail:(r.medianMs===0?'Below timer resolution':fmt(r.medianMs)+' ms')+' · '+units(r.contribution,'equivalent cell')+' · '+units(r.stops,'stop')})));
+  el('scienceBalance').textContent='All three methods conserve '+fmt(scales[0].cells)+' input units across final stops within one part per billion. D8 uses '+fmt(scales[0].bytes)+' bytes of typed arrays.';
+  results.hidden=save.hidden=false;
+  status.textContent='Complete · bars compare upstream area within each group. The main map is unchanged.';
+ }
+ run.onclick=()=>{
+  if(worker||!grid.valid[index])return;
+  snapshot=null;results.hidden=save.hidden=true;
+  const {width,height,size,west,north,epsg}=grid;
+  const code=[scienceGrid,scienceDepressions,TerrainGrid.priorityFlood,TerrainGrid.route,
+   TerrainGrid.split,TerrainGrid.fractional,runTerrainStudy].map(fn=>fn.toString()).join('\n')+
+   '\nonmessage=({data})=>postMessage({result:runTerrainStudy(data,data.target,progress=>postMessage({progress}))});';
+  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+  try{
+   const job=worker=new Worker(url);
+   job.onerror=job.onmessageerror=()=>{if(worker===job)cancel('Comparison failed. Try a smaller grid.')};
+   job.onmessage=({data})=>{
+    if(worker!==job)return;
+    if(data.progress){status.textContent=data.progress;return}
+    const restore=document.activeElement===stop;
+    cancel('');
+    snapshot={schema:'watershed-lens/terrain-study-1',terrain:sampleGrid?'Crater Lake':'Local GeoTIFF',
+     width,height,size,west,north,epsg,target:index,surface:'original',...data.result};
+    render(snapshot);
+    if(restore)run.focus();
+   };
+   const values=grid.values.slice(),valid=grid.valid.slice();
+   job.postMessage({width,height,size,west,north,values,valid,target:index},[values.buffer,valid.buffer]);
+   status.textContent='Starting comparison…';run.hidden=true;stop.hidden=false;stop.focus();
+  }catch{cancel('Could not start the comparison worker.')}
+  finally{URL.revokeObjectURL(url)}
+ };
+ stop.onclick=()=>{cancel();run.focus()};
+ el('studyCreek').onclick=()=>{if(sampleGrid)selectPixel(195*grid.width+66,true)};
+ el('studyLake').onclick=()=>{if(sampleGrid)el('demMiddle').click()};
+ panel.ontoggle=()=>{if(!panel.open&&worker)cancel()};
+ save.onclick=()=>{if(snapshot)downloadCase('terrain-study.json','application/json',JSON.stringify(snapshot,null,2))};
+ return {update,leave(){if(worker)cancel()}};
+})();
 // EPSG:32610. The terrain bundle supplies Proj4js only after Elevation loads.
 const GeoProjection=(()=>{
  let transform;
@@ -5597,6 +5854,7 @@ function drawViewport(col,row,center){
 }
 function selectPixel(i,center=false){
  selectedPixel=i;
+ TerrainStudy.update();
  const col=i%dem.width,row=Math.floor(i/dem.width),{x,y}=TerrainGrid.center(dem,row,col);
  drawViewport(col,row,center);
  showSplit();
@@ -5685,6 +5943,7 @@ el('demLookup').onsubmit=e=>{
 // Tasks change the controls, leaving the grid, routing worker and drafts in place.
 for(const button of el('demTasks').querySelectorAll('button')){
  button.onclick=()=>{
+  if(button.id!=='taskRouting')TerrainStudy.leave();
   for(const item of el('demTasks').querySelectorAll('button')){
    pressed(item.id,item===button);
    el(item.getAttribute('aria-controls')).hidden=item!==button;

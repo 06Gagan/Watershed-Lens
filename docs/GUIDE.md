@@ -280,6 +280,22 @@ Open **Save investigation report** below the results. Use the text preview for a
 
 Review coordinates and station IDs before sharing. Keep the source terrain separately. The report records the calculation and cannot restore a workspace. The [GIS comparison](ELEVATION.md#check-the-investigation-reports) explains the independent checks.
 
+### Compare saved investigations
+
+In Elevation → Inspect, open **Locate a gauge** and apply the Dutton Creek station. Open the investigation project from the search result and add the current report. Change the radius from 300 m to 100 m, run the search again and add the second report. Ask “Why did the candidates disappear?” The nearest qualifying cell center is about 213.37 m away. The wider search finds seven candidates and the narrower one finds none. Neither search confirms the gauge location.
+
+Reports stay fixed while you edit the map or load another terrain. Select A and B to see the change from A to B. Different terrain fingerprints trigger a warning. Unknown fingerprints, different points, station identities or incompatible grids prevent numerical comparisons of outcomes. Basin overlap always compares two rankings within one search.
+
+The offline assistant recognizes English questions about rankings, area, settings, evidence, overlap and comparisons. Answers use recorded measurements. A file can be internally consistent even if its data are inaccurate.
+
+Use **Save project JSON** before reloading. Opening a project or gauge report appends snapshots to this tab, up to 12 reports and 4 MiB. The file includes labels, station identifiers and coordinates. Check them before sharing. To reproduce routing, keep the original terrain separately.
+
+### Review findings and share a report
+
+Under **Review findings**, open each flag for its measured evidence and suggested next step. For Dutton Creek the first flag explains the radius change. The other two show why neither search identifies a unique outlet. Changing the radius alone should preserve every inner candidate in the larger search. If saved results disagree, repeat both searches on the original terrain. Shortened lists can hide differences.
+
+Choose **No comparison** in B for a single investigation. Open **Preview and download investigation report** to check the selected reports, measurements, terrain fingerprints and limitations. The text download matches the preview. It includes coordinates, identifiers and labels. Questions and private notes stay out of the report. Use JSON to reopen the project.
+
 ### Inspect pixels
 
 Choose **Elevation** to open Crater Lake, Oregon. Compare **Middle pixel** with **Highest pixel**. Click the grid, use the arrow keys or enter easting and northing in the displayed projection. Rows and columns start at 1. The lookup returns the center of the containing pixel. A gray NoData cell has no usable elevation. The sample represents the lake surface, not its depth.

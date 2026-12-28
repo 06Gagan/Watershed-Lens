@@ -1,0 +1,14 @@
+#dropPractice{border:1px solid #96aaa3;border-radius:14px;padding:12px;background:white;margin:14px 0}
+#dropPractice p{line-height:1.4;margin:9px 0}
+#dropPractice button{font-size:14px;padding:7px;min-height:44px}
+#dropGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:330px;margin:10px auto}
+#dropGrid button{margin:0;padding:5px 2px;background:#edf4e4;font-variant-numeric:tabular-nums}
+#dropGrid button:hover{border-color:#155751}
+#dropGrid button:nth-child(5){background:#dceffb}
+#dropGrid button[data-result]{background:#115850;color:white}
+#dropGrid b{display:block;font-size:18px}
+#dropMessage:not(:empty){padding:9px;border-left:4px solid #b05412;background:#fff2d9;margin-bottom:8px}
+#dropScore{font-size:14px;font-weight:600}
+#dropSkills{background:#edf4e4;color:#173837;border-radius:10px;padding:10px;font-size:14px}
+#dropList{margin:6px 0;padding-left:1.5em;line-height:1.5}
+#dropSkills p:last-child{margin-bottom:0}

@@ -1,0 +1,5 @@
+#classroom{margin-top:12px;overflow-wrap:anywhere}
+#classroom summary{cursor:pointer;font-weight:700;padding-block:12px}
+#practiceReason{display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px;resize:vertical}
+#practicePreview{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff6f3;color:#173e37;padding:12px;font:inherit;border-left:3px solid #137160}
+#practiceSaveStatus:empty{display:none}

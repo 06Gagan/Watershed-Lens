@@ -233,6 +233,38 @@ main[hidden],#traceBox[hidden]{display:none}
 #scanTrack:not([hidden]){display:block;font-weight:600}
 #scanPosition{display:block;width:100%;margin:0;accent-color:#145e54;min-height:32px}
 #scanPosition:focus-visible{outline:3px solid #a34918;outline-offset:2px;border-radius:5px}
+#dropPractice{border:1px solid #96aaa3;border-radius:14px;padding:12px;background:white;margin:14px 0}
+#dropPractice p{line-height:1.4;margin:9px 0}
+#dropPractice button{font-size:14px;padding:7px;min-height:44px}
+#dropGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:330px;margin:10px auto}
+#dropGrid button{margin:0;padding:5px 2px;background:#edf4e4;font-variant-numeric:tabular-nums}
+#dropGrid button:hover{border-color:#155751}
+#dropGrid button:nth-child(5){background:#dceffb}
+#dropGrid button[data-result]{background:#115850;color:white}
+#dropGrid b{display:block;font-size:18px}
+#dropMessage:not(:empty){padding:9px;border-left:4px solid #b05412;background:#fff2d9;margin-bottom:8px}
+#dropScore{font-size:14px;font-weight:600}
+#dropSkills{background:#edf4e4;color:#173837;border-radius:10px;padding:10px;font-size:14px}
+#dropList{margin:6px 0;padding-left:1.5em;line-height:1.5}
+#dropSkills p:last-child{margin-bottom:0}
+#classroom{margin-top:12px;overflow-wrap:anywhere}
+#classroom summary{cursor:pointer;font-weight:700;padding-block:12px}
+#practiceReason{display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px;resize:vertical}
+#practicePreview{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff6f3;color:#173e37;padding:12px;font:inherit;border-left:3px solid #137160}
+#practiceSaveStatus:empty{display:none}
+.d8Worksheet{margin-top:10px;padding:12px;border:1px solid #96aaa3;border-radius:12px;background:white}
+.d8Worksheet table{width:100%;max-width:210px;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+.d8Worksheet caption{text-align:left;font-weight:650}
+.d8Worksheet section{padding:6px 0}
+.d8Worksheet td{width:33.33%;border:1px solid currentColor;padding:5px}
+.d8Worksheet b{display:block;outline:2px solid currentColor}
+body>.d8Worksheet{display:none}
+@media print{
+ body:has(>.d8Worksheet)>:not(.d8Worksheet){display:none!important}
+ body>.d8Worksheet{display:block;color:black;font:12pt/1.35 system-ui;border:0;padding:0;margin:0}
+ body>.d8Worksheet section{break-inside:avoid}
+ body>.d8Worksheet section::after{content:"";display:block;height:16mm;border-block:1px solid #777}
+}
 #investigationGuide{padding:10px 12px;background:#e5f2eb;border:1px solid #9bbcb0;border-radius:12px;margin:8px 0}
 #investigationGuide select{display:block;color:inherit;background:white;border:1px solid #77958b;border-radius:8px;font:inherit;width:100%;padding:8px;margin-top:4px}
 #investigationGuide button{min-height:44px;font-size:14px;padding:7px 9px}
@@ -695,6 +727,59 @@ main[hidden],#traceBox[hidden]{display:none}
 <h1 id="question" tabindex="-1"></h1><p id="prompt"></p>
 <div id="choices"></div><div id="feedback" role="status"></div><div id="actions"></div>
 <details id="notes"><summary>Read the map in words</summary><p id="description"></p></details>
+<details id="dropPractice">
+<summary>Predict the next step · 4 new grids</summary>
+<p>These small landscapes are separate from Twin Valleys. The drop starts in the center. Select the steepest downhill neighbor, or the center if the drop stops.</p>
+<p>Each side is 1 unit. A diagonal is √2 units. For equal winning slopes, start at north and take the first clockwise.</p>
+<strong id="dropRound" tabindex="-1"></strong>
+<div id="dropGrid" role="group" aria-labelledby="dropRound"></div>
+<div id="dropMessage" role="status"></div>
+<button id="dropHint">Get a hint</button>
+<button id="dropReveal">Show explanation</button>
+<button id="dropNext" class="primary" aria-describedby="dropAdvice" hidden>Next grid</button>
+<p id="dropScore"></p>
+<div id="dropSkills" hidden>
+<strong>Skills this round</strong>
+<ol id="dropList"></ol>
+<p id="dropAdvice"></p>
+<p id="dropRepeat" hidden>Save your record in Classroom before repeating. Practice again clears these results and your explanation, then repeats the same grids.</p>
+</div>
+</details>
+<details id="classroom">
+<summary>Classroom · worksheet and practice record</summary>
+<button type="button" id="printWorksheet">Print blank D8 worksheet</button>
+<article class="d8Worksheet">
+<strong>One change, two routes · Watershed Lens</strong>
+<p>Start a drop at the center of each synthetic grid. North is up. Draw one arrow on paper, then explain it.</p>
+<p>Strict D8 picks the largest positive slope. Divide the height drop by 1 for a side or √2 for a diagonal. Compare before rounding.</p>
+<section>
+<table>
+<caption>A · Heights</caption>
+<tr><td>15</td><td>13</td><td>7</td></tr>
+<tr><td>14</td><td><b>14</b></td><td>9</td></tr>
+<tr><td>13</td><td>12</td><td>15</td></tr>
+</table>
+<p>Which direction wins? Show the two steepest slopes.</p>
+</section>
+<section>
+<table>
+<caption>B · Heights</caption>
+<tr><td>15</td><td>13</td><td>6</td></tr>
+<tr><td>14</td><td><b>14</b></td><td>9</td></tr>
+<tr><td>13</td><td>12</td><td>15</td></tr>
+</table>
+<p>Find the changed height. Does your arrow change? Show why.</p>
+</section>
+</article>
+<h2>Share your reasoning</h2>
+<p>Try a grid in Predict the next step. Explain one choice using the drop and distance, or describe why the water stopped.</p>
+<label for="practiceReason">My explanation (optional, 500 characters)</label>
+<textarea id="practiceReason" rows="3" maxlength="500" placeholder="Leave out names and personal details."></textarea>
+<p>Preview the entire file below. Only these four results and your explanation are saved. Nothing is sent automatically.</p>
+<pre id="practicePreview"></pre>
+<button id="savePractice" disabled>Save practice record (.txt)</button>
+<p id="practiceSaveStatus" role="status"></p>
+</details>
 </section>
 <section id="analysis" hidden>
 <small>TWIN VALLEYS · D8</small>
@@ -4791,6 +4876,149 @@ for(const button of el('demTasks').querySelectorAll('button')){
   focusMapControl(el('pin'),'start');
  };
 })();
+// Independent synthetic windows. Only the D8 calculation is shared with Twin Valleys.
+(()=>{
+ const grids=[
+  [[11,10,9],[6,10,9],[10,9,5]],
+  [[5,9,10],[11,12,10],[10,8,9]],
+  [[8,5,7],[6,5,8],[5,6,8]],
+  [[11,6,9],[6,9,10],[8,7,9]]
+ ];
+ const grid=el('dropGrid'),message=el('dropMessage'),next=el('dropNext');
+ const hint=el('dropHint'),reveal=el('dropReveal');
+ const skills=['Drop versus slope','Diagonal distance','Equal heights','Direction order'];
+ const tips=[
+  'Compare the largest drop with the steepest slope. Divide by the distance before choosing.',
+  'Divide each diagonal drop by √2. Compare the result with the best side slope.',
+  'Circle only heights below the center. What happens if none qualify?',
+  'Mark all equally steep downhill options. Scan clockwise from north to break the tie.'
+ ];
+ const results=[];
+ window.practiceSummary=()=>skills.map((skill,i)=>({skill,status:results[i]||'Unfinished'}));
+ let round,center,assisted,done;
+ const slope=n=>n.direction+' drops '+n.drop+' ÷ '+(n.distance===1?'1':'√2')+' ≈ '+n.slope.toFixed(2);
+ function score(){
+  el('dropPractice').dispatchEvent(new Event('practicechange'));
+  const count=status=>results.filter(value=>value===status).length;
+  const first=count('First try'),helped=count('After help or retry'),revealed=count('Revealed');
+  el('dropScore').textContent='First try '+first+' · After help or retry '+helped+' · Revealed '+revealed;
+  const progress=el('dropSkills');
+  progress.hidden=!results.length;
+  if(!results.length){
+   el('dropList').replaceChildren();
+   el('dropAdvice').textContent='';
+   return;
+  }
+  el('dropList').replaceChildren(...results.map((status,i)=>{
+   const row=document.createElement('li');
+   row.textContent=skills[i]+' — '+status;
+   return row;
+  }));
+  const review=revealed?results.indexOf('Revealed'):results.indexOf('After help or retry');
+  el('dropAdvice').textContent=review>=0?'Review grid '+(review+1)+'. '+tips[review]:
+   results.length===skills.length?'Try Analyze → Guided investigations. Follow a drop to check a proposed gauge.':
+   'On the next grid, explain your choice before checking it.';
+  el('dropRepeat').hidden=results.length!==skills.length;
+ }
+ function start(index){
+  if(index===0)results.length=0;
+  round=index;
+  center=D8.route(grids[index])[4];
+  assisted=done=false;
+  el('dropRound').textContent='Grid '+(round+1)+' of '+grids.length+' · Where will the drop go?';
+  message.textContent='';
+  next.hidden=true;
+  hint.hidden=reveal.hidden=false;
+  grid.replaceChildren();
+  for(let i=0;i<9;i++){
+   const n=center.neighbors.find(v=>v.index===i);
+   const b=document.createElement('button'),z=document.createElement('b');
+   b.textContent=n?n.arrow:'Stop';
+   z.textContent=n?n.height:center.height;
+   b.append(z);
+   b.setAttribute('aria-label',(n?n.direction:'Center, stop here')+', height '+z.textContent);
+   b.onclick=()=>answer(n);
+   grid.append(b);
+  }
+  score();
+ }
+ function answer(choice,show=false){
+  if(done)return;
+  const win=center.receiver;
+  if(!show&&(choice?.index??4)!==(win?.index??4)){
+   assisted=true;
+   const why=!choice?'Check whether any height is lower than '+center.height+'.':
+    choice.drop<=0?'The selected height is '+(choice.drop===0?'equal to':'above')+' the center. Only a positive drop can move water.':
+    D8.steepest(center).includes(choice.index)?'That slope ties for steepest. Apply the clockwise rule from north.':
+    slope(choice)+'. Compare that slope with the other downhill options.';
+   message.textContent=why+' Try again.';
+   return;
+  }
+  done=true;
+  results[round]=show?'Revealed':assisted?'After help or retry':'First try';
+  const runner=center.neighbors.filter(n=>n.drop>0&&n.index!==win?.index).sort((a,b)=>b.slope-a.slope)[0];
+  const proof=win?slope(win)+'. '+(runner?slope(runner)+'. ':'')+
+   (center.tied?'The first tied direction clockwise from north wins.':'The steepest slope wins.'):
+   'Stop here. All neighboring heights are equal or higher. Strict D8 stops on this flat.';
+  message.textContent=(show?'Revealed. ':assisted?'Correct after help or retry. ':'Correct on the first try. ')+proof;
+  for(const b of grid.children)b.disabled=true;
+  const result=grid.children[win?.index??4];
+  result.dataset.result='chosen';
+  result.prepend('✓ ');
+  hint.hidden=reveal.hidden=true;
+  next.textContent=round===grids.length-1?'Practice again':'Next grid';
+  next.hidden=false;
+  score();
+  next.focus();
+ }
+ hint.onclick=()=>{
+  assisted=true;
+  message.textContent='Subtract each neighbor’s height from '+center.height+'. Ignore zero and negative drops. Divide each remaining drop by its step length.';
+ };
+ reveal.onclick=()=>answer(null,true);
+ next.onclick=()=>{start((round+1)%grids.length);el('dropRound').focus()};
+ el('reset').addEventListener('click',()=>{start(0);el('dropPractice').open=false});
+ start(0);
+})();
+(()=>{
+ const panel=el('classroom'),reason=el('practiceReason'),save=el('savePractice');
+ const preview=el('practicePreview'),notice=el('practiceSaveStatus');
+ function update(){
+  const rows=window.practiceSummary();
+  save.disabled=rows.every(r=>r.status==='Unfinished');
+  preview.textContent=[
+   'Watershed Lens · D8 practice · synthetic grids',
+   ...rows.map(({skill,status},i)=>(i+1)+'. '+skill+' — '+status),
+   '', 'Learner explanation', reason.value.trim()||'(none)'
+  ].join('\n');
+  notice.textContent=save.disabled?'Finish one grid to enable saving.':'';
+ }
+ function clear(){
+  reason.value='';
+  update();
+ }
+ panel.addEventListener('toggle',update);
+ reason.addEventListener('input',update);
+ el('reset').addEventListener('click',()=>{panel.open=false;clear()});
+ el('dropNext').addEventListener('click',()=>{
+  if(window.practiceSummary().every(r=>r.status==='Unfinished'))clear();
+ });
+ el('dropPractice').addEventListener('practicechange',update);
+ save.onclick=()=>{
+  update();
+  if(save.disabled)return;
+  downloadCase('watershed-practice.txt','text/plain;charset=utf-8',preview.textContent);
+  notice.textContent='Download requested. Check the file before sharing.';
+ };
+ update();
+})();
+// Copy only the static questions so a printout never includes the open case.
+el('printWorksheet').onclick=()=>{
+ const sheet=document.querySelector('#classroom .d8Worksheet').cloneNode(true);
+ document.body.append(sheet);
+ window.addEventListener('afterprint',()=>sheet.remove(),{once:true});
+ window.print();
+};
 // The guide is a read-only observer. Only the real controls can edit the case.
 function refreshInvestigation(){
  const guide=el('investigationGuide');

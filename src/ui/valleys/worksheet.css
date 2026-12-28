@@ -1,0 +1,13 @@
+.d8Worksheet{margin-top:10px;padding:12px;border:1px solid #96aaa3;border-radius:12px;background:white}
+.d8Worksheet table{width:100%;max-width:210px;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+.d8Worksheet caption{text-align:left;font-weight:650}
+.d8Worksheet section{padding:6px 0}
+.d8Worksheet td{width:33.33%;border:1px solid currentColor;padding:5px}
+.d8Worksheet b{display:block;outline:2px solid currentColor}
+body>.d8Worksheet{display:none}
+@media print{
+ body:has(>.d8Worksheet)>:not(.d8Worksheet){display:none!important}
+ body>.d8Worksheet{display:block;color:black;font:12pt/1.35 system-ui;border:0;padding:0;margin:0}
+ body>.d8Worksheet section{break-inside:avoid}
+ body>.d8Worksheet section::after{content:"";display:block;height:16mm;border-block:1px solid #777}
+}

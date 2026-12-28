@@ -2,10 +2,16 @@ const assert=require('node:assert/strict');
 
 module.exports=async function learningPath(page){
   await require('./depth.cjs')(page);
+  await require('./practice.cjs')(page);
+  await require('./worksheet.cjs')(page);
+  await require('./handoff.cjs')(page);
   await require('./investigate.cjs')(page);
 
+  // Exercise all three expansions together, including back-navigation on phones.
   await page.setViewportSize({width:320,height:740});
   await page.goto(page.url());
+  await page.click('#dropPractice > summary');
+  await page.click('#classroom > summary');
   await page.click('#inspection > summary');
   await page.click('#codeDepth');
   const checkAccessibility=page.context().browser().browserType().name()==='chromium';

@@ -43,3 +43,8 @@
  #guide .guideTop{position:sticky;top:-12px;background:#fcfcf6;padding:5px 0;z-index:1}
  #guide :is(button,input){scroll-margin-top:55px}
 }
+#terrainGuide{margin:12px 0;padding:0 12px;background:#e1eee7;color:#143d3a;border-radius:12px}
+#terrainGuide summary{padding:12px 0;line-height:1.4;cursor:pointer;font-weight:700}
+#terrainGuide button{width:100%;min-height:44px;margin:0;text-align:left}
+#terrainGuide p{margin:0;padding:6px 4px 15px;line-height:1.45}
+#terrainGuide :focus-visible{outline:3px solid #92420d;outline-offset:2px}

@@ -445,7 +445,9 @@ body>.d8Worksheet{display:none}
 #practiceRows tr:is([data-bucket=distance],[data-bucket=area],[data-bucket=both]) td:last-child{background:#ffedc6;font-weight:bold}
 #practiceResult{font-weight:700}
 #elevation section{min-width:0;overflow-wrap:anywhere}
-#elevation h1{font-size:clamp(32px,4vw,46px);margin:10px 0}
+#terrainHeading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px}
+#elevation h1{font-size:clamp(30px,3vw,38px);margin:0;min-width:0}
+#demSize{font-size:14px;font-variant-numeric:tabular-nums;color:#395a54}
 #elevation :is(button,input,p,label){font-size:15px}
 #elevation button{padding:8px 11px}
 #elevation input{width:100%;border-radius:8px;border:1px solid #77958b;background:white;color:inherit;padding:8px}
@@ -469,13 +471,25 @@ body>.d8Worksheet{display:none}
 #fillStats tr>:first-child{text-align:left}
 #fillStats .current{background:#e0eee7}
 #fillInspect{display:block;font-weight:600;font-size:15px}
-#demTools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-#demTools button{margin:0}
-#demRunStatus{font-size:14px}
+#demTools,#demTools>div{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#demTools{gap:6px 10px}
+#elevation #demTools button{margin:0;min-height:40px;font-size:14px;padding:7px 9px;border-radius:9px}
+#demLayers{padding:3px;background:#dce8e2;border-radius:11px}
+#elevation #demLayers button{border:0;min-height:36px}
+#demLayers button[aria-pressed=false]:not(:hover){background:transparent}
+#demZoomGroup{flex:none;margin-left:auto}
+#demScale{text-align:center;min-width:3ch;font-size:14px;font-weight:700}
+#demZoomGroup button{min-width:40px}
+#elevation #demRunStatus{font-size:14px}
+#demMapContext{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:14px;padding:6px 0;border-block:1px solid #bdcec4;margin-top:6px;font-variant-numeric:tabular-nums}
 #demFlowInfo{display:block;margin-top:6px;font-size:15px}
 #elevation button:disabled{opacity:.6;cursor:default}
-#demReadout{background:#e0eee7;border-radius:14px;padding:15px;margin:12px 0}
-#demHeight{font:normal 34px Georgia,serif;display:block}
+#demReadout{background:#e0eee7;border-radius:12px;padding:12px 15px;margin:0 0 8px;font-variant-numeric:tabular-nums}
+#demCell{font-weight:700;font-size:15px}
+#demCenter{font-size:14px}
+#demHeight{font:normal 32px Georgia,serif;display:block;margin:3px 0}
+#demFlowInfo:not(:empty){border-top:1px solid #abc5bc;padding-top:7px}
+#demStatus:empty{margin:0}
 #splitLab,#senseLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
 #biasLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
 #scenarioLab{background:white;border:1px solid #b8cec6;padding:12px;border-radius:12px;margin:12px 0}
@@ -577,9 +591,17 @@ body>.d8Worksheet{display:none}
 #exportHint{background:#fff2d9;border-left:3px solid #a7460a;padding:10px}
 #demRunStatus{margin:6px 0}
 #elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
+@media screen and (min-width:761px){
+ #elevation{max-width:1300px;padding:16px 3vw;grid-template-columns:minmax(0,1.25fr) minmax(332px,1fr);gap:clamp(18px,2.5vw,34px)}
+ #terrainMap{padding:8px 0}
+ #terrainPanel{padding:14px;border:1px solid #b7c8bb;border-radius:16px;background:#fff}
+}
 @media screen and (min-width:761px) and (min-height:650px){
- #terrainMap{position:sticky;top:0;padding-top:6px}
- #demFrame{width:min(100%,max(280px,100vh - 390px))}
+ #terrainMap{position:sticky;top:0}
+ #demFrame{width:min(100%,max(274px,100vh - 340px))}
+}
+@media screen and (min-width:1160px) and (min-height:650px){
+ #demFrame{width:min(100%,max(344px,100vh - 298px))}
 }
 @media screen and (max-width:760px){
  #elevation section{padding-top:6px}
@@ -739,6 +761,11 @@ body>.d8Worksheet{display:none}
  #guide .guideTop{position:sticky;top:-12px;background:#fcfcf6;padding:5px 0;z-index:1}
  #guide :is(button,input){scroll-margin-top:55px}
 }
+#terrainGuide{margin:12px 0;padding:0 12px;background:#e1eee7;color:#143d3a;border-radius:12px}
+#terrainGuide summary{padding:12px 0;line-height:1.4;cursor:pointer;font-weight:700}
+#terrainGuide button{width:100%;min-height:44px;margin:0;text-align:left}
+#terrainGuide p{margin:0;padding:6px 4px 15px;line-height:1.45}
+#terrainGuide :focus-visible{outline:3px solid #92420d;outline-offset:2px}
 /* Keep workspace changes in place when opening the secondary actions. */
 header{padding-block:12px}
 header b{display:flex;align-items:center;gap:8px}
@@ -818,6 +845,7 @@ header b::before{content:"";width:25px;height:25px;background:linear-gradient(13
 <label id="guideEvidence"><input id="guideFact" type="checkbox"> Try a record requiring flow from A1</label>
 <button class="primary" id="guideApply">Use B2 settings in Rules →</button>
 <p class="guideNote">Applies the point, radius, minimum and rule. Your evidence and notes stay intact. The trial record stays here.</p>
+<p class="guideNote">Ready for a real gauge? Choose Elevation → Inspect → Where to start. The search radius there uses metres.</p>
 </div>
 </div>
 </dialog>
@@ -1179,30 +1207,38 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 </main>
 <main id="elevation" hidden>
 <section id="terrainMap">
-<small>REAL TERRAIN · ELEVATION</small>
+<div id="terrainHeading">
 <h1 id="demTitle" tabindex="-1">Elevation grid</h1>
+<span id="demSize"></span>
+</div>
 <div id="demMap" hidden>
 <div id="demTools">
+<div role="group" aria-label="Routing actions">
 <button id="demRun" class="primary">Run D8</button><button id="demCancel" hidden>Cancel routing</button>
 <button id="resolveFlats">Resolve flats</button>
+</div>
+<div id="demLayers" role="group" aria-label="Map layer">
 <button id="flatLayer" hidden aria-pressed="false">Flat steps</button>
 <button id="demSurface" aria-pressed="true">Heights</button><button id="demAccum" aria-pressed="false" disabled>Accumulation</button>
 <button id="filledView" hidden aria-pressed="false">Filled heights</button>
 <button id="depthView" hidden aria-pressed="false">Fill depth</button>
+</div>
+<div id="demZoomGroup" role="group" aria-label="Map zoom">
 <button id="demOut" aria-label="Zoom out" disabled>−</button><span id="demScale">1×</span><button id="demIn" aria-label="Zoom in">+</button>
+</div>
 </div>
 <p id="demRunStatus" role="status">Run D8 to trace downhill flow on the original elevations.</p>
 <div id="demFrame"><canvas id="demCanvas" tabindex="0" aria-label="Elevation grid. Use arrow keys to inspect adjacent pixels." aria-describedby="demHelp"></canvas><span id="demCursor"></span></div>
 <div id="demLegend"><span id="demLow"></span><i></i><span id="demHigh"></span></div>
+<div id="demMapContext" aria-hidden="true"><strong id="demMapTask">Inspect</strong><span id="demMapPixel"></span></div>
 <p id="demHelp">North is up. Click a pixel or use the arrow keys. Zoom centers on the selection. Gray marks NoData.</p>
 <p id="demCredit" hidden>Crater Lake, Oregon · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>. The lake surface is nearly level. This grid shows surface elevation, not lake depth.</p>
 </div>
 </section>
-<section>
+<section id="terrainPanel" aria-label="Selected pixel and terrain tasks">
 <p role="status" id="demStatus"></p>
 <div id="demInfo" hidden>
-<small id="demSize"></small>
-<div id="demReadout" role="status"><strong id="demHeight"></strong><span id="demCell"></span><br><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
+<div id="demReadout" role="status"><span id="demCell"></span><strong id="demHeight"></strong><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
 <div id="edgeWarning" role="status"></div>
 <div id="pixelMoves">
 <button id="demMiddle">Middle pixel</button><button id="demPeak">Highest pixel</button><button id="demCorner">Top left</button>
@@ -1215,6 +1251,15 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <button id="taskExport" aria-controls="panelExport" aria-pressed="false">Export</button>
 </div>
 <div id="panelInspect" data-terrain-panel>
+<details id="terrainGuide">
+<summary>Where to start · 3 investigations</summary>
+<button id="guideGauge" aria-controls="geoLab" aria-describedby="gaugeTip">Where is the nearest stream?</button>
+<p id="gaugeTip">On Crater Lake, open Use a station record and check Dutton Creek. Compare a 300 m search with 100 m. On your own grid, try Use selected pixel.</p>
+<button id="guideBasin" aria-controls="blackwood" aria-describedby="basinTip">Does the basin match the map?</button>
+<p id="basinTip">In Blackwood Creek, change terrain processing and watch the overlap. This example keeps your current grid intact.</p>
+<button id="guideProject" aria-controls="projectDesk" aria-describedby="projectTip">What changed between searches?</button>
+<p id="projectTip">Add each search to a project before changing the settings, or open saved JSON. Compare A and B, then review the findings.</p>
+</details>
 <details id="geoLab">
 <summary>Locate a gauge · GPS and streams</summary>
 <p id="geoIntro"></p>
@@ -7040,6 +7085,7 @@ function selectPixel(i,center=false){
  el('fillInspect').textContent=flood&&dem.valid[i]?(unknown?'No route to an endpoint. Original height retained.':
   'Original '+metres(dem.values[i])+' → filled '+metres(flood.filled[i])+' · added '+metres(flood.depth[i])):'';
  el('demCell').textContent='Row '+(row+1)+' · Column '+(col+1);
+ el('demMapPixel').textContent=el('demCell').textContent+' · '+el('demHeight').textContent;
  el('demCenter').textContent='Center · '+metres(x)+' E · '+metres(y)+' N';
  el('demX').value=x;el('demY').value=y;
 }
@@ -7121,6 +7167,7 @@ el('demLookup').onsubmit=e=>{
 // Tasks change the controls, leaving the grid, routing worker and drafts in place.
 for(const button of el('demTasks').querySelectorAll('button')){
  button.onclick=()=>{
+  el('demMapTask').textContent=button.textContent;
   if(button.id!=='taskRouting'){TerrainStudy.leave();MonteLab.leave()}
   for(const item of el('demTasks').querySelectorAll('button')){
    pressed(item.id,item===button);
@@ -7155,6 +7202,18 @@ for(const button of el('demTasks').querySelectorAll('button')){
  el('guideLearn').onclick=()=>requestMap('Read an arrow',()=>open(false),true);
  el('guideRules').onclick=()=>requestMap('Compare outlets',()=>open(true),true);
  el('guideClose').onclick=()=>dialog.close();
+
+ // Navigate to the actual controls without submitting a search or replacing a draft.
+ for(const [button,panel] of [['guideGauge','geoLab'],['guideBasin','blackwood'],['guideProject','projectDesk']]){
+  el(button).onclick=()=>{
+   const target=el(panel);
+   target.open=true;
+   el('terrainGuide').open=false;
+   const summary=target.querySelector('summary');
+   summary.focus({preventScroll:true});
+   summary.scrollIntoView({block:'center'});
+  };
+ }
 
  function predict(choice){
   const {receiver,neighbors}=cells[0];

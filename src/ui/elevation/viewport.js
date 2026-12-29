@@ -186,6 +186,7 @@ function selectPixel(i,center=false){
  el('fillInspect').textContent=flood&&dem.valid[i]?(unknown?'No route to an endpoint. Original height retained.':
   'Original '+metres(dem.values[i])+' → filled '+metres(flood.filled[i])+' · added '+metres(flood.depth[i])):'';
  el('demCell').textContent='Row '+(row+1)+' · Column '+(col+1);
+ el('demMapPixel').textContent=el('demCell').textContent+' · '+el('demHeight').textContent;
  el('demCenter').textContent='Center · '+metres(x)+' E · '+metres(y)+' N';
  el('demX').value=x;el('demY').value=y;
 }
@@ -267,6 +268,7 @@ el('demLookup').onsubmit=e=>{
 // Tasks change the controls, leaving the grid, routing worker and drafts in place.
 for(const button of el('demTasks').querySelectorAll('button')){
  button.onclick=()=>{
+  el('demMapTask').textContent=button.textContent;
   if(button.id!=='taskRouting'){TerrainStudy.leave();MonteLab.leave()}
   for(const item of el('demTasks').querySelectorAll('button')){
    pressed(item.id,item===button);

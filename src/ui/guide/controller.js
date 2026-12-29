@@ -23,6 +23,18 @@
  el('guideRules').onclick=()=>requestMap('Compare outlets',()=>open(true),true);
  el('guideClose').onclick=()=>dialog.close();
 
+ // Navigate to the actual controls without submitting a search or replacing a draft.
+ for(const [button,panel] of [['guideGauge','geoLab'],['guideBasin','blackwood'],['guideProject','projectDesk']]){
+  el(button).onclick=()=>{
+   const target=el(panel);
+   target.open=true;
+   el('terrainGuide').open=false;
+   const summary=target.querySelector('summary');
+   summary.focus({preventScroll:true});
+   summary.scrollIntoView({block:'center'});
+  };
+ }
+
  function predict(choice){
   const {receiver,neighbors}=cells[0];
   const answered=choice!==null;

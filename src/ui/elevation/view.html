@@ -1,29 +1,37 @@
 <main id="elevation" hidden>
 <section id="terrainMap">
-<small>REAL TERRAIN · ELEVATION</small>
+<div id="terrainHeading">
 <h1 id="demTitle" tabindex="-1">Elevation grid</h1>
+<span id="demSize"></span>
+</div>
 <div id="demMap" hidden>
 <div id="demTools">
+<div role="group" aria-label="Routing actions">
 <button id="demRun" class="primary">Run D8</button><button id="demCancel" hidden>Cancel routing</button>
 <button id="resolveFlats">Resolve flats</button>
+</div>
+<div id="demLayers" role="group" aria-label="Map layer">
 <button id="flatLayer" hidden aria-pressed="false">Flat steps</button>
 <button id="demSurface" aria-pressed="true">Heights</button><button id="demAccum" aria-pressed="false" disabled>Accumulation</button>
 <button id="filledView" hidden aria-pressed="false">Filled heights</button>
 <button id="depthView" hidden aria-pressed="false">Fill depth</button>
+</div>
+<div id="demZoomGroup" role="group" aria-label="Map zoom">
 <button id="demOut" aria-label="Zoom out" disabled>−</button><span id="demScale">1×</span><button id="demIn" aria-label="Zoom in">+</button>
+</div>
 </div>
 <p id="demRunStatus" role="status">Run D8 to trace downhill flow on the original elevations.</p>
 <div id="demFrame"><canvas id="demCanvas" tabindex="0" aria-label="Elevation grid. Use arrow keys to inspect adjacent pixels." aria-describedby="demHelp"></canvas><span id="demCursor"></span></div>
 <div id="demLegend"><span id="demLow"></span><i></i><span id="demHigh"></span></div>
+<div id="demMapContext" aria-hidden="true"><strong id="demMapTask">Inspect</strong><span id="demMapPixel"></span></div>
 <p id="demHelp">North is up. Click a pixel or use the arrow keys. Zoom centers on the selection. Gray marks NoData.</p>
 <p id="demCredit" hidden>Crater Lake, Oregon · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>. The lake surface is nearly level. This grid shows surface elevation, not lake depth.</p>
 </div>
 </section>
-<section>
+<section id="terrainPanel" aria-label="Selected pixel and terrain tasks">
 <p role="status" id="demStatus"></p>
 <div id="demInfo" hidden>
-<small id="demSize"></small>
-<div id="demReadout" role="status"><strong id="demHeight"></strong><span id="demCell"></span><br><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
+<div id="demReadout" role="status"><span id="demCell"></span><strong id="demHeight"></strong><span id="demCenter"></span><span id="fillInspect"></span><span id="demFlowInfo"></span></div>
 <div id="edgeWarning" role="status"></div>
 <div id="pixelMoves">
 <button id="demMiddle">Middle pixel</button><button id="demPeak">Highest pixel</button><button id="demCorner">Top left</button>
@@ -36,6 +44,7 @@
 <button id="taskExport" aria-controls="panelExport" aria-pressed="false">Export</button>
 </div>
 <div id="panelInspect" data-terrain-panel>
+{{guide/discover.html}}
 {{elevation/geography.html}}
 {{elevation/desk.html}}
 {{elevation/blackwood.html}}

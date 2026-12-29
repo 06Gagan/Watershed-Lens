@@ -1,5 +1,7 @@
 #elevation section{min-width:0;overflow-wrap:anywhere}
-#elevation h1{font-size:clamp(32px,4vw,46px);margin:10px 0}
+#terrainHeading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px}
+#elevation h1{font-size:clamp(30px,3vw,38px);margin:0;min-width:0}
+#demSize{font-size:14px;font-variant-numeric:tabular-nums;color:#395a54}
 #elevation :is(button,input,p,label){font-size:15px}
 #elevation button{padding:8px 11px}
 #elevation input{width:100%;border-radius:8px;border:1px solid #77958b;background:white;color:inherit;padding:8px}
@@ -23,13 +25,25 @@
 #fillStats tr>:first-child{text-align:left}
 #fillStats .current{background:#e0eee7}
 #fillInspect{display:block;font-weight:600;font-size:15px}
-#demTools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-#demTools button{margin:0}
-#demRunStatus{font-size:14px}
+#demTools,#demTools>div{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#demTools{gap:6px 10px}
+#elevation #demTools button{margin:0;min-height:40px;font-size:14px;padding:7px 9px;border-radius:9px}
+#demLayers{padding:3px;background:#dce8e2;border-radius:11px}
+#elevation #demLayers button{border:0;min-height:36px}
+#demLayers button[aria-pressed=false]:not(:hover){background:transparent}
+#demZoomGroup{flex:none;margin-left:auto}
+#demScale{text-align:center;min-width:3ch;font-size:14px;font-weight:700}
+#demZoomGroup button{min-width:40px}
+#elevation #demRunStatus{font-size:14px}
+#demMapContext{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:14px;padding:6px 0;border-block:1px solid #bdcec4;margin-top:6px;font-variant-numeric:tabular-nums}
 #demFlowInfo{display:block;margin-top:6px;font-size:15px}
 #elevation button:disabled{opacity:.6;cursor:default}
-#demReadout{background:#e0eee7;border-radius:14px;padding:15px;margin:12px 0}
-#demHeight{font:normal 34px Georgia,serif;display:block}
+#demReadout{background:#e0eee7;border-radius:12px;padding:12px 15px;margin:0 0 8px;font-variant-numeric:tabular-nums}
+#demCell{font-weight:700;font-size:15px}
+#demCenter{font-size:14px}
+#demHeight{font:normal 32px Georgia,serif;display:block;margin:3px 0}
+#demFlowInfo:not(:empty){border-top:1px solid #abc5bc;padding-top:7px}
+#demStatus:empty{margin:0}
 #splitLab,#senseLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
 #biasLab{background:white;border:1px solid #c5d4c8;border-radius:12px;padding:12px;margin:12px 0}
 #scenarioLab{background:white;border:1px solid #b8cec6;padding:12px;border-radius:12px;margin:12px 0}
@@ -131,9 +145,17 @@
 #exportHint{background:#fff2d9;border-left:3px solid #a7460a;padding:10px}
 #demRunStatus{margin:6px 0}
 #elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
+@media screen and (min-width:761px){
+ #elevation{max-width:1300px;padding:16px 3vw;grid-template-columns:minmax(0,1.25fr) minmax(332px,1fr);gap:clamp(18px,2.5vw,34px)}
+ #terrainMap{padding:8px 0}
+ #terrainPanel{padding:14px;border:1px solid #b7c8bb;border-radius:16px;background:#fff}
+}
 @media screen and (min-width:761px) and (min-height:650px){
- #terrainMap{position:sticky;top:0;padding-top:6px}
- #demFrame{width:min(100%,max(280px,100vh - 390px))}
+ #terrainMap{position:sticky;top:0}
+ #demFrame{width:min(100%,max(274px,100vh - 340px))}
+}
+@media screen and (min-width:1160px) and (min-height:650px){
+ #demFrame{width:min(100%,max(344px,100vh - 298px))}
 }
 @media screen and (max-width:760px){
  #elevation section{padding-top:6px}

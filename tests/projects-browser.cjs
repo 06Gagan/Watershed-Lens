@@ -77,4 +77,5 @@ module.exports=async function projects(p){
  await p.fill('#deskQuestion','Why did the candidates disappear?');
  await press('deskQuestion');
  assert.doesNotMatch(await p.innerText('#deskReply'),/213\.37/);
+ return {raw,text};
 };

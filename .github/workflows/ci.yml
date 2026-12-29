@@ -46,8 +46,8 @@ jobs:
           fi
           echo 'The fixture audit rejected the incorrect Pine count as expected.'
 
-      - name: Install Chromium, Firefox and system libraries
-        run: npx --no-install playwright install --with-deps chromium firefox
+      - name: Install Chromium, Firefox, WebKit and system libraries
+        run: npx --no-install playwright install --with-deps chromium firefox webkit
 
       # Building in place first would hide a stale committed bundle.
       - name: Verify committed bundles, models and offline Chromium workflows
@@ -55,6 +55,9 @@ jobs:
 
       - name: Replay Chromium exports in offline Firefox
         run: npm run verify:replay
+
+      - name: Check project portability across three engines
+        run: npm run verify:compat
 
       - name: Rehearse the first-use kit with synthetic entries
         shell: bash

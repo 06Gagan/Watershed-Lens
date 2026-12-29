@@ -11,6 +11,7 @@
     "test": "npm run build && node tests/a02-reference.cjs && node --test tests/d8.test.cjs tests/a05.test.cjs tests/cases.test.cjs tests/stations.test.cjs",
     "verify:pages": "node tests/workflow.cjs --pages",
     "verify:replay": "node tests/replay-browser.cjs",
+    "verify:compat": "node tests/compat15.cjs",
     "verify": "node tests/verify.cjs",
     "benchmark:terrain": "node tests/terrain-benchmark.cjs",
     "review:preview": "python scripts/preview.py",

@@ -62,6 +62,8 @@ When editing TypeScript, use `npm test` to rebuild the browser script and run th
 
 For cross-browser replay, install the additional test browser with `npx playwright install firefox` and run `npm run verify:replay`. This exports in Chromium and reopens in Firefox with both browsers offline.
 
+For the three-engine project check, also install `npx playwright install webkit` and run `npm run verify:compat`. See the [large terrain checks](docs/PERFORMANCE.md) for worker timing, memory accounting and cancellation.
+
 ### Run a local investigation review
 
 For a first visit, use the [guided demo pilot](docs/review/FIRST-USE.md) before showing any controls. Run `python scripts/pilot.py` with Python 3 and Node.js to package the committed app separately from the facilitator sheet.

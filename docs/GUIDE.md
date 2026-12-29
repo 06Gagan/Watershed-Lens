@@ -280,6 +280,12 @@ Open **Save investigation report** below the results. Use the text preview for a
 
 Review coordinates and station IDs before sharing. Keep the source terrain separately. The report records the calculation and cannot restore a workspace. The [GIS comparison](ELEVATION.md#check-the-investigation-reports) explains the independent checks.
 
+### Find an investigation
+
+In **Elevation → Inspect → Where to start**, choose a stream search, the Blackwood Creek comparison or a saved project. Each shortcut opens its controls without running a search or replacing your grid. The map shows the selected cell and active task. On wide, tall screens it stays in view as you scroll through the controls.
+
+In **More**, use Tab or the up and down arrows to move between tools. Home and End jump to the first and last actions. Escape returns focus to More. The menu floats over the page so the map stays in place.
+
 ### Compare saved investigations
 
 In Elevation → Inspect, open **Locate a gauge** and apply the Dutton Creek station. Open the investigation project from the search result and add the current report. Change the radius from 300 m to 100 m, run the search again and add the second report. Ask “Why did the candidates disappear?” The nearest qualifying cell center is about 213.37 m away. The wider search finds seven candidates and the narrower one finds none. Neither search confirms the gauge location.
@@ -289,6 +295,12 @@ Reports stay fixed while you edit the map or load another terrain. Select A and 
 The offline assistant recognizes English questions about rankings, area, settings, evidence, overlap and comparisons. Answers use recorded measurements. A file can be internally consistent even if its data are inaccurate.
 
 Use **Save project JSON** before reloading. Opening a project or gauge report appends snapshots to this tab, up to 12 reports and 4 MiB. The file includes labels, station identifiers and coordinates. Check them before sharing. To reproduce routing, keep the original terrain separately.
+
+### Recover a project
+
+Open **Investigation project → Browser recovery** and select **Autosave this project** to keep one local copy of saved gauge reports. Autosave starts off. It stops on reload, restore or starting a new project. Choose **Restore copy** to replace the project in your tab after confirmation. **Forget copy** removes the browser copy and leaves your open project intact.
+
+The copy includes coordinates, IDs and labels. It excludes terrain files, unsaved searches, questions and notes. Other pages on the same origin and anyone using your browser profile may be able to read it. Avoid sensitive records and shared computers. Storage can be blocked, full or cleared. Keep a JSON download and the original terrain for reliable recovery.
 
 ### Review findings and share a report
 

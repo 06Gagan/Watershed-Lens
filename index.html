@@ -691,6 +691,9 @@ body>.d8Worksheet{display:none}
 #deskReport{border-block:1px solid #94afa8;padding:6px 0;margin:14px 0}
 #deskPreview{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:50vh;padding:12px;background:#fff;color:#133e3b;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}
 #deskReportError{color:#853905}
+#deskRecovery{border-block:1px solid #94afa8;margin:10px 0;padding:5px 0}
+#deskAuto[aria-pressed=true]{background:#104e47;color:#fff}
+#deskRecoveryNote{font-weight:600}
 #geoDecision{margin-top:15px;border-top:1px solid #a6bcb4}
 #geoDecision h2{font-size:21px;margin:14px 0 4px}
 #geoRanks>div{display:grid;gap:6px;background:white;margin-bottom:10px;padding:12px;border:1px solid #abc5bb;border-radius:10px;font-size:15px}
@@ -1355,13 +1358,24 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 </details>
 <details id="projectDesk">
 <summary>Investigation project · compare and ask</summary>
-<p>Keep up to 12 gauge reports across terrain changes. Save a project file before reloading. Files include coordinates and station IDs. No terrain files or notes are copied.</p>
+<p>Keep up to 12 gauge reports across terrain changes. Download JSON to reopen your work on another device. Files include coordinates and station IDs.</p>
 <label>Project name<input id="deskName" maxlength="80" value="Gauge investigation"></label>
 <div class="geoActions">
 <button id="deskSave">Save project JSON</button>
 <button id="deskNew">New project</button>
 </div>
 <label>Add project or gauge report · JSON, up to 4 MiB<input id="deskFile" type="file" accept=".json,application/json"></label>
+<details id="deskRecovery">
+<summary>Browser recovery · <span id="deskRecoveryState">off</span></summary>
+<p>Optional autosave keeps one project in this browser, including names, coordinates and station IDs. It excludes terrain files, questions and notes. Anyone using this profile and other pages on this site may access it. Avoid shared devices and sensitive records.</p>
+<p>Storage may be cleared or unavailable, especially for local files. Keep a JSON backup. Autosave stops on reload or when starting a new project.</p>
+<div class="geoActions">
+<button id="deskAuto" aria-pressed="false">Autosave this project</button>
+<button id="deskRestore" disabled>Restore copy</button>
+<button id="deskForget" disabled>Forget copy</button>
+</div>
+<p id="deskRecoveryNote" role="status"></p>
+</details>
 <p id="deskStatus" role="status"></p>
 <div id="deskCapture">
 <strong>Current gauge search</strong>
@@ -6559,6 +6573,66 @@ const ProjectDesk=(()=>{
  const panel=el('projectDesk'),title=el('deskName'),a=el('deskA'),b=el('deskB');
  const status=el('deskStatus'),label=el('deskLabel'),question=el('deskQuestion');
  let entries=[],live=null,dirty=false,revision=0,previousA=0;
+ // One validated project per browser origin. Permission to write lasts only for this tab's current project.
+ const key='watershed-lens/project-recovery-1';
+ const auto=el('deskAuto'),restore=el('deskRestore'),forget=el('deskForget');
+ let writing=false,known=null;
+ function recoveryNote(state,message){
+  el('deskRecoveryState').textContent=state;
+  el('deskRecoveryNote').textContent=message;
+  auto.setAttribute('aria-pressed',String(writing));
+  restore.disabled=forget.disabled=known===null;
+ }
+ function unavailable(){
+  writing=false;known=null;
+  recoveryNote('unavailable','Browser storage unavailable. Download JSON to keep changes.');
+ }
+ function pause(message=''){
+  writing=false;
+  try{known=localStorage.getItem(key)}catch{return unavailable()}
+  recoveryNote(known===null?'off':'copy available',message||
+   (known===null?'No saved copy.':'Autosave off. Restore the saved copy or forget it.'));
+ }
+ function persist(){
+  if(!writing)return;
+  let raw;
+  try{raw=JSON.stringify(InvestigationFiles.make(title.value,entries))}
+  catch(e){return recoveryNote('changes pending',e.message+' Last copy unchanged.')}
+  try{
+   if(localStorage.getItem(key)!==known)return pause('Storage changed elsewhere. Autosave stopped to protect both projects.');
+   localStorage.setItem(key,raw);
+   known=raw;recoveryNote('autosave on','Current project saved in this browser.');
+  }catch{pause('Autosave stopped. Check available space and download JSON.')}
+ }
+ auto.onclick=()=>{
+  if(writing)return pause();
+  pause();
+  if(known!==null&&!confirm('Replace the browser recovery copy with this project and autosave future changes?'))return;
+  writing=true;persist();
+ };
+ restore.onclick=()=>{
+  let data;
+  try{
+   if(localStorage.getItem(key)!==known)return pause('Storage changed elsewhere. Review the latest copy before restoring.');
+  }catch{return unavailable()}
+  try{data=InvestigationFiles.parse(known)}
+  catch{return pause('Invalid recovery copy. Current project unchanged. You can forget the damaged copy.')}
+  if(!confirm('Restore “'+data.name+'” ('+data.entries.length+' reports)? This replaces the project in this tab.'))return;
+  revision++;dirty=true;entries=data.entries;title.value=data.name;label.value=question.value='';
+  render();pause('Restored. Autosave off. Your terrain is unchanged.');say('Restored project from this browser.');
+ };
+ forget.onclick=()=>{
+  if(!confirm('Delete the browser recovery copy and stop autosave? The current project stays open.'))return;
+  try{
+   if(localStorage.getItem(key)!==known)return pause('Storage changed elsewhere. Review the latest copy before deleting.');
+   localStorage.removeItem(key);
+   pause('Browser copy deleted. Current project unchanged.');
+  }catch{pause('Could not delete the browser copy. Check browser permissions.')}
+ };
+ window.addEventListener('storage',event=>{
+  if(event.key===key||event.key===null)pause('Storage changed elsewhere. Autosave off. Your project stays open.');
+ });
+ pause();
  function say(text,error=false){
   status.textContent=text;status.toggleAttribute('data-error',error);
  }
@@ -6641,12 +6715,12 @@ const ProjectDesk=(()=>{
  function saveEntries(next,first,second){
   const data=InvestigationFiles.make(title.value,next);
   entries=data.entries;title.value=data.name;
-  revision++;dirty=true;render(first,second);
+  revision++;dirty=true;render(first,second);persist();
  }
  function act(fn){try{fn()}catch(e){say(e.message,true)}}
  a.onchange=()=>render(Number(a.value),a.value===b.value?previousA:b.value);
  b.onchange=select;
- title.oninput=()=>{revision++;dirty=true;preview();say('Project name changed. Save the project to keep it.')};
+ title.oninput=()=>{revision++;dirty=true;preview();persist();say('Project name changed. Download JSON for a portable copy.')};
  el('projectJump').onclick=()=>{
   panel.open=true;label.focus();panel.scrollIntoView({block:'start'});
  };
@@ -6668,7 +6742,7 @@ const ProjectDesk=(()=>{
  el('deskNew').onclick=()=>{
   if((dirty||entries.length)&&!confirm('Start a new project? Unsaved reports in this tab will be cleared.'))return;
   revision++;entries=[];dirty=false;title.value='Gauge investigation';label.value=question.value='';
-  render();say('New project started. The map is unchanged.');
+  pause();render();say('New project started. The map is unchanged.');
  };
  el('deskSave').onclick=()=>act(()=>{
   const data=InvestigationFiles.make(title.value,entries);

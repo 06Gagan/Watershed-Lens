@@ -1,12 +1,23 @@
 <details id="projectDesk">
 <summary>Investigation project · compare and ask</summary>
-<p>Keep up to 12 gauge reports across terrain changes. Save a project file before reloading. Files include coordinates and station IDs. No terrain files or notes are copied.</p>
+<p>Keep up to 12 gauge reports across terrain changes. Download JSON to reopen your work on another device. Files include coordinates and station IDs.</p>
 <label>Project name<input id="deskName" maxlength="80" value="Gauge investigation"></label>
 <div class="geoActions">
 <button id="deskSave">Save project JSON</button>
 <button id="deskNew">New project</button>
 </div>
 <label>Add project or gauge report · JSON, up to 4 MiB<input id="deskFile" type="file" accept=".json,application/json"></label>
+<details id="deskRecovery">
+<summary>Browser recovery · <span id="deskRecoveryState">off</span></summary>
+<p>Optional autosave keeps one project in this browser, including names, coordinates and station IDs. It excludes terrain files, questions and notes. Anyone using this profile and other pages on this site may access it. Avoid shared devices and sensitive records.</p>
+<p>Storage may be cleared or unavailable, especially for local files. Keep a JSON backup. Autosave stops on reload or when starting a new project.</p>
+<div class="geoActions">
+<button id="deskAuto" aria-pressed="false">Autosave this project</button>
+<button id="deskRestore" disabled>Restore copy</button>
+<button id="deskForget" disabled>Forget copy</button>
+</div>
+<p id="deskRecoveryNote" role="status"></p>
+</details>
 <p id="deskStatus" role="status"></p>
 <div id="deskCapture">
 <strong>Current gauge search</strong>

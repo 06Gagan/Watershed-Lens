@@ -2,6 +2,66 @@ const ProjectDesk=(()=>{
  const panel=el('projectDesk'),title=el('deskName'),a=el('deskA'),b=el('deskB');
  const status=el('deskStatus'),label=el('deskLabel'),question=el('deskQuestion');
  let entries=[],live=null,dirty=false,revision=0,previousA=0;
+ // One validated project per browser origin. Permission to write lasts only for this tab's current project.
+ const key='watershed-lens/project-recovery-1';
+ const auto=el('deskAuto'),restore=el('deskRestore'),forget=el('deskForget');
+ let writing=false,known=null;
+ function recoveryNote(state,message){
+  el('deskRecoveryState').textContent=state;
+  el('deskRecoveryNote').textContent=message;
+  auto.setAttribute('aria-pressed',String(writing));
+  restore.disabled=forget.disabled=known===null;
+ }
+ function unavailable(){
+  writing=false;known=null;
+  recoveryNote('unavailable','Browser storage unavailable. Download JSON to keep changes.');
+ }
+ function pause(message=''){
+  writing=false;
+  try{known=localStorage.getItem(key)}catch{return unavailable()}
+  recoveryNote(known===null?'off':'copy available',message||
+   (known===null?'No saved copy.':'Autosave off. Restore the saved copy or forget it.'));
+ }
+ function persist(){
+  if(!writing)return;
+  let raw;
+  try{raw=JSON.stringify(InvestigationFiles.make(title.value,entries))}
+  catch(e){return recoveryNote('changes pending',e.message+' Last copy unchanged.')}
+  try{
+   if(localStorage.getItem(key)!==known)return pause('Storage changed elsewhere. Autosave stopped to protect both projects.');
+   localStorage.setItem(key,raw);
+   known=raw;recoveryNote('autosave on','Current project saved in this browser.');
+  }catch{pause('Autosave stopped. Check available space and download JSON.')}
+ }
+ auto.onclick=()=>{
+  if(writing)return pause();
+  pause();
+  if(known!==null&&!confirm('Replace the browser recovery copy with this project and autosave future changes?'))return;
+  writing=true;persist();
+ };
+ restore.onclick=()=>{
+  let data;
+  try{
+   if(localStorage.getItem(key)!==known)return pause('Storage changed elsewhere. Review the latest copy before restoring.');
+  }catch{return unavailable()}
+  try{data=InvestigationFiles.parse(known)}
+  catch{return pause('Invalid recovery copy. Current project unchanged. You can forget the damaged copy.')}
+  if(!confirm('Restore “'+data.name+'” ('+data.entries.length+' reports)? This replaces the project in this tab.'))return;
+  revision++;dirty=true;entries=data.entries;title.value=data.name;label.value=question.value='';
+  render();pause('Restored. Autosave off. Your terrain is unchanged.');say('Restored project from this browser.');
+ };
+ forget.onclick=()=>{
+  if(!confirm('Delete the browser recovery copy and stop autosave? The current project stays open.'))return;
+  try{
+   if(localStorage.getItem(key)!==known)return pause('Storage changed elsewhere. Review the latest copy before deleting.');
+   localStorage.removeItem(key);
+   pause('Browser copy deleted. Current project unchanged.');
+  }catch{pause('Could not delete the browser copy. Check browser permissions.')}
+ };
+ window.addEventListener('storage',event=>{
+  if(event.key===key||event.key===null)pause('Storage changed elsewhere. Autosave off. Your project stays open.');
+ });
+ pause();
  function say(text,error=false){
   status.textContent=text;status.toggleAttribute('data-error',error);
  }
@@ -84,12 +144,12 @@ const ProjectDesk=(()=>{
  function saveEntries(next,first,second){
   const data=InvestigationFiles.make(title.value,next);
   entries=data.entries;title.value=data.name;
-  revision++;dirty=true;render(first,second);
+  revision++;dirty=true;render(first,second);persist();
  }
  function act(fn){try{fn()}catch(e){say(e.message,true)}}
  a.onchange=()=>render(Number(a.value),a.value===b.value?previousA:b.value);
  b.onchange=select;
- title.oninput=()=>{revision++;dirty=true;preview();say('Project name changed. Save the project to keep it.')};
+ title.oninput=()=>{revision++;dirty=true;preview();persist();say('Project name changed. Download JSON for a portable copy.')};
  el('projectJump').onclick=()=>{
   panel.open=true;label.focus();panel.scrollIntoView({block:'start'});
  };
@@ -111,7 +171,7 @@ const ProjectDesk=(()=>{
  el('deskNew').onclick=()=>{
   if((dirty||entries.length)&&!confirm('Start a new project? Unsaved reports in this tab will be cleared.'))return;
   revision++;entries=[];dirty=false;title.value='Gauge investigation';label.value=question.value='';
-  render();say('New project started. The map is unchanged.');
+  pause();render();say('New project started. The map is unchanged.');
  };
  el('deskSave').onclick=()=>act(()=>{
   const data=InvestigationFiles.make(title.value,entries);

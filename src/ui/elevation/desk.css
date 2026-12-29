@@ -21,3 +21,6 @@
 #deskReport{border-block:1px solid #94afa8;padding:6px 0;margin:14px 0}
 #deskPreview{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:50vh;padding:12px;background:#fff;color:#133e3b;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}
 #deskReportError{color:#853905}
+#deskRecovery{border-block:1px solid #94afa8;margin:10px 0;padding:5px 0}
+#deskAuto[aria-pressed=true]{background:#104e47;color:#fff}
+#deskRecoveryNote{font-weight:600}

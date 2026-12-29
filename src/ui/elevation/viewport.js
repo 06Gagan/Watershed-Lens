@@ -12,6 +12,10 @@ function sampleBytes(){
  return Uint8Array.from(atob(window.craterSample),c=>c.charCodeAt(0));
 }
 async function decodeElevation(buffer){
+ const header=new DataView(buffer);
+ const endian=buffer.byteLength>=8?header.getUint16(0):0;
+ if(![0x4949,0x4d4d].includes(endian)||![42,43].includes(header.getUint16(2,endian===0x4949)))
+  throw new Error('Choose a GeoTIFF with a complete TIFF header.');
  const tiff=await GeoTIFF.fromArrayBuffer(buffer);
  const image=await tiff.getImage(),dir=image.getFileDirectory(),get=k=>dir.getValue(k);
  const band=await image.getGDALMetadata(0);
@@ -190,20 +194,24 @@ function selectPixel(i,center=false){
  el('demCenter').textContent='Center · '+metres(x)+' E · '+metres(y)+' N';
  el('demX').value=x;el('demY').value=y;
 }
+// A pending read supersedes other reads, but only a valid grid supersedes active routing.
+let elevationRead=0;
 async function loadElevation(file){
- cancelRouting();el('resolveFlats').disabled=el('demRun').disabled=el('fillEdges').disabled=el('fillProtect').disabled=true;
- const ticket=++demTicket;
+ el('resolveFlats').disabled=el('demRun').disabled=el('fillEdges').disabled=el('fillProtect').disabled=true;
+ const ticket=++elevationRead;
  el('demStatus').textContent='Reading elevation grid…';
  try{
   if(file&&file.size>8388608)throw new Error('Choose a TIFF up to 8 MiB.');
   await terrainLibrary();
   const buffer=file?await file.arrayBuffer():sampleBytes().buffer;
+  if(ticket!==elevationRead)return;
   // Identify the input bytes independently of the local file name.
   const digest=globalThis.crypto?.subtle?.digest('SHA-256',buffer).catch(()=>null);
   const g=await decodeElevation(buffer);
   const hash=await digest;
   g.datasetId=hash?Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join(''):null;
-  if(ticket!==demTicket)return;
+  if(ticket!==elevationRead)return;
+  cancelRouting();demTicket++;
   dem=g;demZoom=1;viewX=viewY=0;resetFlow();flood=null;conditioned=false;depthView=false;sampleGrid=!file;
   puzzle=null;el('scenarioDemo').hidden=el('pairDemo').hidden=!sampleGrid;
   el('scenarioActive').hidden=true;el('scenarioAuthor').hidden=false;
@@ -228,8 +236,8 @@ async function loadElevation(file){
   el('demMissing').textContent=g.count.toLocaleString('en-US')+' valid · '+(g.values.length-g.count)+' missing · NoData marker '+(g.noData??'not set');
   el('demStatus').textContent='';
  }catch(error){
-  if(ticket===demTicket)el('demStatus').textContent='Cannot open grid. '+error.message+(dem?' Previous grid retained.':'');
- }finally{if(ticket===demTicket){
+  if(ticket===elevationRead)el('demStatus').textContent='Cannot open grid. '+error.message+(dem?' Previous grid retained.':'');
+ }finally{if(ticket===elevationRead){
   el('resolveFlats').disabled=el('demRun').disabled=el('fillEdges').disabled=false;
   el('fillProtect').disabled=!sampleGrid&&!dem?.valid[selectedPixel];
  }}

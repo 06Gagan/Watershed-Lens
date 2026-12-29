@@ -96,6 +96,12 @@ const ProjectDesk=(()=>{
   }catch(e){error.textContent=e.message}
  }
  el('deskReport').ontoggle=preview;
+ // Firefox can leave most of the scrollable report below the fold on Tab.
+ el('deskPreview').onfocus=event=>{
+  const node=event.currentTarget,rect=node.getBoundingClientRect();
+  if(node.matches(':focus-visible')&&(rect.top<5||rect.bottom>innerHeight-5))
+   node.scrollIntoView({block:'center',behavior:'instant'});
+ };
  el('deskDownload').onclick=()=>{
   preview();
   if(!el('deskDownload').disabled)
@@ -155,7 +161,7 @@ const ProjectDesk=(()=>{
  };
  el('deskAdd').onclick=()=>act(()=>{
   if(!live)return;
-  const name=label.value.trim()||((live.stationId||live.origin).slice(0,45)+' · '+live.radiusM+' m');
+  const name=label.value.trim()||(InvestigationFiles.defaultLabel(live).slice(0,45)+' · '+live.radiusM+' m');
   saveEntries([...entries,{label:name,report:live}],entries.length?Number(a.value):0,entries.length);
   label.value='';say('Added '+name+'. The saved report stays fixed when you change the map.');
  });
@@ -184,8 +190,11 @@ const ProjectDesk=(()=>{
   say('Reading project file…');
   try{
    if(file.size>InvestigationFiles.maxBytes)throw Error('Select a JSON file up to 4 MiB.');
-   const input=await file.text();
+   const bytes=await file.arrayBuffer();
    if(token!==revision)return;
+   let input;
+   try{input=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+   catch{throw Error('Save the JSON file in UTF-8 and try again.')}
    const incoming=InvestigationFiles.parse(input);
    const n=entries.length;
    if(!n&&!dirty)title.value=incoming.name;

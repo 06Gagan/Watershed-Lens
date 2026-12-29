@@ -29,6 +29,13 @@ test('single legacy gauge report and newer project snapshots remain independent'
  assert.deepEqual(files.parse('\uFEFF'+JSON.stringify(p)),p);
  assert.equal(files.make('Empty',[]).entries.length,0);
 });
+test('station punctuation survives a round trip and a surface must be plain text',()=>{
+ const manual={...report,origin:'Local station',stationId:'Local <test>'};
+ const restored=wrap(manual).entries[0];
+ assert.equal(restored.label,'Local station');
+ assert.equal(restored.report.stationId,manual.stationId);
+ assert.throws(()=>wrap({...report,surface:['filled with protected pixel 1']}),/surface/);
+});
 test('absent candidates, conflicting observations and inconclusive matches retain their outcomes',()=>{
  const empty={...report,total:0,survivors:0,nearest:-1,largest:-1,winner:-1,overlap:null,ties:0,
   candidates:[],outcome:'no-hit',reason:'No qualifying stream center in the search.'};

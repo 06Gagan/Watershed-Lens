@@ -38,7 +38,7 @@ const InvestigationFiles=(()=>{
    p.east>=g.west&&p.east<east&&p.north>south&&p.north<=g.north,'grid and reported position');
   requireValue(['Local GeoTIFF','USGS 3DEP · Crater Lake'].includes(g.source)&&
    (g.datasetId==null||typeof g.datasetId==='string'&&/^[a-f0-9]{64}$/i.test(g.datasetId)),'terrain identity');
-  const anchor=/^filled with protected pixel (\d+)$/.exec(r.surface);
+  const anchor=typeof r.surface==='string'&&/^filled with protected pixel (\d+)$/.exec(r.surface);
   requireValue(['original','filled to edges'].includes(r.surface)||anchor&&integer(Number(anchor[1]),0,n-1),'surface');
   const station=['USGS Dutton Creek','GHI · CWC','Local station'].includes(r.origin);
   requireValue(station?typeof r.stationId==='string'&&r.stationId.trim()&&r.stationId.length<=80&&!/[\u0000-\u001f]/.test(r.stationId):
@@ -102,14 +102,19 @@ const InvestigationFiles=(()=>{
   limit(JSON.stringify(result));
   return result;
  }
+ // Station IDs remain intact in the report. Use the origin for labels that
+ // would otherwise violate the project's stricter naming rules.
+ function defaultLabel(r){
+  return typeof r.stationId==='string'&&!/[<>]/.test(r.stationId)?r.stationId:r.origin;
+ }
  function parse(text){
   limit(text);
   let data;
   try{data=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('Choose a valid JSON file.')}
-  if(data?.schema===gauge)return make('Imported investigation',[{label:data.stationId||data.origin,report:data}]);
+  if(data?.schema===gauge)return make('Imported investigation',[{label:defaultLabel(data),report:data}]);
   requireValue(data?.schema===project,'project or gauge report version');
   fields(data,['schema','name','entries']);
   return make(data.name,data.entries);
  }
- return {make,parse,maxBytes,maxEntries};
+ return {make,parse,defaultLabel,maxBytes,maxEntries};
 })();

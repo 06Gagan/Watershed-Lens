@@ -6168,7 +6168,7 @@ const InvestigationFiles=(()=>{
    p.east>=g.west&&p.east<east&&p.north>south&&p.north<=g.north,'grid and reported position');
   requireValue(['Local GeoTIFF','USGS 3DEP · Crater Lake'].includes(g.source)&&
    (g.datasetId==null||typeof g.datasetId==='string'&&/^[a-f0-9]{64}$/i.test(g.datasetId)),'terrain identity');
-  const anchor=/^filled with protected pixel (\d+)$/.exec(r.surface);
+  const anchor=typeof r.surface==='string'&&/^filled with protected pixel (\d+)$/.exec(r.surface);
   requireValue(['original','filled to edges'].includes(r.surface)||anchor&&integer(Number(anchor[1]),0,n-1),'surface');
   const station=['USGS Dutton Creek','GHI · CWC','Local station'].includes(r.origin);
   requireValue(station?typeof r.stationId==='string'&&r.stationId.trim()&&r.stationId.length<=80&&!/[\u0000-\u001f]/.test(r.stationId):
@@ -6232,16 +6232,21 @@ const InvestigationFiles=(()=>{
   limit(JSON.stringify(result));
   return result;
  }
+ // Station IDs remain intact in the report. Use the origin for labels that
+ // would otherwise violate the project's stricter naming rules.
+ function defaultLabel(r){
+  return typeof r.stationId==='string'&&!/[<>]/.test(r.stationId)?r.stationId:r.origin;
+ }
  function parse(text){
   limit(text);
   let data;
   try{data=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('Choose a valid JSON file.')}
-  if(data?.schema===gauge)return make('Imported investigation',[{label:data.stationId||data.origin,report:data}]);
+  if(data?.schema===gauge)return make('Imported investigation',[{label:defaultLabel(data),report:data}]);
   requireValue(data?.schema===project,'project or gauge report version');
   fields(data,['schema','name','entries']);
   return make(data.name,data.entries);
  }
- return {make,parse,maxBytes,maxEntries};
+ return {make,parse,defaultLabel,maxBytes,maxEntries};
 })();
 // Compare validated gauge reports. Never subtract raster indexes or infer that
 // two equal areas cover the same land. The order of the inputs is significant.
@@ -6667,6 +6672,12 @@ const ProjectDesk=(()=>{
   }catch(e){error.textContent=e.message}
  }
  el('deskReport').ontoggle=preview;
+ // Firefox can leave most of the scrollable report below the fold on Tab.
+ el('deskPreview').onfocus=event=>{
+  const node=event.currentTarget,rect=node.getBoundingClientRect();
+  if(node.matches(':focus-visible')&&(rect.top<5||rect.bottom>innerHeight-5))
+   node.scrollIntoView({block:'center',behavior:'instant'});
+ };
  el('deskDownload').onclick=()=>{
   preview();
   if(!el('deskDownload').disabled)
@@ -6726,7 +6737,7 @@ const ProjectDesk=(()=>{
  };
  el('deskAdd').onclick=()=>act(()=>{
   if(!live)return;
-  const name=label.value.trim()||((live.stationId||live.origin).slice(0,45)+' · '+live.radiusM+' m');
+  const name=label.value.trim()||(InvestigationFiles.defaultLabel(live).slice(0,45)+' · '+live.radiusM+' m');
   saveEntries([...entries,{label:name,report:live}],entries.length?Number(a.value):0,entries.length);
   label.value='';say('Added '+name+'. The saved report stays fixed when you change the map.');
  });
@@ -6755,8 +6766,11 @@ const ProjectDesk=(()=>{
   say('Reading project file…');
   try{
    if(file.size>InvestigationFiles.maxBytes)throw Error('Select a JSON file up to 4 MiB.');
-   const input=await file.text();
+   const bytes=await file.arrayBuffer();
    if(token!==revision)return;
+   let input;
+   try{input=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+   catch{throw Error('Save the JSON file in UTF-8 and try again.')}
    const incoming=InvestigationFiles.parse(input);
    const n=entries.length;
    if(!n&&!dirty)title.value=incoming.name;
@@ -6985,6 +6999,10 @@ function sampleBytes(){
  return Uint8Array.from(atob(window.craterSample),c=>c.charCodeAt(0));
 }
 async function decodeElevation(buffer){
+ const header=new DataView(buffer);
+ const endian=buffer.byteLength>=8?header.getUint16(0):0;
+ if(![0x4949,0x4d4d].includes(endian)||![42,43].includes(header.getUint16(2,endian===0x4949)))
+  throw new Error('Choose a GeoTIFF with a complete TIFF header.');
  const tiff=await GeoTIFF.fromArrayBuffer(buffer);
  const image=await tiff.getImage(),dir=image.getFileDirectory(),get=k=>dir.getValue(k);
  const band=await image.getGDALMetadata(0);
@@ -7163,20 +7181,24 @@ function selectPixel(i,center=false){
  el('demCenter').textContent='Center · '+metres(x)+' E · '+metres(y)+' N';
  el('demX').value=x;el('demY').value=y;
 }
+// A pending read supersedes other reads, but only a valid grid supersedes active routing.
+let elevationRead=0;
 async function loadElevation(file){
- cancelRouting();el('resolveFlats').disabled=el('demRun').disabled=el('fillEdges').disabled=el('fillProtect').disabled=true;
- const ticket=++demTicket;
+ el('resolveFlats').disabled=el('demRun').disabled=el('fillEdges').disabled=el('fillProtect').disabled=true;
+ const ticket=++elevationRead;
  el('demStatus').textContent='Reading elevation grid…';
  try{
   if(file&&file.size>8388608)throw new Error('Choose a TIFF up to 8 MiB.');
   await terrainLibrary();
   const buffer=file?await file.arrayBuffer():sampleBytes().buffer;
+  if(ticket!==elevationRead)return;
   // Identify the input bytes independently of the local file name.
   const digest=globalThis.crypto?.subtle?.digest('SHA-256',buffer).catch(()=>null);
   const g=await decodeElevation(buffer);
   const hash=await digest;
   g.datasetId=hash?Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join(''):null;
-  if(ticket!==demTicket)return;
+  if(ticket!==elevationRead)return;
+  cancelRouting();demTicket++;
   dem=g;demZoom=1;viewX=viewY=0;resetFlow();flood=null;conditioned=false;depthView=false;sampleGrid=!file;
   puzzle=null;el('scenarioDemo').hidden=el('pairDemo').hidden=!sampleGrid;
   el('scenarioActive').hidden=true;el('scenarioAuthor').hidden=false;
@@ -7201,8 +7223,8 @@ async function loadElevation(file){
   el('demMissing').textContent=g.count.toLocaleString('en-US')+' valid · '+(g.values.length-g.count)+' missing · NoData marker '+(g.noData??'not set');
   el('demStatus').textContent='';
  }catch(error){
-  if(ticket===demTicket)el('demStatus').textContent='Cannot open grid. '+error.message+(dem?' Previous grid retained.':'');
- }finally{if(ticket===demTicket){
+  if(ticket===elevationRead)el('demStatus').textContent='Cannot open grid. '+error.message+(dem?' Previous grid retained.':'');
+ }finally{if(ticket===elevationRead){
   el('resolveFlats').disabled=el('demRun').disabled=el('fillEdges').disabled=false;
   el('fillProtect').disabled=!sampleGrid&&!dem?.valid[selectedPixel];
  }}

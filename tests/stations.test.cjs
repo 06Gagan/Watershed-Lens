@@ -146,7 +146,14 @@ if(process.env.GHI_TABLE)test('GHI v2301 full station audit',()=>{
     [5,181,1,285],[5,97,1,369],[6,54,0,412]
   ];
   for(const km of [0.5,1,2])for(const percent of [5,10,20]){
-    const {counts}=screen(data.rows,{km,percent});
+    const {counts,byId}=screen(data.rows,{km,percent});
+    // Totals can conceal two stations swapping classifications.
+    assert.equal(byId.size,472);
+    for(const {id,group,values} of data.rows){
+      if(group==='G3'){assert.ok(!byId.has(id));continue}
+      const index=Number(values.ghi_reloc>km)+2*Number(Math.abs(values.discGC)>percent/100);
+      assert.equal(byId.get(id),['neither','distance','area','both'][index],id);
+    }
     assert.deepEqual([counts.distance,counts.area,counts.both,counts.neither],expected.shift());
     assert.equal(counts.missing,0);
   }

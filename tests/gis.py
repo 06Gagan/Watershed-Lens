@@ -44,6 +44,14 @@ def reference(z, valid, transform, crs, case, point):
         dem = grid.fill_depressions(dem)
     heights = np.array(dem)
     routed = grid.resolve_flats(dem, eps=1e-5) if case=="filled" else dem
+    if case == "filled":
+        # Compare both first steps on the synthetic relief used by pysheds.
+        y, x = point[0]-1, point[1]-1
+        assert heights[y,x] == heights[y-1,x+1] == heights[y,x+1]
+        ne = (routed[y,x]-routed[y-1,x+1])/np.sqrt(2)
+        east = routed[y,x]-routed[y,x+1]
+        print("Flat control, artificial drops per pixel NE and E", float(ne), float(east))
+        assert east > 0 and east >= ne
     directions = np.array(grid.flowdir(routed, dirmap=CODES, nodata_out=0))
     # catchment clears the outer rim. Give it a disposable rim of missing cells.
     padded = np.pad(directions, 1)
@@ -242,6 +250,11 @@ def compare(name, point):
         assert (arrows.sum(), areas.sum(), basin.sum(), catch.sum(), common, union) == (1866,3092,36,38,1,73)
         assert (cell(path[1]),cell(other[1])) == ("r128c130","r129c130")
         assert cell(path[-1]) == cell(other[-1]) == "r5c256"
+        shared_path = set(other[1:])
+        join = next(j for j in path[1:] if j in shared_path)
+        assert (cell(join),path.index(join),other.index(join)) == ("r125c134",5,5)
+        print("First shared downstream cell", cell(join), "after", path.index(join), other.index(join), "steps")
+        assert not np.any((basin & catch).ravel()[np.arange(z.size) != index])
         assert (OUT / "filled-differences.csv").read_text() == Path("docs/crater-flat-differences.csv").read_text()
     return basin, path
 

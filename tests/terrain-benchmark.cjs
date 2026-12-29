@@ -38,6 +38,7 @@ function memoryRun(size,mode){
   const v=values.slice(),mask=valid.slice();
   worker.once('message',r=>{
     assert.equal(r.cells,values.length);
+    assert.equal(r.bytes,(size<=256?16:18)*r.cells);
     console.log(JSON.stringify({peakMiB:rss(),workerMiB:r.bytes/1048576}));
   });
   worker.postMessage({size,v,mask},[v.buffer,mask.buffer]);
@@ -60,23 +61,38 @@ async function benchmark(){
       const stats=await page.evaluate(async size=>{
         const g={width:size,height:size,count:size*size,values:new Float32Array(size*size),valid:new Uint8Array(size*size).fill(1)};
         for(let i=0;i<g.values.length;i++)g.values[i]=dem.values[i%256+256*(Math.floor(i/size)%256)];
-        const elapsed=[],compute=[];
+        const elapsed=[],compute=[],launch=[];
+        function response(worker){
+          return new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>{worker.terminate();reject(Error('Worker timeout after 120 seconds'))},120000);
+            worker.onmessage=e=>{clearTimeout(timer);resolve(e.data)};
+            worker.onerror=worker.onmessageerror=e=>{clearTimeout(timer);reject(Error(e.message||'Worker response failed'))};
+          }).finally(()=>worker.terminate());
+        }
         for(let i=0;i<5;i++){
           const start=performance.now(),w=launchRouting(g);
-          const result=await new Promise((resolve,reject)=>{w.onmessage=e=>resolve(e.data);w.onerror=reject});
+          launch.push(performance.now()-start);
+          const result=await response(w);
           elapsed.push(performance.now()-start);compute.push(result.elapsed);
-          w.terminate();
-          if(result.cells!==size*size)throw Error('Incomplete benchmark');
+          if(result.cells!==size*size||result.bytes!==(size<=256?16:18)*result.cells)throw Error('Unexpected D8 array budget');
         }
-        const t0=performance.now(),comparison=launchRouting(g,null,false,0,192*size+198);
-        const result=await new Promise((resolve,reject)=>{
-          comparison.onmessage=e=>resolve(e.data);
-          comparison.onerror=reject;
-        });
-        comparison.terminate();
+        let ticks=0,largestGap=0;
+        const t0=performance.now();
+        let last=t0;
+        function sampleGap(){
+          const time=performance.now();
+          largestGap=Math.max(largestGap,time-last);
+          last=time;
+        }
+        const timer=setInterval(()=>{ticks++;sampleGap()},10);
+        let result;
+        try{result=await response(launchRouting(g,null,false,0,192*size+198))}
+        finally{clearInterval(timer);sampleGap()}
         const comparisonMs=performance.now()-t0;
+        const mapBytes=[result.one,result.two,result.four,result.d8,result.dinf].reduce((sum,v)=>sum+v.byteLength,0);
+        if(mapBytes!==40*size*size)throw Error('Unexpected share array budget');
         if(result.cells!==size*size||result.totals.length!==5||
-           result.terminalTotals.some(n=>Math.abs(n-size*size)>1e-9*size*size))
+           result.terminalTotals.length!==5||result.terminalTotals.some(n=>!Number.isFinite(n)||Math.abs(n-size*size)>1e-9*size*size))
           throw Error('Incomplete model comparison');
         const original=dem;
         dem=g;startRouting();
@@ -87,7 +103,8 @@ async function benchmark(){
         late({data:{cells:0}});
         if(activeRoute||demFlow||!el('demRunStatus').textContent.includes('canceled'))throw Error('Cancellation failed');
         const median=a=>a.sort((x,y)=>x-y)[2];
-        return {elapsedMs:median(elapsed),computeMs:median(compute),comparisonMs,cancelMs};
+        return {elapsedMs:median(elapsed),slowestMs:Math.max(...elapsed),computeMs:median(compute),
+          launchMs:median(launch),comparisonMs,shareMiB:mapBytes/1048576,ticks,maxGapMs:largestGap,cancelMs};
       },size);
       console.log(size,{...stats,...child(size,'typed')});
     }

@@ -294,9 +294,11 @@ The live dashboard memoizes forward paths across the current D8 graph. It checks
 
 The v0.11 worker packs pending donor counts into unused flag bits during traversal. Queues use 16-bit pixel addresses through 65,536 cells and 32-bit addresses above that size. On Float32 terrain, strict D8 arrays occupy 16 or 18 bytes per pixel respectively. Flat resolution adds eight bytes per pixel. A local Chromium run measured 1, 4.5 and 18 MiB of strict D8 arrays at 256², 512² and 1024². These figures exclude browser overhead and other active models.
 
+See [large terrain verification](PERFORMANCE.md) for current measurements, timer checks and cancellation behavior.
+
 ### Historical comparison before the queue change
 
-Run `npm run benchmark:terrain` after building. These are example timings from offline Chromium 145.0.7632.6 on Windows, with Node 24.12.0 for memory checks. Larger squares repeat the sample as a computational load. They have no geographic interpretation.
+These earlier timings used offline Chromium 145.0.7632.6 on Windows, with Node 24.12.0 for memory checks. Larger squares repeat the sample as a computational load. They have no geographic interpretation.
 
 | Grid | Median worker compute | Median launch through result | Worker arrays | Peak Node process RSS |
 | --- | ---: | ---: | ---: | ---: |

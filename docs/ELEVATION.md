@@ -13,6 +13,20 @@ The source TIFF had no band unit tag. Based on the [service's elevation units](h
 | Service output | `b595f9bdb2c2f5e249d9b2cacfa1844a4badef9ee252990e155c2c34171f1bb0` |
 | Bundled TIFF | `e0a3f87b2ed4b3d81a5b8e77bcde21b76484b63d0b5583c890507ddb9ecbca65` |
 
+## Blackwood Creek comparison
+
+Choose **Elevation → Inspect → Check a real basin**. This offline example is separate from the editable terrain. Two outlet rules and two terrain treatments use the same 300 m radius and 1 km² threshold. Ranking uses neither reference area nor reference mask.
+
+The [USGS gauge](https://waterdata.usgs.gov/monitoring-location/USGS-10336660/) reports 11.2 mi², about 29.008 km². The [station point](https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items/USGS-10336660?f=json) is projected to UTM 10N. The [NLDI polygon](https://api.water.usgs.gov/nldi/linked-data/nwissite/USGS-10336660/basin?f=json&simplified=false) is an external modeled reference assembled from upstream catchments for a linked reach. It may extend beyond the gauge. Neither the boundary nor the terrain constitutes a field survey. The two references can differ in area.
+
+The [3DEP elevation request](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=735300,4324500,748100,4337300&bboxSR=32610&imageSR=32610&size=256,256&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&renderingRule=%7B%22rasterFunction%22%3A%22None%22%7D&f=image) produced the [fixed raster](../fixtures/blackwood.tif). The GIS test reads this service TIFF directly. It projects the [saved polygon](../fixtures/blackwood.geojson) and counts contained pixel centers. Each pixel represents 0.0025 km². Signed error divides modeled minus published area by published area. Overlap divides the intersection by the union. The map shows the two one-sided differences separately.
+
+Run `python tests/blackwood.py` in the GIS environment after building. This sends the elevation samples to the offline app, recomputes four D8 masks and checks the stored results. To deliberately refresh, run with `--write`, rebuild the UI and repeat the check. At the nearest center, strict descent gives 3.415 km² and 11.12% overlap. Filling to edges and resolving flats gives 29.1175 km² and 94.26% overlap. The joint change cannot isolate the effect of filling alone or justify filling every natural depression.
+
+### Flat routing control
+
+At Crater Lake row 129 column 129, the center and both first receivers have equal filled heights. Lens prioritizes fewer flat steps to an exit, then distance from higher ground and traversal order. On the artificial pysheds gradient, east drops about 0.000030 per grid step versus 0.0000212 for northeast after diagonal scaling. These are numerical routing gradients. The paths rejoin at row 125 column 134 after five steps, yet their upstream masks share only the selected cell. The GIS test preserves this disagreement.
+
 ## Locate a gauge on the grid
 
 The offline basemap shades the original terrain. Its coordinates, scale and grid north use the grid transform. Modeled channels follow the active D8 calculation, including any fill or flat handling. They can include internal stops. Neither channel presence nor discharge is measured here.

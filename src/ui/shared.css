@@ -195,3 +195,10 @@ main[hidden],#traceBox[hidden]{display:none}
  #modes>button{margin:0;padding:8px 3px;font-size:13px}
  #modes{gap:3px}
 }
+/* Active controls must remain distinct when system colors replace fills. */
+:is(#demTasks,#demLayers,#guidePicks,#depth,#picks,#deskRecovery) button[aria-pressed=true]{
+ text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px
+}
+#guide :is(input,button):focus-visible,#blackwood select:focus-visible{
+ outline:3px solid #92420d;outline-offset:2px
+}

@@ -224,6 +224,13 @@ main[hidden],#traceBox[hidden]{display:none}
  #modes>button{margin:0;padding:8px 3px;font-size:13px}
  #modes{gap:3px}
 }
+/* Active controls must remain distinct when system colors replace fills. */
+:is(#demTasks,#demLayers,#guidePicks,#depth,#picks,#deskRecovery) button[aria-pressed=true]{
+ text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px
+}
+#guide :is(input,button):focus-visible,#blackwood select:focus-visible{
+ outline:3px solid #92420d;outline-offset:2px
+}
 #slopePanel{margin:12px 0;padding:12px;border:1px solid #b1ccc3;border-radius:12px;background:#f4f8f6;font-size:15px}
 #slopeBars>div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 5ch;align-items:center;gap:8px;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
 #slopeBars span:nth-child(2){height:10px;border-radius:4px;background:#d6e2db;overflow:hidden}
@@ -663,8 +670,8 @@ body>.d8Worksheet{display:none}
 #geoReport{border-block:1px solid #a4bbb2;padding-block:8px;margin-top:14px}
 #geoPreview{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 system-ui;background:white;color:#123b38;padding:12px}
 #geoLimits{border-left:4px solid #94510b;padding:10px;background:#fff4db;color:#523208}
-#blackwood{padding:12px;background:#f1f7f6;border:1px solid #94afa8;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
-#blackwood summary{cursor:pointer;font-weight:700}
+#blackwood{padding:1px 12px;background:#f1f7f6;border:1px solid #94afa8;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
+#blackwood summary{cursor:pointer;font-weight:700;padding:11px 0;min-height:44px}
 #blackwood select{display:block;max-width:100%;width:100%;min-height:44px;margin:5px 0 10px}
 #blackwood canvas{display:block;width:100%;height:auto;background:white}
 #bwResult{border-left:4px solid #12625e;padding:10px;background:white;font-variant-numeric:tabular-nums}
@@ -1380,7 +1387,7 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <div id="deskCapture">
 <strong>Current gauge search</strong>
 <p id="deskLive"></p>
-<label>Report label<input id="deskLabel" placeholder="Optional, e.g. Smaller radius" maxlength="80"></label>
+<label>New report label<input id="deskLabel" placeholder="Optional, e.g. Smaller radius" maxlength="80"></label>
 <button id="deskAdd" class="primary" disabled>Add current report</button>
 </div>
 <p id="deskCount"></p>
@@ -1390,7 +1397,7 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <p id="deskFocus"></p>
 <details>
 <summary>Manage report A</summary>
-<label>Report label<input id="deskEdit" maxlength="80"></label>
+<label>Report A label<input id="deskEdit" maxlength="80"></label>
 <button id="deskRename">Rename A</button>
 <button id="deskRemove">Remove A</button>
 </details>

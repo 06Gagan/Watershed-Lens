@@ -23,6 +23,16 @@ module.exports=async function geoReport(page){
  }
  await press('openElevation');
  await page.waitForSelector('#demCanvas');
+ await press('blackwood > summary');
+ await page.waitForSelector('#bwResult:not(:empty)');
+ for(const [surface,rule,area,overlap] of [[0,0,'3.4150','11.12'],[0,1,'3.4750','11.31'],[1,0,'29.1175','94.26'],[1,1,'29.1775','94.44']]){
+  await page.selectOption('#bwSurface',{index:surface});
+  await page.selectOption('#bwRule',{index:rule});
+  const result=await page.innerText('#bwResult');
+  assert.ok(result.includes(area+' km²')&&result.includes(overlap+'%'),result);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await press('blackwood > summary');
  await press('geoLab > summary');
  assert.ok(await panel.isHidden());
  await page.locator('#caseNotes').evaluate(node=>node.value='private-sentinel');
@@ -31,6 +41,7 @@ module.exports=async function geoReport(page){
  await page.waitForSelector('#geoBasins:visible');
  await press('geoTrial');
  const trial=await inspect();
+ assert.match(await page.innerText('#geoLimits'),/Practice scenario/);
  assert.equal(trial.outcome,'unique-match');
  await page.selectOption('#geoPair','near');
  assert.deepEqual((await inspect()).overlap,trial.overlap);
@@ -60,6 +71,7 @@ module.exports=async function geoReport(page){
  await press('linkStation > summary');
  await press('linkApply');
  const dutton=await inspect();
+ assert.match(await page.innerText('#geoLimits'),/No published area.*No independent boundary/);
  assert.equal(dutton.outcome,'inconclusive');
  assert.deepEqual(dutton.overlap,{shared:728,union:732});
  assert.equal(dutton.stationId,'USGS-425327122100600');
@@ -68,6 +80,7 @@ module.exports=async function geoReport(page){
  assert.deepEqual([dutton.total,dutton.survivors,dutton.nearest,dutton.winner],[7,7,49986,-1]);
  assert.ok(Math.abs(dutton.candidates.find(c=>c.index===49986).distanceM-213.373)<.001);
  await page.fill('#geoX','0');
+ assert.ok(await page.isHidden('#geoLimits'));
  await press('geoFind');
  assert.ok(await panel.isHidden());
  await press('geoExample');

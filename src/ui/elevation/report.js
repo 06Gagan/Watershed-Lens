@@ -2,7 +2,17 @@
 const GeoReport=(()=>{
  const panel=el('geoReport'),preview=el('geoPreview');
  let snapshot=null;
+ const limits=el('geoLimits');
+ function assessment(s){
+  const source=s.origin==='Simulated point'||s.evidence.simulated?'Practice scenario.':
+   s.reportedAreaKm2!=null?'Station area available.':'No published area supplied with the point.';
+  const gap=s.clipped||s.noData||s.uncertain||s.candidates.some(c=>c.boundary&&[s.nearest,s.largest,s.winner].includes(c.index));
+  return source+' '+(gap?'Coverage limited. Check edges and gaps. ':
+   s.winner>=0?'One modeled match. ':'No confirmed match. ')+
+   'No independent boundary checked for this search. Verify the location separately.';
+ }
  function clear(){
+  limits.hidden=true;limits.textContent='';
   snapshot=null;panel.hidden=true;preview.textContent='';
   ProjectDesk.current(null);
  }
@@ -70,7 +80,8 @@ const GeoReport=(()=>{
     nearest:a.nearest,largest:a.largest,winner:a.winner,overlap,
     truncated:rows.size<a.total,candidates:Array.from(rows.values())
    };
-   preview.textContent=summarize(snapshot);
+   limits.textContent=assessment(snapshot);limits.hidden=false;
+   preview.textContent=summarize(snapshot)+'\n'+limits.textContent;
    panel.hidden=false;
    ProjectDesk.current(snapshot);
   }

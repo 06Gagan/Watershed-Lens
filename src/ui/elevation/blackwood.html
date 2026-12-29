@@ -1,0 +1,10 @@
+<details id="blackwood">
+<summary>Check a real basin · Blackwood Creek</summary>
+<p>California · USGS 10336660. This separate offline example keeps your current terrain unchanged. Compare four saved D8 results from the same 50 m grid, 300 m radius and 1 km² stream threshold.</p>
+<label>Terrain processing<select id="bwSurface"><option>Strict downhill</option><option>Fill depressions and resolve flats</option></select></label>
+<label>Outlet rule<select id="bwRule"><option>Nearest stream center</option><option>Largest contributing area</option></select></label>
+<canvas id="bwMap" width="512" height="512" role="img" aria-label="Blackwood basin overlap, north up. Counts follow."></canvas>
+<p>Teal · shared land<br>Orange stripes · USGS basin only<br>Purple dots · Lens only<br>Black ring · modeled outlet</p>
+<p role="status" id="bwResult"></p>
+<p>Area compares with the <a href="https://waterdata.usgs.gov/monitoring-location/USGS-10336660/">USGS station record</a> (11.2 mi²). Overlap compares shared cells with the union using the <a href="https://api.water.usgs.gov/docs/nldi/basin/">NLDI basin</a>. That polygon follows a linked stream reach and can extend past the gauge. Agreement here cannot establish which depressions are real.</p>
+</details>

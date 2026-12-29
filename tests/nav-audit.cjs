@@ -13,7 +13,9 @@ module.exports=async function navAudit(page){
   };
   for(const [width,height] of [[320,740],[568,320],[1366,768]]){
     await page.setViewportSize({width,height});
+    const before=await page.locator('header').boundingBox();
     await open();
+    assert.equal((await page.locator('header').boundingBox()).height,before.height);
     const nav=page.getByRole('navigation',{name:'Workspaces'});
     assert.deepEqual(await nav.locator(':scope > button').allTextContents(),
       ['Learn','Analyze','Stations','Elevation','More']);
@@ -30,8 +32,13 @@ module.exports=async function navAudit(page){
   }
 
   await open();
-  await page.locator('#question').click();
+  await page.locator('header b').click();
   assert.equal(await more.getAttribute('aria-expanded'),'false');
+  await more.press('ArrowDown');
+  for(const [arrow,target] of [['ArrowDown','openTeaching'],['End','reset'],['ArrowUp','toggleQueue'],['Home','openLab'],['Escape','moreTools']]){
+    await key(arrow);
+    assert.equal(await active(),target);
+  }
   for(const [id,name] of [['openLab','Terrain lab'],['openTeaching','Cases'],['openJunction','Junction'],['toggleQueue','Flow queue']]){
     await open();
     await activate(id);

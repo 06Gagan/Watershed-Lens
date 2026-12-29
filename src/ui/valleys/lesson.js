@@ -19,6 +19,17 @@ document.addEventListener('click',event=>{
  if(!el('extraTools').hidden&&!el('modes').contains(event.target))showExtraTools(false);
 });
 el('modes').addEventListener('keydown',event=>{
+ if(event.key==='ArrowDown'&&event.target.id==='moreTools'){
+  event.preventDefault();showExtraTools(true);el('openLab').focus();
+  return;
+ }
+ if(el('extraTools').contains(event.target)&&['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
+  event.preventDefault();
+  const items=Array.from(el('extraTools').querySelectorAll('button:not([hidden]):not(:disabled)'));
+  const index=items.indexOf(event.target)+(event.key==='ArrowDown'?1:-1);
+  items[event.key==='Home'?0:event.key==='End'?items.length-1:(index+items.length)%items.length].focus();
+  return;
+ }
  if(event.key==='Escape'&&!el('extraTools').hidden){
   showExtraTools(false);
   el('moreTools').focus();

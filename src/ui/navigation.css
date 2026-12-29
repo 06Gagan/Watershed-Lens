@@ -1,0 +1,34 @@
+/* Keep workspace changes in place when opening the secondary actions. */
+header{padding-block:12px}
+header b{display:flex;align-items:center;gap:8px}
+header b::before{content:"";width:25px;height:25px;background:linear-gradient(135deg,#115850 45%,#e1f5ed 46% 53%,#287e75 54%);border-radius:60% 10% 60% 60%}
+#modes{position:relative;gap:3px}
+#modes button{margin:0;border-color:transparent;border-radius:8px}
+#modes>button{min-width:44px}
+#modes>button[aria-pressed=false],#moreTools[aria-expanded=false]{background:transparent}
+#modes>button[aria-pressed=false]:hover,#moreTools[aria-expanded=false]:hover{background:#e0ece4}
+#moreTools::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#moreTools[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:0}
+#modes #extraTools:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;position:absolute;right:0;top:calc(100% + 5px);width:min(290px,100%);z-index:30;padding:10px;background:white;border:1px solid #93aea4;border-radius:14px;box-shadow:0 10px 30px #133e3929}
+#extraTools button{font-size:14px;padding:6px}
+#extraTools button:not([aria-pressed=true]):not([aria-expanded=true]){background:#eef5f1}
+#extraTools button:hover{border-color:#115850}
+#extraTools #reset{grid-column:1/-1;border-top:1px solid #b6cbc1;background:white;color:#7c3914}
+#analysisTasks{display:grid;grid-template-columns:repeat(4,1fr);background:#dfece6;padding:4px;border-radius:12px;margin:10px 0}
+#analysisTasks button{font-size:clamp(13px,1.4vw,15px);min-height:44px;margin:0;padding:4px 2px;border-color:transparent;border-radius:8px}
+#analysisTasks button[aria-pressed=false]{background:transparent}
+#analysisTasks button[aria-pressed=false]:hover{background:white}
+#analysisTasks button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+ header{padding-block:6px;gap:3px}
+ header b{justify-content:center;font-size:18px}
+ header b::before{width:19px;height:19px}
+ #modes{width:100%;justify-content:center}
+ #modes #extraTools:not([hidden]){right:max(0px,50% - 145px)}
+}
+@media(max-width:400px){
+ #modes{gap:0;justify-content:space-between}
+ #modes>button{font-size:13px;padding-inline:3px}
+ #moreTools::after{display:none}
+}
+@media(max-height:360px){#modes #extraTools:not([hidden]){max-height:55vh;overflow:auto}}

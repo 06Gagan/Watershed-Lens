@@ -6,7 +6,13 @@ module.exports=async function geoReport(page){
  await page.setViewportSize({width:320,height:740});
  const press=id=>page.locator('#'+id).press('Enter');
  const panel=page.locator('#geoReport');
+ // Pace the burst of keyboard exports on fast runners. Still require a real
+ // download from each individual keypress and verify the resulting bytes.
+ let nextExport=0;
  async function save(id){
+  const delay=nextExport-performance.now();
+  if(delay>0)await new Promise(resolve=>setTimeout(resolve,delay));
+  nextExport=performance.now()+160;
   const [file]=await Promise.all([page.waitForEvent('download'),press(id)]);
   const contents=await fs.readFile(await file.path(),'utf8');
   assert.doesNotMatch(contents,/private-sentinel/);

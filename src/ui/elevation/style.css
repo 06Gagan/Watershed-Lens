@@ -148,16 +148,26 @@
 #demRunStatus{margin:6px 0}
 #elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
 @media screen and (min-width:761px){
- #elevation{max-width:1300px;padding:16px 3vw;grid-template-columns:minmax(0,1.25fr) minmax(332px,1fr);gap:clamp(18px,2.5vw,34px)}
- #terrainMap{padding:8px 0}
+ /* Match the map column to usable height so short displays can give the
+    inspector more room. Keep space for the D8 and zoom controls to wrap. */
+ #elevation{max-width:1520px;padding:16px clamp(16px,2.5vw,40px);grid-template-columns:minmax(0,min(55%,clamp(510px,100vh - 124px,694px))) minmax(332px,1fr);gap:clamp(18px,2.5vw,34px)}
+ #terrainMap{padding:4px 0;--map-reserve:192px}
+ #terrainHeading{gap:0 9px;margin-bottom:7px}
+ #elevation h1{font-size:clamp(26px,2.6vw,34px)}
+ #demTools{column-gap:6px}
+ #elevation #demTools button{padding-inline:5px}
+ #elevation #demRunStatus{line-height:1.3}
+ #demMapContext{padding:4px 0}
+ #elevation #demHelp,#elevation #demCredit{line-height:1.3;font-size:13px;margin:4px 0}
+ #demFrame{margin-top:8px;width:min(100%,max(240px,100vh - var(--map-reserve)) * var(--terrain-ratio,1))}
+ #terrainMap:has(#filledView:not([hidden]),#flatLayer:not([hidden])){--map-reserve:250px}
  #terrainPanel{padding:14px;border:1px solid #b7c8bb;border-radius:16px;background:#fff}
 }
-@media screen and (min-width:761px) and (min-height:650px){
- #terrainMap{position:sticky;top:0}
- #demFrame{width:min(100%,max(274px,100vh - 340px))}
+@media screen and (min-width:761px) and (max-width:980px){
+ #terrainMap{--map-reserve:225px}
 }
-@media screen and (min-width:1160px) and (min-height:650px){
- #demFrame{width:min(100%,max(344px,100vh - 298px))}
+@media screen and (min-width:761px) and (min-height:500px){
+ #terrainMap{position:sticky;top:0}
 }
 @media screen and (max-width:760px){
  #elevation section{padding-top:6px}

@@ -43,6 +43,15 @@
 <button id="taskChallenge" aria-controls="panelChallenge" aria-pressed="false">Challenge</button>
 <button id="taskExport" aria-controls="panelExport" aria-pressed="false">Export</button>
 </div>
+<div id="terrainShortcuts">
+<div id="pixelPreview">
+<button id="returnToMap" aria-controls="demCanvas"><canvas id="pixelThumb" width="112" height="112" aria-hidden="true"></canvas><span>Back to map<b id="pixelAddress"></b></span></button>
+<button id="toggleThumb" aria-expanded="true" aria-controls="pixelThumb">Hide preview</button>
+</div>
+<div id="inspectLinks" role="group" aria-label="Jump within the gauge investigation">
+<button id="jumpSearch">Search</button><button id="jumpEvidence">Evidence</button><button id="jumpBasins">Basins</button><button id="jumpProject">Project</button>
+</div>
+</div>
 <div id="panelInspect" data-terrain-panel>
 {{guide/discover.html}}
 {{elevation/geography.html}}

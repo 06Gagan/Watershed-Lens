@@ -1,0 +1,19 @@
+#pixelPreview,#inspectLinks{display:none}
+#terrainShortcuts{position:sticky;top:0;z-index:4;background:white;border-radius:10px}
+#demInfo:has(#panelInspect:not([hidden]) #geoLab[open] #geoDecision:not([hidden])) #inspectLinks{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:4px;background:#e3eee6;border-radius:10px
+}
+#elevation #terrainShortcuts button{margin:0;font-size:14px;min-height:44px;padding:4px 2px;border:0;background:transparent;color:#104f48}
+#elevation #terrainShortcuts button:hover{background:white}
+#demInfo [data-terrain-panel] :focus{scroll-margin-block:70px 12px}
+@media screen and (max-width:760px){
+ #pixelPreview{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px;border:1px solid #abc2b8;border-radius:10px}
+ #pixelThumb{width:52px;height:52px;border-radius:6px}
+ #returnToMap{display:flex;align-items:center;text-align:left;gap:8px;flex:1}
+ #pixelAddress{display:block;font-weight:400;color:#365752}
+ #elevation #terrainShortcuts button{font-size:13px}
+ #elevation #toggleThumb{max-width:72px;text-decoration:underline}
+ #demInfo [data-terrain-panel] :focus{scroll-margin-top:136px}
+}
+@media(max-height:540px){#terrainShortcuts{position:static}}
+@media print{#terrainShortcuts{display:none}}

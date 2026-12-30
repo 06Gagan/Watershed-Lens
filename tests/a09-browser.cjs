@@ -1112,8 +1112,10 @@ async function review(browser) {
   await require('./mobile-learn.cjs')(page);
   await require('./terrain-tasks.cjs')(page);
   await require('./terrain14.cjs')(page);
+  await require('./layout104.cjs')(page);
   await require('./lesson104.cjs')(page);
   await require('./onboard104.cjs')(page);
+  await require('./inspect104.cjs')(page);
   await require('./performance15.cjs')(page);
   await require('./access15.cjs')(page);
   await require('./import15.cjs')(page);

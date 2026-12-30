@@ -45,6 +45,7 @@ function paintElevation(g){
  const canvas=demRelief;
  canvas.width=g.width;canvas.height=g.height;
  el('demFrame').style.maxWidth=(640*g.width/g.height)+'px';
+ el('demFrame').style.setProperty('--terrain-ratio',g.width/g.height);
  const ctx=canvas.getContext('2d'),frame=ctx.createImageData(g.width,g.height);
  const colors=[[19,77,85],[73,134,120],[184,191,135],[214,163,101],[146,85,60],[255,249,231]];
  const maxLog=demLayer?Math.log(demFlow.counts[demFlow.peak])||1:1;
@@ -192,6 +193,7 @@ function selectPixel(i,center=false){
   'Original '+metres(dem.values[i])+' → filled '+metres(flood.filled[i])+' · added '+metres(flood.depth[i])):'';
  el('demCell').textContent='Row '+(row+1)+' · Column '+(col+1);
  el('demMapPixel').textContent=el('demCell').textContent+' · '+el('demHeight').textContent;
+ refreshTerrainPreview();
  el('demCenter').textContent='Center · '+metres(x)+' E · '+metres(y)+' N';
  el('demX').value=x;el('demY').value=y;
 }

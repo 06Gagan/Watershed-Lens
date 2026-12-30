@@ -601,16 +601,26 @@ body>.d8Worksheet{display:none}
 #demRunStatus{margin:6px 0}
 #elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
 @media screen and (min-width:761px){
- #elevation{max-width:1300px;padding:16px 3vw;grid-template-columns:minmax(0,1.25fr) minmax(332px,1fr);gap:clamp(18px,2.5vw,34px)}
- #terrainMap{padding:8px 0}
+ /* Match the map column to usable height so short displays can give the
+    inspector more room. Keep space for the D8 and zoom controls to wrap. */
+ #elevation{max-width:1520px;padding:16px clamp(16px,2.5vw,40px);grid-template-columns:minmax(0,min(55%,clamp(510px,100vh - 124px,694px))) minmax(332px,1fr);gap:clamp(18px,2.5vw,34px)}
+ #terrainMap{padding:4px 0;--map-reserve:192px}
+ #terrainHeading{gap:0 9px;margin-bottom:7px}
+ #elevation h1{font-size:clamp(26px,2.6vw,34px)}
+ #demTools{column-gap:6px}
+ #elevation #demTools button{padding-inline:5px}
+ #elevation #demRunStatus{line-height:1.3}
+ #demMapContext{padding:4px 0}
+ #elevation #demHelp,#elevation #demCredit{line-height:1.3;font-size:13px;margin:4px 0}
+ #demFrame{margin-top:8px;width:min(100%,max(240px,100vh - var(--map-reserve)) * var(--terrain-ratio,1))}
+ #terrainMap:has(#filledView:not([hidden]),#flatLayer:not([hidden])){--map-reserve:250px}
  #terrainPanel{padding:14px;border:1px solid #b7c8bb;border-radius:16px;background:#fff}
 }
-@media screen and (min-width:761px) and (min-height:650px){
- #terrainMap{position:sticky;top:0}
- #demFrame{width:min(100%,max(274px,100vh - 340px))}
+@media screen and (min-width:761px) and (max-width:980px){
+ #terrainMap{--map-reserve:225px}
 }
-@media screen and (min-width:1160px) and (min-height:650px){
- #demFrame{width:min(100%,max(344px,100vh - 298px))}
+@media screen and (min-width:761px) and (min-height:500px){
+ #terrainMap{position:sticky;top:0}
 }
 @media screen and (max-width:760px){
  #elevation section{padding-top:6px}
@@ -842,6 +852,25 @@ header b::before{content:"";width:25px;height:25px;background:linear-gradient(13
   &>section:nth-child(2){grid-area:4/2;align-self:start}
  }
 }
+#pixelPreview,#inspectLinks{display:none}
+#terrainShortcuts{position:sticky;top:0;z-index:4;background:white;border-radius:10px}
+#demInfo:has(#panelInspect:not([hidden]) #geoLab[open] #geoDecision:not([hidden])) #inspectLinks{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:4px;background:#e3eee6;border-radius:10px
+}
+#elevation #terrainShortcuts button{margin:0;font-size:14px;min-height:44px;padding:4px 2px;border:0;background:transparent;color:#104f48}
+#elevation #terrainShortcuts button:hover{background:white}
+#demInfo [data-terrain-panel] :focus{scroll-margin-block:70px 12px}
+@media screen and (max-width:760px){
+ #pixelPreview{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px;border:1px solid #abc2b8;border-radius:10px}
+ #pixelThumb{width:52px;height:52px;border-radius:6px}
+ #returnToMap{display:flex;align-items:center;text-align:left;gap:8px;flex:1}
+ #pixelAddress{display:block;font-weight:400;color:#365752}
+ #elevation #terrainShortcuts button{font-size:13px}
+ #elevation #toggleThumb{max-width:72px;text-decoration:underline}
+ #demInfo [data-terrain-panel] :focus{scroll-margin-top:136px}
+}
+@media(max-height:540px){#terrainShortcuts{position:static}}
+@media print{#terrainShortcuts{display:none}}
 </style>
 <header>
 <b>Watershed Lens <span id="currentTool" hidden></span></b>
@@ -1293,6 +1322,15 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <button id="taskRouting" aria-controls="panelRouting" aria-pressed="false">Routing</button>
 <button id="taskChallenge" aria-controls="panelChallenge" aria-pressed="false">Challenge</button>
 <button id="taskExport" aria-controls="panelExport" aria-pressed="false">Export</button>
+</div>
+<div id="terrainShortcuts">
+<div id="pixelPreview">
+<button id="returnToMap" aria-controls="demCanvas"><canvas id="pixelThumb" width="112" height="112" aria-hidden="true"></canvas><span>Back to map<b id="pixelAddress"></b></span></button>
+<button id="toggleThumb" aria-expanded="true" aria-controls="pixelThumb">Hide preview</button>
+</div>
+<div id="inspectLinks" role="group" aria-label="Jump within the gauge investigation">
+<button id="jumpSearch">Search</button><button id="jumpEvidence">Evidence</button><button id="jumpBasins">Basins</button><button id="jumpProject">Project</button>
+</div>
 </div>
 <div id="panelInspect" data-terrain-panel>
 <details id="terrainGuide">
@@ -7268,6 +7306,49 @@ const GeoStation=(()=>{
  }
  return {reset,project,dutton};
 })();
+// Mirror the active viewport after the route and cursor are both up to date.
+// The preview never performs a second lookup or changes the selected pixel.
+const refreshTerrainPreview=(()=>{
+ const narrow=matchMedia('(max-width:760px)');
+ const thumb=el('pixelThumb'),toggle=el('toggleThumb');
+ function refresh(){
+  if(!narrow.matches)return;
+  el('pixelAddress').textContent=el('demCell').textContent;
+  if(thumb.hidden)return;
+  const source=el('demCanvas'),cursor=el('demCursor');
+  if(!cursor.style.left||!source.width||!source.height)return;
+  const ctx=thumb.getContext('2d'),scale=112/Math.max(source.width,source.height);
+  const w=scale*source.width,h=scale*source.height;
+  ctx.clearRect(0,0,112,112);
+  ctx.drawImage(source,(112-w)/2,(112-h)/2,w,h);
+  const x=(112-w)/2+w*parseFloat(cursor.style.left)/100;
+  const y=(112-h)/2+h*parseFloat(cursor.style.top)/100;
+  ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);
+  ctx.lineWidth=6;ctx.strokeStyle='#153b39';ctx.stroke();
+  ctx.lineWidth=3;ctx.strokeStyle='white';ctx.stroke();
+ }
+ narrow.addEventListener('change',refresh);
+ toggle.onclick=()=>{
+  thumb.hidden=!thumb.hidden;
+  toggle.setAttribute('aria-expanded',String(!thumb.hidden));
+  toggle.textContent=thumb.hidden?'Show preview':'Hide preview';
+  refresh();
+ };
+ function go(node){
+  node.focus({preventScroll:true});
+  node.scrollIntoView({block:'center'});
+ }
+ el('returnToMap').onclick=()=>go(el('demCanvas'));
+ el('jumpSearch').onclick=()=>go(el('geoArea'));
+ el('jumpEvidence').onclick=()=>go(el('geoReference'));
+ el('jumpBasins').onclick=()=>go(el('basinSummary'));
+ el('basinSummary').tabIndex=-1;
+ el('jumpProject').onclick=()=>{
+  el('projectDesk').open=true;
+  go(el('projectDesk').querySelector('summary'));
+ };
+ return refresh;
+})();
 function terrainLibrary(){
  if(!terrainBundle)terrainBundle=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
@@ -7315,6 +7396,7 @@ function paintElevation(g){
  const canvas=demRelief;
  canvas.width=g.width;canvas.height=g.height;
  el('demFrame').style.maxWidth=(640*g.width/g.height)+'px';
+ el('demFrame').style.setProperty('--terrain-ratio',g.width/g.height);
  const ctx=canvas.getContext('2d'),frame=ctx.createImageData(g.width,g.height);
  const colors=[[19,77,85],[73,134,120],[184,191,135],[214,163,101],[146,85,60],[255,249,231]];
  const maxLog=demLayer?Math.log(demFlow.counts[demFlow.peak])||1:1;
@@ -7462,6 +7544,7 @@ function selectPixel(i,center=false){
   'Original '+metres(dem.values[i])+' → filled '+metres(flood.filled[i])+' · added '+metres(flood.depth[i])):'';
  el('demCell').textContent='Row '+(row+1)+' · Column '+(col+1);
  el('demMapPixel').textContent=el('demCell').textContent+' · '+el('demHeight').textContent;
+ refreshTerrainPreview();
  el('demCenter').textContent='Center · '+metres(x)+' E · '+metres(y)+' N';
  el('demX').value=x;el('demY').value=y;
 }

@@ -151,8 +151,10 @@ async function open(page,buffer){
     await require('./mobile-learn.cjs')(p);
     await require('./terrain-tasks.cjs')(p);
     await require('./terrain14.cjs')(p);
+    await require('./layout104.cjs')(p);
     await require('./lesson104.cjs')(p);
     await require('./onboard104.cjs')(p);
+    await require('./inspect104.cjs')(p);
     await require('./performance15.cjs')(p);
     await require('./access15.cjs')(p);
     await require('./import15.cjs')(p);

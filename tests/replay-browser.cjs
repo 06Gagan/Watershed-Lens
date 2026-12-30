@@ -159,6 +159,7 @@ async function open(page,buffer){
     await require('./geography.cjs')(p);
     await require('./geo-decision.cjs')(p);
     await require('./geo-report.cjs')(p);
+    await require('./target1.cjs')(p);
     await require('./projects-browser.cjs')(p);
     await require('./recovery.cjs')(p);
     await require('./discover14.cjs')(p);

@@ -3,11 +3,11 @@ const InvestigationBrief=(()=>{
  const singleLine=value=>String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g,' ').trim();
  const number=value=>String(Number(value.toPrecision(7)));
  function describe(letter,{label,report:r}){
-  const {grid:g,point:p,evidence:e,overlap:o}=r;
+  const {grid:g,evidence:e,overlap:o}=r;
   const cell=i=>'row '+(Math.floor(i/g.width)+1)+', column '+(i%g.width+1);
   const lines=[letter+' · '+singleLine(label),
-   'Decision · '+r.outcome+' · '+r.survivors+' of '+r.total+' candidates remain · '+r.uncertain+' uncertain',
-   r.origin+(r.stationId?' · '+singleLine(r.stationId):'')+' · '+p.east+' m E, '+p.north+' m N · EPSG:'+g.epsg,
+   'Decision · '+r.outcome+' · '+GaugeDisplay.remaining(r),
+   r.origin+(r.stationId?' · '+singleLine(r.stationId):'')+' · '+GaugeDisplay.point(r),
    'Radius '+r.radiusM+' m · minimum area '+r.minAreaKm2+' km² ('+r.minCells+' cells)'];
   if(r.stationId)lines.push('Reported station area · '+(r.reportedAreaKm2===null?'unknown':r.reportedAreaKm2+' km²'));
   lines.push((e.simulated?'Simulated area filter':'Area filter')+' · '+(e.area===null?'unused':e.area+' km² ±'+e.tolerance+'%'),
@@ -17,6 +17,7 @@ const InvestigationBrief=(()=>{
    if(c)lines.push(title+' · '+cell(c.index)+' · '+number(c.distanceM)+' m away · '+c.cells+' cells · '+
     number(c.areaKm2)+' km²'+(c.boundary?' · incomplete upstream coverage':''));
   }
+  if(r.comparison)lines.push('Selected · '+GaugeDisplay.selected(r));
   if(o)lines.push('Nearest vs largest · '+o.shared+' shared cells of '+o.union+' in the union');
   if(r.ties>1)lines.push(r.ties+' equally near centers. Ties favor larger area, then earlier row and column.');
   if(r.clipped)lines.push('The search extends beyond the grid.');

@@ -21,6 +21,22 @@ function example(){
   ties:0,candidates:[],outcome:'no-hit'};
  return make('Study',[{label:'Wide',report},{label:'Narrow',report:empty}]).entries;
 }
+test('round Dutton coordinates for readers and separate outlet ambiguity from coverage',()=>{
+ const [a]=example();
+ const r=a.report;
+ Object.assign(r,{origin:'USGS Dutton Creek',stationId:'USGS-425327122100600',
+  point:{east:500250.12345678,north:4600250.87654321},outcome:'inconclusive',
+  total:7,survivors:7,winner:-1,evidence:{area:null,source:null,simulated:false}});
+ const before=JSON.stringify(r),text=create('Study',a);
+ assert.match(text,/500250 m E · 4600251 m N.*USGS source accuracy ±1 arcsecond/);
+ assert.match(text,/7 of 7 candidates remain · outlet unresolved · no reference area tested/);
+ assert.doesNotMatch(text,/0 uncertain|12345678|87654321/);
+ assert.equal(JSON.stringify(r),before);
+ Object.assign(r.evidence,{area:.03,tolerance:10});
+ assert.match(create('Study',a),/0 area checks limited by incomplete coverage/);
+ r.uncertain=1;
+ assert.match(create('Study',a),/1 area check limited by incomplete coverage/);
+});
 test('single investigation separates modeled measurements from untrusted text',()=>{
  const [a]=example();
  a.notes='Private sentinel';

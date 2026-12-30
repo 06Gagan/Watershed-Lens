@@ -3,6 +3,8 @@ const GeoDecision=(()=>{
  const area=el('geoReference'),tolerance=el('geoTolerance');
  let context=null,source=null,trial=false;
  function clear(){
+  GeoLab.setMatch(null);
+  el('geoPair').onchange=null;
   GeoReport.clear();
   context=null;panel.hidden=true;
   cards.replaceChildren();status.textContent='';
@@ -15,6 +17,7 @@ const GeoDecision=(()=>{
  }
  const addressOf=(i,g)=>'Row '+(1+Math.floor(i/g.width))+' · Column '+(1+i%g.width);
  function invalidate(){
+  GeoLab.setMatch(null);
   GeoReport.clear();
   cards.replaceChildren();GeoBasins.clear();
   el('geoPairLabel').hidden=true;
@@ -37,10 +40,11 @@ const GeoDecision=(()=>{
     return;
    }
    const {nearest,largest,winner}=a;
+   GeoLab.setMatch(winner>=0?winner:null);
    el('geoRank').textContent=nearest===largest?'Both rules choose the same pixel.':'The nearest and largest rules choose different pixels.';
    status.toggleAttribute('data-match',winner>=0);
    status.textContent=(trial?'Simulated area · ':'')+a.survivors+' of '+a.total+(a.survivors===1?' remains':' remain')+
-    (a.uncertain?' · '+a.uncertain+' uncertain':'')+'\n'+a.reason;
+    (a.uncertain?' · '+GaugeDisplay.coverage(a.uncertain):'')+'\n'+a.reason;
    for(const i of new Set([nearest,largest,winner])){
     if(i<0)continue;
     const labels=[];
@@ -63,12 +67,17 @@ const GeoDecision=(()=>{
    const pair=el('geoPair');
    pair.value='rules';
    el('geoPairLabel').hidden=winner<0||winner===nearest||winner===largest;
-   pair.onchange=()=>{
+   function renderPair(){
     const large=pair.value==='large',rules=pair.value==='rules';
     el('geoPairNames').textContent=(large?'A · Largest':'A · Nearest')+(rules?' / B · Largest':' / B · Evidence match');
     return GeoBasins.show(g,f,large?largest:nearest,rules?largest:winner);
+   }
+   const overlap=renderPair();
+   report.publish(a,e,trial,overlap);
+   pair.onchange=()=>{
+    const counts=renderPair();
+    report.publish(a,e,trial,overlap,pair.value==='rules'?null:{pair:pair.value,...counts});
    };
-   report.publish(a,e,trial,pair.onchange());
   }catch(err){status.textContent=err.message}
  }
  function show(g,f,mask,p,r,isExample,settings){

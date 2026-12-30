@@ -32,13 +32,15 @@ const InvestigationFlags=(()=>{
    }
    const affected=r.candidates.filter(c=>c.boundary&&[r.nearest,r.largest,r.winner].includes(c.index));
    if(r.uncertain||affected.length)limit('Upstream coverage gap',
-    affected.length+' distinct ranked or matched cells touch an upstream boundary. '+r.uncertain+' uncertain area matches.',
+    affected.length+' distinct ranked or matched cells touch an upstream boundary.'+(r.uncertain?' '+GaugeDisplay.coverage(r.uncertain)+'.':''),
     'Extend the terrain before relying on contributing areas.');
    if(r.outcome==='conflict')review('Evidence conflict','0 of '+r.total+' candidates satisfy the supplied constraints.',
     'Check area units, tolerance and any required upstream location.');
    if(r.ties>1)review('Distance tie',r.ties+' centers share the shortest distance.',
     'Check an independent landmark before accepting the tie-break.');
-   if(r.overlap.shared===0)review('Separate modeled basins','Nearest and largest share 0 of '+r.overlap.union+' upstream cells.',
+   if(r.comparison?.shared===0)review('Separate modeled basins',GaugeDisplay.selected(r),
+    'Verify the evidence and intended outlet before exporting.');
+   else if(r.overlap.shared===0)review('Separate modeled basins','Nearest and largest share 0 of '+r.overlap.union+' upstream cells.',
     'Trace a known tributary to distinguish the basins.');
    if(r.survivors>1)review('Unresolved choice',r.survivors+' of '+r.total+' candidates remain possible.',
     e.area===null?'Check a measured drainage area and its uncertainty.':'Verify an independent upstream landmark.');

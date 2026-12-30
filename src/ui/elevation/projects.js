@@ -25,7 +25,8 @@ const InvestigationFiles=(()=>{
  function validate(r){
   fields(r,['schema','outcome','origin','stationId','reportedAreaKm2','point','radiusM','minAreaKm2','minCells',
    'clipped','noData','ties','grid','surface','resolveFlats','evidence','total','survivors','uncertain',
-   'reason','nearest','largest','winner','overlap','truncated','candidates']);
+   'reason','nearest','largest','winner','overlap','truncated','candidates',
+   ...(r&&Object.hasOwn(r,'comparison')?['comparison']:[])]);
   requireValue(r.schema===gauge,'gauge report version');
   const {grid:g,point:p,evidence:e,total,candidates:rows}=r;
   fields(g,['width','height','size','west','north','epsg','source',...(g&&Object.hasOwn(g,'datasetId')?['datasetId']:[])]);
@@ -90,6 +91,17 @@ const InvestigationFiles=(()=>{
   const unique=complete&&r.survivors===1&&!r.uncertain&&(e.area!==null||e.source!==null);
   const outcome=!total?'no-hit':unique?'unique-match':complete&&!r.survivors?'conflict':'inconclusive';
   requireValue(r.outcome===outcome&&(unique?seen.get(r.winner)?.verdict==='match':r.winner===-1),'search outcome');
+  // Legacy snapshots contain only nearest vs largest. The optional second
+  // comparison uses the same immutable candidate indices, never the live map.
+  if(Object.hasOwn(r,'comparison')){
+   fields(r.comparison,['pair','shared','union']);
+   const {pair,shared,union}=r.comparison;
+   requireValue(unique&&['near','large'].includes(pair)&&r.winner!==r.nearest&&r.winner!==r.largest,'comparison pair');
+   const left=pair==='near'?nearest:largest,right=seen.get(r.winner);
+   // Under single-receiver D8, two different basins are disjoint or nested.
+   requireValue((shared===0||left.cells!==right.cells&&shared===Math.min(left.cells,right.cells))&&
+    union===left.cells+right.cells-shared&&union<=n,'comparison overlap');
+  }
   requireValue(typeof r.reason==='string'&&r.reason.trim()&&r.reason.length<=250&&!/[<>\u0000-\u001f]/.test(r.reason),'decision explanation');
   return JSON.parse(JSON.stringify(r));
  }

@@ -1120,6 +1120,7 @@ async function review(browser) {
   await require('./geography.cjs')(page);
   await require('./geo-decision.cjs')(page);
   await require('./geo-report.cjs')(page);
+  await require('./target1.cjs')(page);
   await require('./projects-browser.cjs')(page);
   await require('./recovery.cjs')(page);
   await require('./discover14.cjs')(page);

@@ -294,6 +294,14 @@
 <p id="exportHint" role="status"></p>
 <details id="gisPanel" hidden>
 <summary>Export this pixel’s watershed</summary>
+<div id="gisTarget" role="status" tabindex="-1" aria-atomic="true">
+<strong id="gisSelected"></strong>
+<p id="gisEvidence" hidden></p>
+<p id="gisDifference" hidden></p>
+</div>
+<button id="gisUseMatch" hidden>Use evidence match for export</button>
+<button id="gisUseSuggestion" hidden>Use nearest stream pixel for export</button>
+<p>Downloads use the selected pixel until you change it. A modeled match still needs field verification.</p>
 <p>The mask marks all cells that reach the selected pixel, including itself. Compare the same pixel and surface in your GIS.</p>
 <button id="gisMask">Basin GeoTIFF</button>
 <button id="gisTable">Grid CSV</button>

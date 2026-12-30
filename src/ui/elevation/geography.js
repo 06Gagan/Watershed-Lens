@@ -3,6 +3,35 @@ const GeoLab=(()=>{
  const panel=el('geoLab'),canvas=el('geoMap'),mode=el('geoMode');
  const x=el('geoX'),y=el('geoY'),result=el('geoResult'),inspect=el('geoInspect');
  let grid,point=null,pick=null,network=null,lastFlow,lastArea,submitted=false;
+ let match=null;
+ function hasSuggestion(){
+  return pick!==null&&grid===dem&&network!==null&&lastFlow===demFlow;
+ }
+ function setMatch(index){
+  match=index;
+  updateExport();
+ }
+ function updateExport(){
+  const suggested=hasSuggestion(),available=!!demFlow&&!el('gisPanel').hidden;
+  const matched=suggested&&match!==null;
+  inspect.hidden=!suggested;
+  el('geoToExport').hidden=!suggested||depthView;
+  el('geoMatchExport').hidden=!matched||match===pick||depthView;
+  const mismatch=available&&suggested&&pick!==selectedPixel;
+  const different=available&&matched&&match!==selectedPixel;
+  const describe=i=>{
+   const n=demFlow.counts[i],km2=n*dem.size*dem.size/1e6;
+   return 'Row '+(1+Math.floor(i/dem.width))+' · Column '+(1+i%dem.width)+' · '+n+(n===1?' cell':' cells')+' · '+Number(km2.toPrecision(7))+' km²';
+  };
+  el('gisSelected').textContent=available?'Export target · '+describe(selectedPixel)+
+   (suggested&&!mismatch?' · Matches suggestion (nearest)':'')+
+   (matched&&!different?' · Evidence match':''):'';
+  el('gisDifference').hidden=el('gisUseSuggestion').hidden=!mismatch;
+  el('gisDifference').textContent=mismatch?'Nearest stream suggestion · '+describe(pick)+
+   (match===pick?' · Also the evidence match':''):'';
+  el('gisEvidence').hidden=el('gisUseMatch').hidden=!different||match===pick;
+  el('gisEvidence').textContent=different&&match!==pick?'Your export target differs from the evidence match · '+describe(match):'';
+ }
  const gps=()=>mode.value==='gps';
  let simulated=false,station=null;
  function detach(){
@@ -65,7 +94,7 @@ const GeoLab=(()=>{
    el('geoWindow').textContent='Search circle · '+metres(radius)+' radius';
    GeoMap.draw(el('geoZoom'),grid,network.mask,point,pick,radius);
   }
-  inspect.hidden=pick===null;
+  updateExport();
   el('geoLayer').textContent='EPSG:'+grid.epsg+' · '+metres(grid.size)+' cells · Original relief'+
    (network?'\n'+(conditioned?'Filled':'Raw')+' D8'+(demFlow.steps?' with flats':'')+' · ≥ '+network.minCells+' contributing cells · '+network.total.toLocaleString('en-US')+' stream cells':'');
  }
@@ -75,7 +104,7 @@ const GeoLab=(()=>{
   result.textContent=text;
   result.toggleAttribute('data-error',error);
   if(panel.open)draw();
-  inspect.hidden=true;
+  else updateExport();
  }
  function search(run=false){
   GeoDecision.clear();
@@ -133,8 +162,14 @@ const GeoLab=(()=>{
    else{mode.value='utm';setFields(center(selectedPixel))}
    clear('Choose Find nearest stream to calculate D8 if needed.');
   }
-  if(!panel.open){network=lastFlow=null;return}
-  if(submitted)search();else draw();
+  // A hidden gauge panel can still feed the project desk. Keep its chosen pair
+  // across view changes only while the same routing result is active.
+  if(lastFlow!==demFlow){
+   lastFlow=null;
+   if(network)clear('Routing changed. Reopen the search to refresh candidates.');
+  }
+  if(!panel.open)return;
+  if(submitted&&!network)search();else draw();
  }
  panel.ontoggle=refresh;
  el('geoForm').onsubmit=e=>{e.preventDefault();search(true)};
@@ -162,9 +197,17 @@ const GeoLab=(()=>{
   if(p){detach();mode.value='utm';setFields(p);search(true)}
  };
  inspect.onclick=()=>{
-  if(pick===null)return;
+  if(!hasSuggestion())return;
   selectPixel(pick,true);
   el('demCanvas').focus();
  };
- return {refresh,link};
+ function chooseExport(i){
+  if(!hasSuggestion()||depthView||i===null)return;
+  selectPixel(i,true);
+  el('taskExport').click();
+  el('gisTarget').focus();
+ }
+ el('geoToExport').onclick=el('gisUseSuggestion').onclick=()=>chooseExport(pick);
+ el('geoMatchExport').onclick=el('gisUseMatch').onclick=()=>chooseExport(match);
+ return {refresh,link,updateExport,setMatch};
 })();

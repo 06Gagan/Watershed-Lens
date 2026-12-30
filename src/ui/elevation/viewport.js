@@ -140,6 +140,7 @@ function drawViewport(col,row,center){
   depthView?'Switch from Fill depth to Filled heights to work with a surface.':
   !demFlow?'Run D8 on the current surface to enable watershed exports.':'';
  el('gisPanel').hidden=!!hint;
+ GeoLab.updateExport();
  el('exportHint').textContent=hint;
  el('exportHint').hidden=!hint;
  el('gisCheck').hidden=!(sampleGrid&&conditioned&&flood?.anchor===-1&&demFlow?.steps&&!depthView&&selectedPixel===128*256+128);

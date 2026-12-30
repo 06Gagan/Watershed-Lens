@@ -48,7 +48,7 @@ const DatasetComparison=(()=>{
   add('Decision',a.outcome,b.outcome);
   metric('Stream candidates',a.total,b.total);
   metric('Remaining candidates',a.survivors,b.survivors);
-  metric('Uncertain',a.uncertain,b.uncertain);
+  metric('Area checks limited by coverage',a.uncertain,b.uncertain);
   let partial=false;
   for(const [key,title] of [['nearest','Nearest'],['largest','Largest'],['winner','Evidence match']]){
    const x=a.candidates.find(c=>c.index===a[key]),y=b.candidates.find(c=>c.index===b[key]);
@@ -63,10 +63,11 @@ const DatasetComparison=(()=>{
   if(partial)warnings.push('An upstream basin touches an edge or gap. Its area difference is withheld.');
   const overlap=s=>s.overlap?number(100*s.overlap.shared/s.overlap.union)+'% ('+s.overlap.shared+'/'+s.overlap.union+')':'—';
   add('Nearest vs largest overlap',overlap(a),overlap(b),'Within each report');
+  if(a.comparison||b.comparison)add('Selected evidence comparison',
+   a.comparison?GaugeDisplay.selected(a):'—',b.comparison?GaugeDisplay.selected(b):'—','Within each report');
   add('Point origin',a.origin,b.origin);
   add('Station ID',a.stationId??'None',b.stationId??'None');
-  const point=s=>s.point.east+' E, '+s.point.north+' N (m)';
-  add('Reported point',point(a),point(b),ga.epsg!==gb.epsg?'Different CRS':undefined);
+  add('Reported point',GaugeDisplay.point(a),GaugeDisplay.point(b),ga.epsg!==gb.epsg?'Different CRS':samePoint?'Same':'Different');
   const grid=g=>'EPSG:'+g.epsg+' · '+g.width+' × '+g.height+' · '+g.size+' m · NW '+g.west+' E, '+g.north+' N';
   add('Grid',grid(ga),grid(gb),aligned?'Aligned':'Different grid');
   add('Terrain',ga.source,gb.source,!known?'Identity unknown':sameFile?'Same fingerprint':'Different files');
@@ -81,4 +82,24 @@ const DatasetComparison=(()=>{
   return {summary,warnings,rows,radiusOnly:comparable&&sameFile&&changes.length===1&&changes[0]==='radius'};
  }
  return {compare};
+})();
+
+// Round only for readers. Comparisons and replay always use the stored numbers.
+const GaugeDisplay=(()=>{
+ function point(r){
+  const dutton=r.origin==='USGS Dutton Creek'&&r.stationId==='USGS-425327122100600';
+  const coordinate=n=>n.toFixed(dutton?0:3);
+  return coordinate(r.point.east)+' m E · '+coordinate(r.point.north)+' m N · EPSG:'+r.grid.epsg+
+   (dutton?' · rounded to metres · USGS source accuracy ±1 arcsecond':'');
+ }
+ const coverage=n=>n+' area check'+(n===1?'':'s')+' limited by incomplete coverage';
+ function remaining(r){
+  return r.survivors+' of '+r.total+' candidates remain'+(r.survivors>1?' · outlet unresolved':'')+
+   ' · '+(r.evidence.area===null?'no reference area tested':coverage(r.uncertain));
+ }
+ function selected({comparison:{pair,shared,union}}){
+  return (pair==='near'?'Nearest':'Largest')+' vs evidence match · '+shared+' shared cells of '+union+
+   ' in the union ('+Number((100*shared/union).toPrecision(4))+'%)';
+ }
+ return {point,coverage,remaining,selected};
 })();

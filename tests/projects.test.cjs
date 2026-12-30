@@ -15,6 +15,20 @@ const report={
  reason:'One modeled candidate fits the supplied evidence. Verify against field records.'
 };
 const wrap=r=>files.parse(JSON.stringify(r));
+test('saved evidence comparisons require a distinct winner and consistent D8 counts',()=>{
+ const base={...report,largest:17,total:3,
+  candidates:[first,second,{...second,index:17,cells:5,areaKm2:.05,verdict:'large'}],
+  overlap:{shared:2,union:5}};
+ const near={pair:'near',shared:0,union:5};
+ const large={pair:'large',shared:3,union:5};
+ for(const comparison of [near,large]){
+  const restored=wrap({...base,comparison}).entries[0].report;
+  assert.equal(JSON.stringify(restored.comparison),JSON.stringify(comparison));
+ }
+ for(const comparison of [null,{...near,pair:'rules'},{...near,union:6},{...near,shared:1,union:4},
+  {...large,pair:'near'},{...near,extra:1}])assert.throws(()=>wrap({...base,comparison}));
+ assert.throws(()=>wrap({...report,comparison:near}),/comparison pair/);
+});
 test('single legacy gauge report and newer project snapshots remain independent',()=>{
  const a=wrap(report);
  assert.equal(a.entries[0].label,'User point');

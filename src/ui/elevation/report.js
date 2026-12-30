@@ -27,11 +27,12 @@ const GeoReport=(()=>{
   };
   const lines=['Watershed Lens · Gauge investigation',s.reason,
    'Evidence match · '+label(s.winner),
-   s.survivors+' of '+s.total+' candidates remain · '+s.uncertain+' uncertain','',
+   GaugeDisplay.remaining(s),'',
    'POINT AND SEARCH',s.origin+(s.stationId?' · '+s.stationId:''),
-   s.point.east.toFixed(3)+' m E, '+s.point.north.toFixed(3)+' m N · EPSG:'+g.epsg,
+   GaugeDisplay.point(s),
    'Radius '+s.radiusM+' m · Minimum '+s.minAreaKm2+' km² ('+s.minCells+' cells)',
    'Nearest · '+label(s.nearest),'Largest · '+label(s.largest)];
+  if(s.comparison)lines.push('Selected · '+GaugeDisplay.selected(s));
   if(o)lines.push('Nearest vs largest · '+o.shared+' shared cells of '+o.union+' in the union ('+
    Number((100*o.shared/o.union).toPrecision(4))+'%)',
    !o.shared?'Separate upstream areas.':s.nearest===s.largest?'Both rules chose the same cell.':'One basin contains the other.');
@@ -59,7 +60,7 @@ const GeoReport=(()=>{
   function visit(i,d,code){
    if(rows.size<1000)add(i,d,code);
   }
-  function publish(a,e,trial,overlap){
+  function publish(a,e,trial,overlap,comparison=null){
    for(const i of [a.nearest,a.largest,a.winner]){
     if(i<0||rows.has(i))continue;
     const {x,y}=TerrainGrid.center(g,Math.floor(i/g.width),i%g.width);
@@ -78,6 +79,7 @@ const GeoReport=(()=>{
     resolveFlats:!!f.steps,evidence:{...e,tolerance:e.area===null?null:e.tolerance,simulated:trial},
     total:a.total,survivors:a.survivors,uncertain:a.uncertain,reason:a.reason,
     nearest:a.nearest,largest:a.largest,winner:a.winner,overlap,
+    ...(comparison?{comparison}:{}),
     truncated:rows.size<a.total,candidates:Array.from(rows.values())
    };
    limits.textContent=assessment(snapshot);limits.hidden=false;

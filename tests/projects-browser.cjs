@@ -50,6 +50,13 @@ module.exports=async function projects(p){
   assert.equal(await p.inputValue('#deskB'),i==='1'?'0':'1');
   await press('deskQuestion');
   assert.match(await p.innerText('#deskReply'),/213\.37.*100 m.*300 m/);
+  await p.fill('#deskQuestion','How many candidates in report B?');
+  await press('deskQuestion');
+  assert.match(await p.innerText('#deskReply'),i==='1'?/Report B.*300 m.*7 candidates/:/Report B.*100 m.*0 candidates/);
+  await p.fill('#deskQuestion','How many candidates at 100 m?');
+  await press('deskQuestion');
+  assert.match(await p.innerText('#deskReply'),/100 m.*0 candidates/);
+  await p.fill('#deskQuestion','Why did the candidates disappear?');
  }
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const [download]=await Promise.all([p.waitForEvent('download'),press('deskSave')]);

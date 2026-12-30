@@ -79,6 +79,45 @@ module.exports=async function geoReport(page){
  assert.equal(dutton.evidence.simulated,false);
  assert.deepEqual([dutton.total,dutton.survivors,dutton.nearest,dutton.winner],[7,7,49986,-1]);
  assert.ok(Math.abs(dutton.candidates.find(c=>c.index===49986).distanceM-213.373)<.001);
+ // Synthetic evidence picks a disjoint 329-cell basin. The two default rules
+ // instead share 728/732 cells. Neither comparison may overwrite the other.
+ await page.fill('#geoReference','2.1056');
+ await page.fill('#geoTolerance','0');
+ await press('geoTest');
+ await page.selectOption('#geoPair','near');
+ assert.match(await page.innerText('#basinSummary'),/0 cells of 1057/);
+ const disjoint=await inspect();
+ assert.deepEqual(disjoint.comparison,{pair:'near',shared:0,union:1057});
+ assert.deepEqual(disjoint.overlap,dutton.overlap);
+ assert.match(await page.innerText('#geoPreview'),/Nearest vs evidence match.*0 shared cells of 1057/i);
+ await press('projectDesk > summary');
+ await press('deskAdd');
+ await page.selectOption('#geoPair','large');
+ assert.deepEqual((await inspect()).comparison,{pair:'large',shared:0,union:1061});
+ await page.selectOption('#geoPair','rules');
+ const {comparison,...defaultPair}=disjoint;
+ assert.deepEqual(await inspect(),defaultPair);
+ const project=await save('deskSave');
+ assert.deepEqual(JSON.parse(project).entries[0].report,disjoint);
+ page.once('dialog',d=>d.accept());
+ await press('deskNew');
+ await page.setInputFiles('#deskFile',{name:'case.json',mimeType:'application/json',buffer:Buffer.from(project)});
+ await page.waitForSelector('#deskReview:visible');
+ await press('deskReport > summary');
+ await page.waitForSelector('#deskDownload:enabled');
+ assert.match(await save('deskDownload'),/Nearest vs evidence match.*0 shared cells of 1057/i);
+ for(const [q,expected] of [
+  ['How much land overlaps between nearest and evidence match?',/\b0%/],
+  ['How much land overlaps?',/\b0%/],
+  ['How much land overlaps between largest and nearest?',/99\.45%/]
+ ]){
+  await page.fill('#deskQuestion',q);
+  await press('deskQuestion');
+  assert.match(await page.innerText('#deskReply'),expected);
+ }
+ page.once('dialog',d=>d.accept());
+ await press('deskNew');
+ await press('projectDesk > summary');
  await page.fill('#geoX','0');
  assert.ok(await page.isHidden('#geoLimits'));
  await press('geoFind');

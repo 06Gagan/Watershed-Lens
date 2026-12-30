@@ -143,6 +143,8 @@
 #elevation #pixelMoves button{font-size:14px;padding:6px 8px}
 #terrainData{margin-top:16px;padding-top:12px;border-top:1px solid #b7c8bb}
 #exportHint{background:#fff2d9;border-left:3px solid #a7460a;padding:10px}
+#gisTarget{margin:10px 0;overflow-wrap:anywhere}
+#gisDifference{background:#fff2d9;color:#563209;border-left:3px solid #a7460a;padding:10px}
 #demRunStatus{margin:6px 0}
 #elevation #demHelp,#elevation #demCredit{font-size:14px;margin:6px 0}
 @media screen and (min-width:761px){

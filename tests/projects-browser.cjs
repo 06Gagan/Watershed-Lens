@@ -60,6 +60,7 @@ module.exports=async function projects(p){
  }
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const [download]=await Promise.all([p.waitForEvent('download'),press('deskSave')]);
+ assert.match(await p.innerText('#deskCount'),/Download requested/);
  const raw=await fs.readFile(await download.path(),'utf8'),project=JSON.parse(raw);
  assert.deepEqual(project.entries.map(e=>e.report.total),[7,0]);
  const report=project.entries[1].report;

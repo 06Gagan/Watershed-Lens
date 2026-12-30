@@ -24,3 +24,4 @@
 #deskRecovery{border-block:1px solid #94afa8;margin:10px 0;padding:5px 0}
 #deskAuto[aria-pressed=true]{background:#104e47;color:#fff}
 #deskRecoveryNote{font-weight:600}
+#deskCount[data-risk]{border-left:4px solid #a9530d;background:#fff1d9;color:#663400;padding:10px}

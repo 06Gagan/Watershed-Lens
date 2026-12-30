@@ -5,8 +5,30 @@ const ProjectDesk=(()=>{
  // One validated project per browser origin. Permission to write lasts only for this tab's current project.
  const key='watershed-lens/project-recovery-1';
  const auto=el('deskAuto'),restore=el('deskRestore'),forget=el('deskForget');
- let writing=false,known=null;
+ const confirmSave=el('deskConfirmSave');
+ let writing=false,known=null,downloadRevision=-1;
+ function warn(event){event.preventDefault();event.returnValue=true}
+ function protection(){
+  let backed=false;
+  if(known!==null){
+   try{backed=JSON.stringify(InvestigationFiles.make(title.value,entries))===known}
+   catch{/* Invalid edits are never covered by an older recovery copy. */}
+  }
+  const exposed=dirty&&!backed,count=el('deskCount');
+  const requested=downloadRevision===revision;
+  confirmSave.hidden=!requested;
+  if(exposed)window.addEventListener('beforeunload',warn);
+  else window.removeEventListener('beforeunload',warn);
+  count.toggleAttribute('data-risk',exposed);
+  count.textContent=entries.length+' of '+InvestigationFiles.maxEntries+' reports · '+
+   (requested?'Download requested. Check your downloads before confirming. '+
+     (exposed?'Keep this tab open until you have a copy.':backed?'Browser copy up to date.':''):
+    exposed?'Only in this tab. Save project JSON or enable browser recovery before leaving.':
+    backed?'Recovery copy up to date in this browser.':
+    entries.length?'You confirmed the project JSON was saved.':'Add a report to begin.');
+ }
  function recoveryNote(state,message){
+  protection();
   el('deskRecoveryState').textContent=state;
   el('deskRecoveryNote').textContent=message;
   auto.setAttribute('aria-pressed',String(writing));
@@ -23,7 +45,7 @@ const ProjectDesk=(()=>{
    (known===null?'No saved copy.':'Autosave off. Restore the saved copy or forget it.'));
  }
  function persist(){
-  if(!writing)return;
+  if(!writing)return protection();
   let raw;
   try{raw=JSON.stringify(InvestigationFiles.make(title.value,entries))}
   catch(e){return recoveryNote('changes pending',e.message+' Last copy unchanged.')}
@@ -72,7 +94,8 @@ const ProjectDesk=(()=>{
   el('deskAdd').disabled=!live||entries.length>=InvestigationFiles.maxEntries;
  }
  function describe(r){
-  return (r.stationId||r.origin)+' · '+r.grid.source+' · '+r.radiusM+' m radius · '+r.total+' candidates · '+r.outcome;
+  return (r.stationId||r.origin)+' · '+r.grid.source+' · '+r.radiusM+' m radius · '+r.total+' candidates · '+r.outcome+
+   (r.comparison?' · '+GaugeDisplay.selected(r):'');
  }
  function item(tag,text){
   const part=document.createElement(tag);part.textContent=text;return part;
@@ -139,7 +162,7 @@ const ProjectDesk=(()=>{
  }
  function render(first=0,second=1){
   current(live);
-  el('deskCount').textContent=entries.length+' of '+InvestigationFiles.maxEntries+' saved in this tab'+(dirty?' · download to keep changes':'');
+  protection();
   const options=()=>entries.map(({label},i)=>new Option((i+1)+' · '+label,String(i)));
   a.replaceChildren(...options());b.replaceChildren(new Option('No comparison',''),...options());
   previousA=first;a.value=String(first);
@@ -182,11 +205,19 @@ const ProjectDesk=(()=>{
  el('deskSave').onclick=()=>act(()=>{
   const data=InvestigationFiles.make(title.value,entries);
   downloadCase('watershed-project.json','application/json',JSON.stringify(data));
-  dirty=false;render(Number(a.value),b.value);say('Download requested. Check the file before closing.');
+  // A click only requests a download. The browser may cancel it without telling us.
+  downloadRevision=revision;protection();say('If the file is missing, retry Save project JSON or enable browser recovery.');
  });
+ confirmSave.onclick=()=>{
+  if(downloadRevision!==revision)return;
+  dirty=false;downloadRevision=-1;protection();
+  say('You confirmed this version was saved. Save again after editing.');
+  el('deskSave').focus();
+ };
  el('deskFile').onchange=async event=>{
   const file=event.target.files[0];event.target.value='';if(!file)return;
   const token=++revision;
+  protection();
   say('Reading project file…');
   try{
    if(file.size>InvestigationFiles.maxBytes)throw Error('Select a JSON file up to 4 MiB.');

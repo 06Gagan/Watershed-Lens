@@ -6,6 +6,7 @@ module.exports=async function recovery(page){
  p.setDefaultTimeout(7000);
  const key='watershed-lens/project-recovery-1';
  const read=()=>p.evaluate(k=>localStorage.getItem(k),key);
+ const protectedOnExit=()=>p.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
  const press=id=>p.locator('#'+id).press('Enter');
  const confirm=async(id,ok=true)=>{
   p.once('dialog',d=>ok?d.accept():d.dismiss());
@@ -21,9 +22,12 @@ module.exports=async function recovery(page){
   await p.goto(page.url());
   await open();
   await p.fill('#deskName','Synthetic review');
+  assert.equal(await protectedOnExit(),true);
+  assert.match(await p.innerText('#deskCount'),/Only in this tab/);
   assert.equal(await read(),null);
   await press('deskAuto');
   assert.equal(JSON.parse(await read()).name,'Synthetic review');
+  assert.equal(await protectedOnExit(),false);
   await press('geoLab > summary');
   await press('geoExample');
   await p.waitForSelector('#deskAdd:enabled');
@@ -44,13 +48,43 @@ module.exports=async function recovery(page){
   await confirm('deskRestore',false);
   assert.equal(await p.inputValue('#deskName'),'Keep this');
   await confirm('deskRestore');
+  assert.equal(await protectedOnExit(),false);
+  assert.match(await p.innerText('#deskCount'),/Recovery copy up to date/);
   assert.equal(await p.inputValue('#deskName'),'Synthetic revision');
   assert.ok(await p.isVisible('#deskReview'));
   await confirm('deskForget',false);
   assert.equal(await read(),raw);
   await confirm('deskForget');
   assert.equal(await read(),null);
+  assert.equal(await protectedOnExit(),true);
   assert.ok(await p.isVisible('#deskReview'));
+  // A browser can cancel a download after the application requests it.
+  await p.evaluate(()=>{
+   document.addEventListener('click',function block(event){
+    if(!event.target.matches('a[download]'))return;
+    event.preventDefault();
+    document.removeEventListener('click',block,true);
+    document.body.dataset.downloadBlocked='yes';
+   },true);
+  });
+  await press('deskSave');
+  assert.equal(await p.getAttribute('body','data-download-blocked'),'yes');
+  assert.equal(await protectedOnExit(),true);
+  assert.match(await p.innerText('#deskCount'),/Download requested/);
+  assert.ok(await p.isVisible('#deskConfirmSave'));
+  await p.fill('#deskName','Changed since download');
+  assert.ok(await p.isHidden('#deskConfirmSave'));
+  assert.equal(await protectedOnExit(),true);
+  const [download]=await Promise.all([p.waitForEvent('download'),press('deskSave')]);
+  assert.equal(await download.failure(),null);
+  assert.equal(await protectedOnExit(),true);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await press('deskConfirmSave');
+  assert.equal(await protectedOnExit(),false);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'deskSave');
+  assert.match(await p.innerText('#deskCount'),/You confirmed/);
+  await p.fill('#deskName','New edits');
+  assert.equal(await protectedOnExit(),true);
   await press('deskAuto');
   await p.evaluate(k=>localStorage.setItem(k,'broken'),key);
   await p.fill('#deskName','Recoverable tab');
@@ -65,7 +99,8 @@ module.exports=async function recovery(page){
   await p.evaluate(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}));
   await press('deskAuto');
   assert.match(await p.innerText('#deskRecoveryState'),/unavailable/);
+  assert.equal(await protectedOnExit(),true);
   assert.ok(await p.isVisible('#deskReview'));
-  console.log('PASS opt-in recovery, stale copy protection, restore, forget and blocked storage');
+  console.log('PASS opt-in recovery, stale copy protection, restore, forget, blocked storage and download confirmation');
  }finally{await p.close()}
 };

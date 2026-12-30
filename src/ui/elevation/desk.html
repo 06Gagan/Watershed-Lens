@@ -4,6 +4,7 @@
 <label>Project name<input id="deskName" maxlength="80" value="Gauge investigation"></label>
 <div class="geoActions">
 <button id="deskSave">Save project JSON</button>
+<button id="deskConfirmSave" hidden aria-describedby="deskCount">I checked the saved JSON file</button>
 <button id="deskNew">New project</button>
 </div>
 <label>Add project or gauge report · JSON, up to 4 MiB<input id="deskFile" type="file" accept=".json,application/json"></label>
@@ -25,7 +26,7 @@
 <label>New report label<input id="deskLabel" placeholder="Optional, e.g. Smaller radius" maxlength="80"></label>
 <button id="deskAdd" class="primary" disabled>Add current report</button>
 </div>
-<p id="deskCount"></p>
+<p id="deskCount" role="status"></p>
 <div id="deskReview" hidden>
 <label>A · Review this report<select id="deskA"></select></label>
 <label>B · Compare with<select id="deskB"></select></label>
@@ -53,7 +54,8 @@
 <button id="deskDownload" class="primary">Download report (.txt)</button>
 <pre id="deskPreview" tabindex="0" role="region" aria-label="Investigation report preview"></pre>
 </details>
-<h2>Ask about report A</h2>
+<h2>Ask about saved reports</h2>
+<p>Questions default to A. Specify report B or a unique search radius to choose another report in this pair.</p>
 <p>Offline, rule-based answers use the saved reports. Imported values are supplied by the file. They have not been independently checked against terrain.</p>
 <div id="deskPrompts" class="geoActions"></div>
 <form id="deskAsk">

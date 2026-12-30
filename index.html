@@ -704,6 +704,7 @@ body>.d8Worksheet{display:none}
 #deskRecovery{border-block:1px solid #94afa8;margin:10px 0;padding:5px 0}
 #deskAuto[aria-pressed=true]{background:#104e47;color:#fff}
 #deskRecoveryNote{font-weight:600}
+#deskCount[data-risk]{border-left:4px solid #a9530d;background:#fff1d9;color:#663400;padding:10px}
 #geoDecision{margin-top:15px;border-top:1px solid #a6bcb4}
 #geoDecision h2{font-size:21px;margin:14px 0 4px}
 #geoRanks>div{display:grid;gap:6px;background:white;margin-bottom:10px;padding:12px;border:1px solid #abc5bb;border-radius:10px;font-size:15px}
@@ -1374,6 +1375,7 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <label>Project name<input id="deskName" maxlength="80" value="Gauge investigation"></label>
 <div class="geoActions">
 <button id="deskSave">Save project JSON</button>
+<button id="deskConfirmSave" hidden aria-describedby="deskCount">I checked the saved JSON file</button>
 <button id="deskNew">New project</button>
 </div>
 <label>Add project or gauge report · JSON, up to 4 MiB<input id="deskFile" type="file" accept=".json,application/json"></label>
@@ -1395,7 +1397,7 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <label>New report label<input id="deskLabel" placeholder="Optional, e.g. Smaller radius" maxlength="80"></label>
 <button id="deskAdd" class="primary" disabled>Add current report</button>
 </div>
-<p id="deskCount"></p>
+<p id="deskCount" role="status"></p>
 <div id="deskReview" hidden>
 <label>A · Review this report<select id="deskA"></select></label>
 <label>B · Compare with<select id="deskB"></select></label>
@@ -1423,7 +1425,8 @@ Every upstream square comes before its receiver. Independent squares can swap pl
 <button id="deskDownload" class="primary">Download report (.txt)</button>
 <pre id="deskPreview" tabindex="0" role="region" aria-label="Investigation report preview"></pre>
 </details>
-<h2>Ask about report A</h2>
+<h2>Ask about saved reports</h2>
+<p>Questions default to A. Specify report B or a unique search radius to choose another report in this pair.</p>
 <p>Offline, rule-based answers use the saved reports. Imported values are supplied by the file. They have not been independently checked against terrain.</p>
 <div id="deskPrompts" class="geoActions"></div>
 <form id="deskAsk">
@@ -6745,8 +6748,30 @@ const ProjectDesk=(()=>{
  // One validated project per browser origin. Permission to write lasts only for this tab's current project.
  const key='watershed-lens/project-recovery-1';
  const auto=el('deskAuto'),restore=el('deskRestore'),forget=el('deskForget');
- let writing=false,known=null;
+ const confirmSave=el('deskConfirmSave');
+ let writing=false,known=null,downloadRevision=-1;
+ function warn(event){event.preventDefault();event.returnValue=true}
+ function protection(){
+  let backed=false;
+  if(known!==null){
+   try{backed=JSON.stringify(InvestigationFiles.make(title.value,entries))===known}
+   catch{/* Invalid edits are never covered by an older recovery copy. */}
+  }
+  const exposed=dirty&&!backed,count=el('deskCount');
+  const requested=downloadRevision===revision;
+  confirmSave.hidden=!requested;
+  if(exposed)window.addEventListener('beforeunload',warn);
+  else window.removeEventListener('beforeunload',warn);
+  count.toggleAttribute('data-risk',exposed);
+  count.textContent=entries.length+' of '+InvestigationFiles.maxEntries+' reports · '+
+   (requested?'Download requested. Check your downloads before confirming. '+
+     (exposed?'Keep this tab open until you have a copy.':backed?'Browser copy up to date.':''):
+    exposed?'Only in this tab. Save project JSON or enable browser recovery before leaving.':
+    backed?'Recovery copy up to date in this browser.':
+    entries.length?'You confirmed the project JSON was saved.':'Add a report to begin.');
+ }
  function recoveryNote(state,message){
+  protection();
   el('deskRecoveryState').textContent=state;
   el('deskRecoveryNote').textContent=message;
   auto.setAttribute('aria-pressed',String(writing));
@@ -6763,7 +6788,7 @@ const ProjectDesk=(()=>{
    (known===null?'No saved copy.':'Autosave off. Restore the saved copy or forget it.'));
  }
  function persist(){
-  if(!writing)return;
+  if(!writing)return protection();
   let raw;
   try{raw=JSON.stringify(InvestigationFiles.make(title.value,entries))}
   catch(e){return recoveryNote('changes pending',e.message+' Last copy unchanged.')}
@@ -6812,7 +6837,8 @@ const ProjectDesk=(()=>{
   el('deskAdd').disabled=!live||entries.length>=InvestigationFiles.maxEntries;
  }
  function describe(r){
-  return (r.stationId||r.origin)+' · '+r.grid.source+' · '+r.radiusM+' m radius · '+r.total+' candidates · '+r.outcome;
+  return (r.stationId||r.origin)+' · '+r.grid.source+' · '+r.radiusM+' m radius · '+r.total+' candidates · '+r.outcome+
+   (r.comparison?' · '+GaugeDisplay.selected(r):'');
  }
  function item(tag,text){
   const part=document.createElement(tag);part.textContent=text;return part;
@@ -6879,7 +6905,7 @@ const ProjectDesk=(()=>{
  }
  function render(first=0,second=1){
   current(live);
-  el('deskCount').textContent=entries.length+' of '+InvestigationFiles.maxEntries+' saved in this tab'+(dirty?' · download to keep changes':'');
+  protection();
   const options=()=>entries.map(({label},i)=>new Option((i+1)+' · '+label,String(i)));
   a.replaceChildren(...options());b.replaceChildren(new Option('No comparison',''),...options());
   previousA=first;a.value=String(first);
@@ -6922,11 +6948,19 @@ const ProjectDesk=(()=>{
  el('deskSave').onclick=()=>act(()=>{
   const data=InvestigationFiles.make(title.value,entries);
   downloadCase('watershed-project.json','application/json',JSON.stringify(data));
-  dirty=false;render(Number(a.value),b.value);say('Download requested. Check the file before closing.');
+  // A click only requests a download. The browser may cancel it without telling us.
+  downloadRevision=revision;protection();say('If the file is missing, retry Save project JSON or enable browser recovery.');
  });
+ confirmSave.onclick=()=>{
+  if(downloadRevision!==revision)return;
+  dirty=false;downloadRevision=-1;protection();
+  say('You confirmed this version was saved. Save again after editing.');
+  el('deskSave').focus();
+ };
  el('deskFile').onchange=async event=>{
   const file=event.target.files[0];event.target.value='';if(!file)return;
   const token=++revision;
+  protection();
   say('Reading project file…');
   try{
    if(file.size>InvestigationFiles.maxBytes)throw Error('Select a JSON file up to 4 MiB.');

@@ -1,9 +1,9 @@
 <main id="valleys">
 <figure id="lessonMap">
-<div id="guides" role="group" aria-label="Guided demos">
-<span>Guided demos</span>
-<button id="guideLearn" aria-haspopup="dialog"><span aria-hidden="true">↗</span> Read an arrow</button>
-<button id="guideRules" aria-haspopup="dialog"><span aria-hidden="true">◎</span> Compare outlets</button>
+<div id="guides" role="group" aria-label="Choose a starting point">
+<button id="guideLearn" class="primary" aria-haspopup="dialog" aria-labelledby="arrowAction" aria-describedby="arrowLevel"><small id="arrowLevel">Start here</small><b id="arrowAction">Read an arrow</b></button>
+<button id="guideRules" aria-haspopup="dialog" aria-labelledby="rulesAction" aria-describedby="rulesLevel"><small id="rulesLevel">Practice</small><b id="rulesAction">Compare outlets</b></button>
+<button id="guideReal" aria-controls="geoLab" aria-labelledby="gaugeAction" aria-describedby="gaugeLevel"><small id="gaugeLevel">Real terrain</small><b id="gaugeAction">Locate a gauge</b></button>
 </div>
 <div id="tools"><label>Map <select id="layer"><option>Arrows</option><option>Elevation</option><option>Count</option><option>D8 codes</option></select></label>
 <label><input type="checkbox" id="labels"> Cell IDs</label></div>
@@ -44,7 +44,9 @@
 </div></figure>
 <div id="panel"><section id="lesson"><small id="step"></small><div id="progress" aria-hidden="true"></div>
 <h1 id="question" tabindex="-1"></h1><p id="prompt"></p>
-<div id="choices"></div><div id="feedback" role="status"></div><div id="actions"></div>
+<div id="choices"></div><div id="feedback" role="status"></div>
+<button id="radiusPreview" aria-controls="map" aria-pressed="false" hidden>Preview wider circle + counts</button>
+<div id="actions"></div>
 <details id="notes"><summary>Read the map in words</summary><p id="description"></p></details>
 {{valleys/practice.html}}
 {{valleys/classroom.html}}

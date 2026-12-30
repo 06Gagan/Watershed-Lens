@@ -243,13 +243,14 @@ async function loadElevation(file){
   el('fillProtect').disabled=!sampleGrid&&!dem?.valid[selectedPixel];
  }}
 }
-elevationButton.onclick=()=>{
+async function openElevationWorkspace(){
  switchMap(false);setQueue(false);el('valleys').hidden=true;el('elevation').hidden=false;
  document.querySelector('footer').hidden=true;
  pressed('openElevation',true);pressed('learn',false);pressed('analyze',false);
- if(!dem)loadElevation(null);
  el('demTitle').focus({preventScroll:true});window.scrollTo(0,0);
-};
+ if(!dem)await loadElevation(null);
+}
+elevationButton.onclick=openElevationWorkspace;
 el('demFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)loadElevation(file)};
 el('demSample').onclick=()=>loadElevation(null);
 el('demDownload').onclick=()=>downloadCase('crater-lake.tif','image/tiff',sampleBytes());

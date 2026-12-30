@@ -151,6 +151,8 @@ async function open(page,buffer){
     await require('./mobile-learn.cjs')(p);
     await require('./terrain-tasks.cjs')(p);
     await require('./terrain14.cjs')(p);
+    await require('./lesson104.cjs')(p);
+    await require('./onboard104.cjs')(p);
     await require('./performance15.cjs')(p);
     await require('./access15.cjs')(p);
     await require('./import15.cjs')(p);
@@ -159,7 +161,9 @@ async function open(page,buffer){
     await require('./geography.cjs')(p);
     await require('./geo-decision.cjs')(p);
     await require('./geo-report.cjs')(p);
+    await require('./hf1.cjs')(p);
     await require('./target1.cjs')(p);
+    await require('./hints1.cjs')(p);
     await require('./projects-browser.cjs')(p);
     await require('./recovery.cjs')(p);
     await require('./discover14.cjs')(p);

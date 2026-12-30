@@ -1112,6 +1112,8 @@ async function review(browser) {
   await require('./mobile-learn.cjs')(page);
   await require('./terrain-tasks.cjs')(page);
   await require('./terrain14.cjs')(page);
+  await require('./lesson104.cjs')(page);
+  await require('./onboard104.cjs')(page);
   await require('./performance15.cjs')(page);
   await require('./access15.cjs')(page);
   await require('./import15.cjs')(page);
@@ -1120,7 +1122,9 @@ async function review(browser) {
   await require('./geography.cjs')(page);
   await require('./geo-decision.cjs')(page);
   await require('./geo-report.cjs')(page);
+  await require('./hf1.cjs')(page);
   await require('./target1.cjs')(page);
+  await require('./hints1.cjs')(page);
   await require('./projects-browser.cjs')(page);
   await require('./recovery.cjs')(page);
   await require('./discover14.cjs')(page);

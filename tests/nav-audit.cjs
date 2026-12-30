@@ -17,7 +17,7 @@ module.exports=async function navAudit(page){
     await open();
     assert.equal((await page.locator('header').boundingBox()).height,before.height);
     const nav=page.getByRole('navigation',{name:'Workspaces'});
-    assert.deepEqual(await nav.locator(':scope > button').allTextContents(),
+    assert.deepEqual(await nav.locator(':scope > button').evaluateAll(bs=>bs.map(b=>b.firstChild.textContent)),
       ['Learn','Analyze','Stations','Elevation','More']);
     const sizes=await nav.locator('button').evaluateAll(buttons=>buttons.map(b=>{
       const box=b.getBoundingClientRect();

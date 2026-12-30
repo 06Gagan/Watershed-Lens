@@ -12,6 +12,9 @@ function draw(){
  el('searchControls').hidden=!analyzing||!outletView||!el('queuePanel').hidden;
  if(!el('queuePanel').hidden){drawQueue();return}
  const checking=!analyzing&&stage===reflection;
+ const rain=!analyzing&&stage===1;
+ const slopes=!analyzing&&stage===2;
+ const preview=!analyzing&&stage===3&&!shown&&previewRadius;
  const searching=analyzing?outletView:stage===3||stage===4;
  el('inspection').hidden=analyzing?view!=='inspect':predicting();
  el('targets').hidden=predicting();
@@ -44,10 +47,14 @@ function draw(){
   el('prompt').textContent=layer==='Arrows'?lessons[0][1]:
    'A drop lands at the top left. Switch Map to Arrows to follow its path. Which bridge will it pass?';
  }
- el('description').textContent=checking
+ const slopeCue='From B3, compare one step right to B4 with a diagonal down and right to C4.';
+ const rainCue=layer==='Arrows'?'Trace arrows from A1, A3 and A5. Which reach Pine?':'Switch to Arrows to trace from A1, A3 and A5.';
+ el('description').textContent=slopes?slopeCue+(shown?' B3 drains east to B4.':''):
+  rain?'Rain falls on every square. Columns 2 and 4 flow down to the Pine and Reed bridges respectively. Columns 1 and 3 flow right. Column 5 flows left.':checking
   ?'The blue drop starts at E1. Follow its arrow and compare the two points on Pine stream.'
   :'The blue drop starts at '+address(source)+'. Five rows repeat the same pattern. Leftmost land drains right into Pine stream. Middle land drains right into Reed stream. Rightmost land drains left into Reed. Both streams flow down to separate bridges.'+
-   (searching?' The search is centered on Pine. Radius '+r+'. The boundary counts.':'');
+   (searching?' The search is centered on Pine. Radius '+r+'. The boundary counts.':'')+
+   (preview?' The dotted preview extends two steps from Pine to Reed. Pine count '+flow.counts[21]+', Reed count '+flow.counts[23]+'.':'');
  for(const i of ids){
   const value=!analyzing&&stage===2&&!shown&&i===7?'predict the direction':layer==='Count'?'count '+flow.counts[i]:layer==='Elevation'?'height '+cells[i].height:
    layer==='D8 codes'&&cells[i].receiver?'D8 code '+cells[i].receiver.code+', '+cells[i].receiver.direction+' to '+address(next(i)):
@@ -61,7 +68,7 @@ function draw(){
   el('ranking').innerHTML=rank.map(p=>'<li>'+address(p.index)+' · '+p.count+' cells · distance '+(p.distance2===2?'√2':Math.sqrt(p.distance2))+'</li>').join('');
  }
  const description=testing?'Reported point '+address(source)+'. '+el('pathInfo').textContent+'. '+el('ruleSummary').textContent+'. '+el('factSummary').textContent:
-  predicting()?ids.map(i=>address(i)+' '+(stage===2&&i===7?'predict direction':next(i)<0?'stop':'to '+address(next(i)))).join(', '):el('description').textContent+
+  predicting()&&!slopes?ids.map(i=>address(i)+' '+(next(i)<0?'stop':'to '+address(next(i)))).join(', '):el('description').textContent+
   (manual?' Compare '+address(from)+' to '+address(chosen)+'. '+el('evidence').textContent:'');
  let out='<title id="mapdesc">Two valleys. '+description+'</title><defs><clipPath id="land"><rect x="20" y="20" width="400" height="400"/></clipPath><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#9b5a17" opacity=".45" stroke-width="2"/></pattern><pattern id="gain" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 0L9 9" stroke="#733c8a" opacity=".45" stroke-width="2"/></pattern></defs>';
  for(const i of ids){
@@ -78,6 +85,7 @@ function draw(){
  for(const cx of [140,300])out+='<path d="M'+cx+' 28V380" stroke="#5bb5cc" stroke-width="25" stroke-linecap="round" opacity=".7"/>';
  if(trace&&path.length>1)out+='<polyline points="'+path.map(i=>x(i)+','+y(i)).join(' ')+'" stroke="#fff" stroke-width="14" fill="none" stroke-linejoin="round"/>';
  if(searching)out+='<circle clip-path="url(#land)" cx="140" cy="380" r="'+r*80+'" stroke="#823e18" stroke-width="4" stroke-dasharray="9 6" fill="none"/>';
+ if(preview)out+='<circle id="outerRadius" clip-path="url(#land)" cx="140" cy="380" r="160" stroke="#61337f" stroke-width="5" stroke-dasharray="1 10" stroke-linecap="round" fill="none"/>';
  if(testing){
   out+='<circle clip-path="url(#land)" cx="'+x(source)+'" cy="'+y(source)+'" r="'+Math.sqrt(analysisCase.limit)*80+'" stroke="#823e18" stroke-width="4" stroke-dasharray="9 6" fill="none"/>';
   out+='<rect x="'+(x(source)-35)+'" y="'+(y(source)-35)+'" width="70" height="70" rx="6" fill="none" stroke="#0750ae" stroke-width="4"/>';
@@ -88,24 +96,28 @@ function draw(){
   if(!analyzing&&stage===2&&!shown&&i===7)continue;
   if(layer!=='Arrows'){
    const number=layer==='Count'?flow.counts[i]:layer==='D8 codes'?(cells[i].receiver?.code??'•'):cells[i].height;
-   out+='<text x="'+x(i)+'" y="'+(y(i)+8)+'" font-size="24" font-weight="bold" text-anchor="middle" fill="#143d3a">'+number+'</text>';
+   const halo=preview?' stroke="white" stroke-width="4" paint-order="stroke"':'';
+   out+='<text x="'+x(i)+'" y="'+(y(i)+8)+'" font-size="24" font-weight="bold" text-anchor="middle" fill="#143d3a"'+halo+'>'+number+'</text>';
    continue;
   }
   if(next(i)<0)continue;
   out+='<path transform="translate('+x(i)+' '+y(i)+') rotate('+cells[i].receiver.rotation+')" d="M-15 0H15 M4 -10L15 0L4 10" stroke="'+(trace&&path.includes(i)?'#943415':'#204542')+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
  }
  for(const i of [21,23]){
-  if(searching&&i===chosen)out+='<circle cx="'+x(i)+'" cy="380" r="33" fill="none" stroke="#923d13" stroke-width="5"/>';
+  if(searching&&!preview&&i===chosen)out+='<circle cx="'+x(i)+'" cy="380" r="33" fill="none" stroke="#923d13" stroke-width="5"/>';
   if(layer==='Arrows')out+='<g transform="translate('+x(i)+' 380)"><rect x="-28" y="-12" width="56" height="24" rx="4" fill="#fff4d8" stroke="#523c28" stroke-width="4"/><path stroke="#523c28" stroke-width="2" d="M-14 -11V11M0 -11V11M14 -11V11"/></g>';
   out+='<text x="'+x(i)+'" y="447" font-size="19" text-anchor="middle" font-weight="bold" fill="#103c3a">'+(i===21?'Pine':'Reed')+(searching&&trace?' · '+flow.counts[i]:'')+'</text>';
  }
  // Move the drop below the bridge when it shares Pine's cell with the flag.
  const dropPosition=searching&&source===21?'translate(140 402) scale(.65) translate(-36 -42)':
   'translate('+(x(source)-60)+' '+(y(source)-60)+')';
- if(!testing)out+='<path id="drop" transform="'+dropPosition+'" d="M36 26Q13 56 36 58Q59 56 36 26" fill="#0750ae" stroke="white" stroke-width="3"/>';
+ if(!testing&&!slopes&&(!rain||shown))out+='<path id="drop" transform="'+dropPosition+'" d="M36 26Q13 56 36 58Q59 56 36 26" fill="#0750ae" stroke="white" stroke-width="3"/>';
  if(testing&&search.selected!==null)out+='<circle id="ruleRing" cx="'+x(search.selected)+'" cy="'+y(search.selected)+'" r="29" fill="none" stroke="#923d13" stroke-width="5"/>';
  if(searching)out+='<path d="M108 402V352H129L120 359L129 366H108" fill="#164e47" stroke="white" stroke-width="2"/>';
- if(checking||testing||el('labels').checked)for(const i of ids)
+ // Keep the lesson landmarks visible in either gauge order, without changing Cell IDs.
+ const anchors=manual&&source===reflectionCase.source&&[from,chosen].includes(reflectionCase.from)&&[from,chosen].includes(reflectionCase.to)
+  ?[source,from,chosen]:rain?[0,2,4]:slopes?[7,8,13]:!analyzing&&stage===0?[source]:[];
+ for(const i of checking||testing||el('labels').checked?ids:anchors)
   out+='<text x="'+(x(i)+14)+'" y="'+(y(i)-17)+'" font-size="15" font-weight="700" text-anchor="middle" fill="#173c39" stroke="white" stroke-width="3" paint-order="stroke">'+address(i)+'</text>';
  if(kinds)for(const i of ids){
   const mark={shared:'=',lost:'−',gained:'+',outside:'·'}[kinds[i]];
@@ -113,7 +125,10 @@ function draw(){
  }
  if(comparing&&(manual||from!==21))out+='<rect x="'+(x(from)-34)+'" y="'+(y(from)-34)+'" width="68" height="68" rx="6" stroke="#143d3a" stroke-width="3" fill="none"/>';
  if(manual)out+='<circle cx="'+x(chosen)+'" cy="'+y(chosen)+'" r="29" fill="none" stroke="#923d13" stroke-width="4"/>';
- if(!analyzing&&stage===2)out+='<rect x="185" y="105" width="70" height="70" rx="8" stroke="#943415" stroke-width="3" fill="none"/><text x="220" y="148" font-size="22" text-anchor="middle">'+(shown?'':'?')+'</text>';
+ if(slopes){
+  for(const i of [8,13])out+='<rect x="'+(x(i)-35)+'" y="'+(y(i)-35)+'" width="70" height="70" rx="8" stroke="#145b55" stroke-dasharray="6 4" stroke-width="2" fill="none"/>';
+  out+='<rect x="185" y="105" width="70" height="70" rx="8" stroke="#943415" stroke-width="3" fill="none"/><text x="220" y="148" font-size="22" text-anchor="middle">'+(shown?'':'?')+'</text>';
+ }
  if(analyzing&&view==='inspect'){
   const step=traceView.step,point=path[step],cell=cells[point];
   el('traceStep').max=path.length-1;
@@ -139,8 +154,10 @@ function draw(){
  el('map').innerHTML=out;
  el('legend').textContent=searching?'Flag = actual gauge at Pine. Dashed line = search limit. Solid ring = suggestion.'+(comparing&&from!==21?' Square = D2 comparison point.':''):stage===1&&shown?'The shaded left pair of columns feeds Pine. The white path shows one drop.':'Blue lines mark streams. The drop starts at A1.';
  if(checking)el('legend').textContent='The drop starts at E1. Compare D2 with E2, one step downstream.';
+ if(preview)el('legend').textContent='Dashes = current search, one step. Dots = preview, two steps. Points on the line count.';
  if(testing)el('legend').textContent='Square = reported point. Dashed circle = search radius. ✓ = possible. ✕ = rejected. Ring = original rule’s pick. White line = '+(search.witness?'path from the marked landmark.':'reported point path.');
- if(!analyzing&&stage===2)el('legend').textContent='The outlined square is B3. Its right neighbor is B4. The square below B4 is C4.';
+ if(rain&&!shown)el('legend').textContent=rainCue;
+ if(slopes)el('legend').textContent=slopeCue;
  if(manual)el('legend').textContent='Square = '+address(from)+'. Ring = '+address(chosen)+'. Lost and gained describe the change from square to ring.';
  if(analyzing&&view==='inspect'){
   const route=path.length===1?'The drop stays at '+address(source)+' ('+outletName(source)+')':

@@ -50,16 +50,35 @@ const predictionHints=[
  [null,'Start at A1. Follow its first arrow, then look for the next downward arrow.'],
  ['Can rain on the hillside join the stream? Trace A1.',null,'Try a drop in the rightmost column. Which bridge does it reach?'],
  [null,'A diagonal is longer. Divide its drop by √2 before comparing slopes.'],
- ['Look for a new candidate just inside the wider circle. Compare its count.',null,'The radius changes which points qualify. Did any elevation change?'],
+ ['Compare the bridge counts. A point on the wider circle counts too.',null,'The radius changes which points qualify. Did any elevation change?'],
  [null,'A larger watershed can drain different land. Follow the drop from A1 to check the record.']
 ];
+// Preview the wider boundary without changing the search, ranking or saved layer.
+let previewRadius=false;
+function setRadiusPreview(active){
+ previewRadius=active;
+ pressed('radiusPreview',active);
+ el('layer').value=active?'Count':learnLayer;
+}
+el('radiusPreview').onclick=()=>{
+ setRadiusPreview(!previewRadius);
+ draw();
+ el('feedback').textContent=previewRadius
+  ?'Hint · Pine has '+flow.counts[21]+' cells and Reed has '+flow.counts[23]+'. Which bridges are on or inside the dotted circle?'
+  :'Hint · Back to one step. Try again or preview both circles.';
+ el('radiusPreview').scrollIntoView({block:'nearest'});
+ el('map').scrollIntoView({block:'nearest'});
+};
 function respond(answer){
  const hint=predictionHints[stage][answer];
  if(!shown&&hint){
   el('feedback').textContent='Hint · '+hint+' Try again or reveal the explanation.';
-  el('feedback').scrollIntoView({block:'nearest'});
+  if(stage===3)el('radiusPreview').hidden=false;
+  el(stage===3?'radiusPreview':'feedback').scrollIntoView({block:'nearest'});
   return;
  }
+ if(previewRadius)setRadiusPreview(false);
+ el('radiusPreview').hidden=true;
  if(stage===2){el('cell').value='7';moveFocus(7)}
  shown=true;radius=stage>=3?2:1;draw();
  const correct=answer>=0&&!hint;
@@ -93,6 +112,8 @@ function focusQuestion(){
  if(narrowMap.matches)el('lesson').scrollIntoView({block:'start'});
 }
 function start(n,focus=true){
+ if(previewRadius)setRadiusPreview(false);
+ el('radiusPreview').hidden=true;
  el('actions').hidden=false;
  stage=n;shown=false;radius=n===4?2:1;const [title,prompt,...options]=lessons[n];
  el('step').textContent='CHALLENGE '+(n+1)+' / '+lessons.length;
@@ -174,7 +195,13 @@ el('baseline').onchange=()=>updateCase({baseline:Number(el('baseline').value)});
 el('labels').onchange=draw;
 el('layer').onchange=()=>{
  if(analyzing)analysisLayer=el('layer').value;
- else learnLayer=el('layer').value;
+ else{
+  learnLayer=el('layer').value;
+  if(previewRadius){
+   setRadiusPreview(false);
+   el('feedback').textContent='Hint · The preview is off. Compare both bridges within two steps.';
+  }
+ }
  draw();
 };
 function setView(name){
@@ -193,7 +220,7 @@ function mode(analyze){
  if(!analyzing)learnInspector=el('inspection').open;
  if(analyzing&&!analyze&&view==='inspect'&&el('inspection').open)learnInspector=true;
  analyzing=analyze;
- el('layer').value=analyzing?analysisLayer:learnLayer;
+ el('layer').value=analyzing?analysisLayer:previewRadius?'Count':learnLayer;
  pressed('learn',!analyze);pressed('analyze',analyze);
  el('lesson').hidden=analyze;
  el('analysis').hidden=!analyze;

@@ -40,8 +40,13 @@ async function checkZoom(page) {
     }
     // Clicking inside a fractional crop must pick the cell under the pointer.
     const crop = await canvas.boundingBox();
-    await canvas.click({position:{x:crop.width*.76,y:crop.height*.76}});
-    await check(row+Math.floor(.5+height*.26/4),col+Math.floor(.5+width*.26/4));
+    // Aim at the center of the expected cell. Browser clicks round to CSS pixels,
+    // which can cross a boundary at 76% when the header changes height.
+    const dx=Math.round(width*.26/4),dy=Math.round(height*.26/4);
+    const position=width===256?{x:crop.width*(.5+4*dx/width),y:crop.height*(.5+4*dy/height)}
+      :{x:crop.width*.76,y:crop.height*.76};
+    await canvas.click({position});
+    await check(row+dy,col+dx);
     await page.click('#demMiddle');
     await check(row,col,.5,.5);
     if (width===256) {

@@ -58,7 +58,7 @@ The [browser export driver](../tests/gis-exports.cjs) saves both JSON reports an
 
 These are repeatable computational checks on the same terrain. They cannot validate which cell corresponds to a field gauge. Distances use projected metres. The comparison allows 1 mm numerical difference. This tolerance describes software agreement, not positional accuracy.
 
-The JSON format `watershed-lens/gauge-1` uses zero-based row-major pixel indexes with −1 for an absent pick and null for unused evidence. The text view uses one-based rows and columns. A candidate's boundary flags mark upstream contact with the edge (1), missing data (2) or both (3). The overlap always compares nearest and largest. When a search exceeds 1,000 candidates, the report retains the first 1,000 in grid order plus named picks. The truncated flag indicates omissions. Counts and decisions use every candidate.
+The JSON format `watershed-lens/gauge-1` uses zero-based row-major pixel indexes with −1 for an absent pick and null for unused evidence. The text view uses one-based rows and columns. A candidate's boundary flags mark upstream contact with the edge (1), missing data (2) or both (3). The `overlap` field compares nearest and largest. When a distinct evidence match is selected for comparison, the optional `comparison` field holds the selected pair and its shared and union counts. The pair code `near` compares nearest with the match, and `large` compares largest with the match. Older files only retain the rule comparison. When a search exceeds 1,000 candidates, the report retains the first 1,000 in grid order plus named picks. The truncated flag indicates omissions. Counts and decisions use every candidate.
 
 ## GIS checks
 

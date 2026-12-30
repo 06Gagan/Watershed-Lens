@@ -4,6 +4,12 @@
 
 ## Choose a workspace
 
+For a quick start, choose **Read an arrow**. To practise comparing search rules, choose **Compare outlets**. **Locate a gauge** takes you straight to the Elevation search and keeps an existing draft. You can also answer the first challenge immediately.
+
+**Beginner** — Open Learn and follow the arrows from the drop to a bridge. **Practice** — Open Analyze and compare outlets on that same map. **Advanced** — Try the fictional records in Stations or open Elevation to locate a gauge on real terrain.
+
+For a gauge investigation, ask about A, B or a unique radius in the selected pair. Check the selected pixel and its area in Export before downloading. A suggested stream pixel can differ from the selected one. Save project JSON and check the file before leaving. Browser recovery is optional and a warning on exit depends on your browser.
+
 Learn, Analyze, Stations and Elevation are in the main navigation. Open **More** for Terrain lab, Cases, Junction, Flow queue and Start over. Press Escape or click outside More to close the extra tools. The active secondary workspace appears beside the app name. Cancel a prediction warning opened from More to return keyboard focus there.
 
 On Twin Valleys, Elevation and the upstream-share map, arrow keys move one cell. Home and End reach the ends of a row. Ctrl+Home and Ctrl+End go to the first and last cells. In Twin Valleys press Enter to select the focused square. Elevation updates the selected pixel as you move. In the sensitivity close-up, moving the source stays inside the displayed window and keeps the target fixed.
@@ -276,11 +282,17 @@ Open **Use a station record** and choose **USGS · Dutton Creek**. Check coverag
 
 ### Save a gauge investigation
 
-Open **Save investigation report** below the results. Use the text preview for a field discussion and JSON for checking individual cells. The overlap in both exports always compares nearest with largest, even when you explore a different pair on screen. A search with no hits can still be saved. After editing the point or evidence, run the search or test the candidates again.
+Open **Save investigation report** below the results. Both exports keep the nearest versus largest comparison. If you compare an outlet with a distinct evidence match, the report also saves that selected pair. The overlap question uses the saved selection by default. Older files contain the original rule comparison only. A search with no hits can still be saved. After editing the point or evidence, run the search or test the candidates again.
+
+Try a **synthetic** reference area of 2.1056 km² at 0% tolerance for Dutton Creek on the original terrain (300 m radius, 1 km² threshold). This is a test value, not a field measurement. Nearest versus evidence match shares 0 of 1,057 cells. Nearest versus largest shares 728 of 732. Add the report before changing the comparison to keep the first result. In Export, verify the target before downloading. You can keep a manual selection or explicitly choose the nearest or evidence pixel.
+
+After saving a project, check the downloaded JSON before confirming. A download request alone does not verify that a file reached your device.
 
 Review coordinates and station IDs before sharing. Keep the source terrain separately. The report records the calculation and cannot restore a workspace. The [GIS comparison](ELEVATION.md#check-the-investigation-reports) explains the independent checks.
 
 ### Find an investigation
+
+When a gauge search has candidates, use **Search**, **Evidence**, **Basins** and **Project** to jump within Inspect. On phones, the small map tracks the selected pixel. **Back to map** focuses the full map. **Hide preview** leaves the row and column visible. On short landscape screens these controls scroll with the page.
 
 In **Elevation → Inspect → Where to start**, choose a stream search, the Blackwood Creek comparison or a saved project. Each shortcut opens its controls without running a search or replacing your grid. The map shows the selected cell and active task. On wide, tall screens it stays in view as you scroll through the controls.
 
@@ -290,7 +302,7 @@ In **More**, use Tab or the up and down arrows to move between tools. Home and E
 
 In Elevation → Inspect, open **Locate a gauge** and apply the Dutton Creek station. Open the investigation project from the search result and add the current report. Change the radius from 300 m to 100 m, run the search again and add the second report. Ask “Why did the candidates disappear?” The nearest qualifying cell center is about 213.37 m away. The wider search finds seven candidates and the narrower one finds none. Neither search confirms the gauge location.
 
-Reports stay fixed while you edit the map or load another terrain. Select A and B to see the change from A to B. Different terrain fingerprints trigger a warning. Unknown fingerprints, different points, station identities or incompatible grids prevent numerical comparisons of outcomes. Basin overlap always compares two rankings within one search.
+Reports stay fixed while you edit the map or load another terrain. Select A and B to see the change from A to B. Different terrain fingerprints trigger a warning. Unknown fingerprints, different points, station identities or incompatible grids prevent numerical comparisons of outcomes. Basin overlap compares two outlets within the same saved search.
 
 The offline assistant recognizes English questions about rankings, area, settings, evidence, overlap and comparisons. Answers use recorded measurements. A file can be internally consistent even if its data are inaccurate.
 
